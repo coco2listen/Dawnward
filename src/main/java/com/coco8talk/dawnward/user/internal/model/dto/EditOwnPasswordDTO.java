@@ -4,6 +4,7 @@ import com.coco8talk.dawnward.user.internal.UserConstant;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+import lombok.ToString;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -22,6 +23,7 @@ public class EditOwnPasswordDTO {
     @NotBlank(message = "用户密码不能为空")
     @Size(min = UserConstant.USER_PASSWORD_MIN_LENGTH, max = UserConstant.USER_PASSWORD_MAX_LENGTH,
         message = "用户密码长度需在8-20个字符之间")
+    @ToString.Exclude
     private String password;
     
     /**
@@ -31,5 +33,6 @@ public class EditOwnPasswordDTO {
     @NotBlank(message = "检验密码不能为空")
     @Size(min = UserConstant.USER_PASSWORD_MIN_LENGTH, max = UserConstant.USER_PASSWORD_MAX_LENGTH,
         message = "确认密码长度需在8-20个字符之间")
+    @ToString.Exclude
     private String checkPassword;
 }

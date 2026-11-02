@@ -10,7 +10,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -21,6 +20,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
 import java.util.concurrent.TimeoutException;
+import java.util.stream.Collectors;
 
 /**
  * 全局异常处理器
@@ -93,14 +93,29 @@ public class GlobalExceptionHandler {
     }
     
     /**
+     * 处理请求体、表单参数绑定校验失败异常
+     * 异常消息会携带 rejected value（可能是密码等原始输入），因此只记录字段名与校验消息
+     *
+     * @param e 详细异常信息
+     * @return 包含简要异常信息的返回结果
+     */
+    @ExceptionHandler(BindException.class)
+    public Result<Void> handleBindException(BindException e) {
+        String fields = e.getBindingResult().getFieldErrors().stream()
+            .map(error -> error.getField() + ": " + error.getDefaultMessage())
+            .collect(Collectors.joining("; "));
+        log.warn("请求参数校验失败: 异常类型 [{}], 字段错误 [{}], 对象错误数 [{}]",
+            e.getClass().getSimpleName(), fields, e.getBindingResult().getGlobalErrorCount());
+        return Result.fail(HttpStatusEnum.BAD_REQUEST, "请求参数错误");
+    }
+    
+    /**
      * 处理请求参数校验失败与请求参数、请求体无法解析的异常
      *
      * @param e 详细异常信息
      * @return 包含简要异常信息的返回结果
      */
     @ExceptionHandler({
-        MethodArgumentNotValidException.class,
-        BindException.class,
         HandlerMethodValidationException.class,
         ConstraintViolationException.class,
         HttpMessageNotReadableException.class,

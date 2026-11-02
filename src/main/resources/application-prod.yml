@@ -5,3 +5,13 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+# 生产环境不输出 SQL 及其参数（避免 `==> Parameters:` 泄漏密码哈希等敏感值）
+logging:
+  level:
+    com.coco8talk.dawnward.user.internal.persistence: INFO
+    com.coco8talk.dawnward.question.internal.persistence: INFO
+    com.coco8talk.dawnward.question.internal.bank.persistence: INFO
+    com.coco8talk.dawnward.interaction.internal.persistence: INFO
+    com.coco8talk.dawnward.payment.internal.persistence: INFO
+    org.apache.ibatis: INFO
