@@ -2,13 +2,11 @@ package com.coco8talk.dawnward.user.internal;
 
 import com.coco8talk.dawnward.user.UserApi;
 import com.coco8talk.dawnward.user.UserView;
-import com.coco8talk.dawnward.auth.SessionUserDTO;
-import com.coco8talk.dawnward.user.internal.convert.UserMapstruct;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
-import com.coco8talk.dawnward.auth.UserRoleEnums;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.Period;
 import java.util.Collection;
@@ -21,9 +19,11 @@ import java.util.Objects;
 public class UserApiImpl implements UserApi {
 
     private final UserMapper userMapper;
+    private final Clock clock;
 
-    public UserApiImpl(UserMapper userMapper) {
+    public UserApiImpl(UserMapper userMapper, Clock clock) {
         this.userMapper = userMapper;
+        this.clock = clock;
     }
 
     @Override
@@ -52,7 +52,7 @@ public class UserApiImpl implements UserApi {
     }
 
     @Override
-    public void grantVip(Long userId, Period period) {
+    public void extendMembership(Long userId, Period period) {
         if (userId == null || period == null) {
             return;
         }
@@ -60,21 +60,11 @@ public class UserApiImpl implements UserApi {
         if (user == null) {
             return;
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
         LocalDateTime base = (user.getVipExpireTime() != null && user.getVipExpireTime().isAfter(now))
                 ? user.getVipExpireTime() : now;
         user.setVipExpireTime(base.plus(period));
-        user.setUserRole(UserRoleEnums.VIP.getCode());
         userMapper.updateById(user);
-    }
-
-    @Override
-    public SessionUserDTO toSessionDto(Long userId) {
-        if (userId == null) {
-            return null;
-        }
-        User user = userMapper.selectById(userId);
-        return user == null ? null : UserMapstruct.INSTANCE.entityToSessionDto(user);
     }
 
     private static UserView toView(User user) {

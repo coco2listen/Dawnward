@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS user
     mp_open_id          VARCHAR(256)                       NULL COMMENT '微信公众号ID',
     user_name           VARCHAR(64)                        NULL COMMENT '用户名称',
     user_avatar         VARCHAR(1024)                      NULL COMMENT '用户头像',
-    user_role           TINYINT  DEFAULT 1                 NOT NULL COMMENT '用户权限 0-管理员-admin 1-普通用户-normal 2-VIP用户 3-封禁用户-ban',
+    user_role           TINYINT  DEFAULT 1                 NOT NULL COMMENT '用户权限 0-管理员-admin 1-普通用户-normal 2-已停用 3-封禁用户-ban',
     user_profile        VARCHAR(512)                       NULL COMMENT '用户简介',
     phone_number        VARCHAR(20)                        NULL COMMENT '手机号',
     email               VARCHAR(256)                       NULL COMMENT '邮箱',

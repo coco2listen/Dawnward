@@ -44,9 +44,9 @@ public class CreateUserDTO {
     private String userName;
     
     /**
-     * 用户权限 0-管理员-admin 1-普通用户-user 2-VIP用户 3-封禁用户-ban
+     * 用户权限 0-管理员-admin 1-普通用户-user 2-已停用 3-封禁用户-ban
      */
-    @Schema(description = "用户权限 0-管理员-admin 1-普通用户-user 2-VIP用户 3-封禁用户-ban")
+    @Schema(description = "用户权限 0-管理员-admin 1-普通用户-user 2-已停用 3-封禁用户-ban")
     @Min(value = UserConstant.USER_ROLE_MIN_VALUE, message = "请输入合法的用户权限")
     @Max(value = UserConstant.USER_ROLE_MAX_VALUE, message = "请输入合法的用户权限")
     private Integer userRole;

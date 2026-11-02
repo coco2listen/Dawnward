@@ -2928,7 +2928,7 @@
           "userRole" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-VIP用户 3-封禁用户-ban",
+            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-已停用 3-封禁用户-ban",
             "maximum" : 3,
             "minimum" : 0
           },
@@ -3085,7 +3085,7 @@
           "userRole" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-VIP用户 3-封禁用户-ban",
+            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-已停用 3-封禁用户-ban",
             "maximum" : 3,
             "minimum" : 0
           },
@@ -3215,7 +3215,7 @@
           "userRole" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-VIP用户 3-封禁用户-ban"
+            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-已停用 3-封禁用户-ban"
           },
           "userProfile" : {
             "type" : "string",
@@ -3311,7 +3311,7 @@
           "userRole" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-VIP用户 3-封禁用户-ban"
+            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-已停用 3-封禁用户-ban"
           },
           "userProfile" : {
             "type" : "string",
@@ -3394,7 +3394,7 @@
           "userRole" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-VIP用户 3-封禁用户-ban",
+            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-已停用 3-封禁用户-ban",
             "maximum" : 3,
             "minimum" : 0
           },
@@ -3521,7 +3521,7 @@
           "userRole" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-VIP用户 3-封禁用户-ban"
+            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-已停用 3-封禁用户-ban"
           },
           "userProfile" : {
             "type" : "string",
@@ -4074,7 +4074,7 @@
           "userRole" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-VIP用户 3-封禁用户-ban"
+            "description" : "用户权限 0-管理员-admin 1-普通用户-user 2-已停用 3-封禁用户-ban"
           },
           "userProfile" : {
             "type" : "string",

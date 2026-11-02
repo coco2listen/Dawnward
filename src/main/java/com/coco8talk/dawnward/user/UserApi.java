@@ -1,6 +1,5 @@
 package com.coco8talk.dawnward.user;
 
-import com.coco8talk.dawnward.auth.SessionUserDTO;
 import java.time.Period;
 import java.util.Collection;
 import java.util.List;
@@ -14,11 +13,8 @@ public interface UserApi {
 
     /** 更新指定用户的头像 URL。 */
 
-    /** 升级用户为 VIP，并按 period 叠加/续期 vipExpireTime。 */
-    void grantVip(Long userId, Period period);
-
-    /** 按 userId 返回 SessionUserDTO，供其他模块刷新 session 使用。 */
-    SessionUserDTO toSessionDto(Long userId);
+    /** 按 period 延长会员到期时间（未到期则累计，已到期则从当前时间起算），不改写角色。 */
+    void extendMembership(Long userId, Period period);
 
     void updateAvatar(Long userId, String avatarUrl);
 }

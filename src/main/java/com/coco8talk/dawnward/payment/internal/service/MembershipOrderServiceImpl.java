@@ -25,8 +25,6 @@ import com.coco8talk.dawnward.payment.internal.convert.MembershipOrderMapStruct;
 import com.coco8talk.dawnward.payment.internal.model.dto.MembershipOrderCreateDTO;
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrder;
 import com.coco8talk.dawnward.payment.internal.model.vo.MembershipOrderCreateVO;
-import com.coco8talk.dawnward.auth.AuthSessionApi;
-import com.coco8talk.dawnward.auth.SessionUserDTO;
 import com.coco8talk.dawnward.shared.util.ObjectMyUtil;
 import com.coco8talk.dawnward.user.UserApi;
 import jakarta.servlet.http.HttpServletRequest;
@@ -49,7 +47,6 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
     private final MembershipOrderMapper membershipOrderMapper;
     private final AlipayClient alipayClient;
     private final UserApi userApi;
-    private final AuthSessionApi authSessionApi;
     private final AlipaySignatureVerifier signatureVerifier;
 
     @Value("${coco8talk.snowflake.workId}")
@@ -66,13 +63,11 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
                                        MembershipOrderMapper membershipOrderMapper,
                                        AlipayClient alipayClient,
                                        UserApi userApi,
-                                       AuthSessionApi authSessionApi,
                                        AlipaySignatureVerifier signatureVerifier) {
         this.membershipPriceMapper = membershipPriceMapper;
         this.membershipOrderMapper = membershipOrderMapper;
         this.alipayClient = alipayClient;
         this.userApi = userApi;
-        this.authSessionApi = authSessionApi;
         this.signatureVerifier = signatureVerifier;
     }
 
@@ -170,9 +165,8 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
         order.setPaymentStatus("PAID");
         order.setUpdatedAt(LocalDateTime.now());
         membershipOrderMapper.updateById(order);
-        userApi.grantVip(order.getUserId(),
+        userApi.extendMembership(order.getUserId(),
             MembershipDuration.toPeriod(order.getDurationType(), order.getDurationValue()));
-        refreshSessionIfActive(order.getUserId());
         log.info("会员开通成功 user={} outTradeNo={}", order.getUserId(), outTradeNo);
         return "success";
     }
@@ -222,9 +216,8 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
             order.setPaymentStatus("PAID");
             order.setUpdatedAt(LocalDateTime.now());
             membershipOrderMapper.updateById(order);
-            userApi.grantVip(order.getUserId(),
+            userApi.extendMembership(order.getUserId(),
                 MembershipDuration.toPeriod(order.getDurationType(), order.getDurationValue()));
-            refreshSessionIfActive(order.getUserId());
             log.info("同步返回处理成功，会员开通 user={} outTradeNo={}", order.getUserId(), outTradeNo);
             return "success";
         } catch (AlipayApiException e) {
@@ -233,20 +226,6 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
         }
     }
 
-    /**
-     * 查询 membership_order 表确认用户存在有效 VIP 后刷新 Session。
-     */
-    private void refreshSessionIfActive(Long userId) {
-        MembershipOrder activeOrder = membershipOrderMapper.selectActivePaidByUserId(userId);
-        if (activeOrder == null) {
-            return;
-        }
-        SessionUserDTO sessionDto = userApi.toSessionDto(userId);
-        if (sessionDto == null) {
-            return;
-        }
-        authSessionApi.refreshSession(userId, sessionDto);
-    }
     private AlipayTradePagePayRequest getAlipayTradePagePayRequest(String outTradeNo, BigDecimal amount) {
         AlipayTradePagePayRequest request = new AlipayTradePagePayRequest();
         JSONObject bizContent = new JSONObject();
