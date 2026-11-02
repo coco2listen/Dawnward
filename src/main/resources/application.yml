@@ -196,6 +196,9 @@ sa-token:
   token-style: uuid
   # 是否输出操作日志
   is-log: true
+  # 认证 Cookie 由 Sa-Token 自身写出，不受 server.servlet.session.cookie.* 控制
+  cookie:
+    http-only: true
 
 
 coco8talk:

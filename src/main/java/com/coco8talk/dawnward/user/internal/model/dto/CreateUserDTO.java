@@ -3,6 +3,7 @@ package com.coco8talk.dawnward.user.internal.model.dto;
 import com.coco8talk.dawnward.user.internal.UserConstant;
 import jakarta.validation.constraints.*;
 import lombok.Data;
+import lombok.ToString;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -30,6 +31,7 @@ public class CreateUserDTO {
     @NotBlank(message = "用户密码不能为空")
     @Size(min = UserConstant.USER_PASSWORD_MIN_LENGTH, max = UserConstant.USER_PASSWORD_MAX_LENGTH,
         message = "用户密码长度需在" + UserConstant.USER_PASSWORD_MIN_LENGTH + "-" + UserConstant.USER_PASSWORD_MAX_LENGTH + "个字符之间")
+    @ToString.Exclude
     private String userPassword;
     
     /**
