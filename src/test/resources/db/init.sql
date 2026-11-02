@@ -80,13 +80,13 @@ CREATE TABLE IF NOT EXISTS question
     INDEX idx_review_status_create_time (review_status, create_time)
 ) COMMENT '题目表' DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- 题目审核表（审核历史 1:N；题目“当前/可看状态”以 question.review_status 为准）
+-- 题目审核表（审核记录只追加；题目“当前/可看状态”以 question.review_status 为准）
 CREATE TABLE IF NOT EXISTS question_review
 (
     id             BIGINT PRIMARY KEY                 NOT NULL COMMENT '主键ID',
     question_id    BIGINT                             NOT NULL COMMENT '题目ID',
     reviewer_id    BIGINT                             NULL COMMENT '审核人ID',
-    review_status  TINYINT                            NOT NULL COMMENT '本次审核结果 0-待审核 1-通过 2-拒绝',
+    review_status  TINYINT                            NOT NULL COMMENT '本次审核结果 1-通过 2-拒绝',
     review_message VARCHAR(512)                       NULL COMMENT '审核意见',
     review_time    DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL COMMENT '审核时间',
 

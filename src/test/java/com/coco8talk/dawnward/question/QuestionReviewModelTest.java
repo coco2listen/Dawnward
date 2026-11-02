@@ -4,6 +4,8 @@ import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
 import com.coco8talk.dawnward.auth.UserRoleEnums;
+import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBank;
+import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankMapper;
 import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionReview;
@@ -35,6 +37,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * 审核模型：审核状态是可见性的唯一依据；审核记录只追加；审核请求携带期望版本，版本不符返回 409。
@@ -60,6 +64,8 @@ class QuestionReviewModelTest extends AbstractIntegrationTest {
     QuestionMapper questionMapper;
     @Autowired
     QuestionReviewMapper questionReviewMapper;
+    @Autowired
+    QuestionBankMapper questionBankMapper;
 
     private final String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
     private User author;
@@ -111,6 +117,7 @@ class QuestionReviewModelTest extends AbstractIntegrationTest {
         JsonNode row = adminRow(adminCookie, id);
         assertThat(row.at("/reviewVo/reviewMessage").asText()).isEqualTo("ok2");
         assertThat(row.at("/reviewVo/reviewerId").asText()).isEqualTo(String.valueOf(admin.getId()));
+        assertThat(row.at("/reviewVo/questionVersion").asInt()).isEqualTo(4);
         assertThat(row.at("/reviewStatus").asInt()).isEqualTo(APPROVED);
         JsonNode latest = json(mockMvc.perform(get("/question-reviews/questions/" + id)
             .cookie(adminCookie).header(HttpHeaders.USER_AGENT, USER_AGENT)).andReturn());
@@ -121,6 +128,12 @@ class QuestionReviewModelTest extends AbstractIntegrationTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"questionId\":\"%d\",\"current\":1,\"pageSize\":10}".formatted(id))).andReturn());
         assertThat(page.at("/data/total").asInt()).isEqualTo(3);
+        JsonNode rejected = json(mockMvc.perform(post("/question-reviews/search")
+            .cookie(adminCookie).header(HttpHeaders.USER_AGENT, USER_AGENT)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"questionId\":\"%d\",\"reviewStatus\":2,\"current\":1,\"pageSize\":10}".formatted(id)))
+            .andReturn());
+        assertThat(rejected.at("/data/total").asInt()).isEqualTo(1);
     }
 
     @Test
@@ -249,6 +262,24 @@ class QuestionReviewModelTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void editApprovedQuestion_cachedDetailNoLongerVisible() throws Exception {
+        Cookie authorCookie = login(author);
+        Cookie adminCookie = login(admin);
+        long id = createQuestion(authorCookie, "cachedVisibility");
+        review(adminCookie, id, adminVersion(adminCookie, id), APPROVED, "ok").andExpectOk();
+
+        // 先读一次详情，把已通过的 VO 放进缓存
+        mockMvc.perform(get("/questions/{id}", id)).andExpect(status().isOk());
+
+        edit(authorCookie, id, "hidden content " + suffix).andExpectOk();
+
+        // 编辑后题目进入待审核：已缓存的已通过详情不得继续对外可见
+        mockMvc.perform(get("/questions/{id}", id))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
     void adminEdit_advancesVersionWithoutChangingReviewStatus() throws Exception {
         Cookie adminCookie = login(admin);
         long id = createQuestion(login(author), "adminEdit");
@@ -269,7 +300,11 @@ class QuestionReviewModelTest extends AbstractIntegrationTest {
     @Test
     void batchDelete_withQuestionsWithoutReviewRecords_succeeds() throws Exception {
         Cookie adminCookie = login(admin);
-        long id = createQuestion(login(author), "batchDel");
+        QuestionBank bank = new QuestionBank();
+        bank.setTitle("bank-" + suffix);
+        bank.setCreateUserId(admin.getId());
+        questionBankMapper.insert(bank);
+        long id = createQuestion(login(author), "batchDel", bank.getId());
 
         MvcResult result = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
             .delete("/questions/admin/batch")
@@ -277,6 +312,7 @@ class QuestionReviewModelTest extends AbstractIntegrationTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content("[\"%d\"]".formatted(id))).andReturn();
 
+        assertThat(result.getResponse().getStatus()).isEqualTo(200);
         assertThat(json(result).get("code").asInt()).isEqualTo(200);
         assertThat(questionMapper.selectById(id)).isNull();
     }
@@ -307,11 +343,16 @@ class QuestionReviewModelTest extends AbstractIntegrationTest {
     }
 
     private long createQuestion(Cookie cookie, String tag) throws Exception {
+        return createQuestion(cookie, tag, null);
+    }
+
+    private long createQuestion(Cookie cookie, String tag, Long questionBankId) throws Exception {
+        String bankField = questionBankId == null ? "" : ",\"questionBankId\":\"" + questionBankId + "\"";
         MvcResult result = mockMvc.perform(post("/questions")
             .cookie(cookie).header(HttpHeaders.USER_AGENT, USER_AGENT)
             .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"title\":\"%s-%s\",\"content\":\"content\",\"answer\":\"answer\",\"difficulty\":1}"
-                .formatted(tag, suffix))).andReturn();
+            .content("{\"title\":\"%s-%s\",\"content\":\"content\",\"answer\":\"answer\",\"difficulty\":1%s}"
+                .formatted(tag, suffix, bankField))).andReturn();
         JsonNode body = json(result);
         assertThat(body.get("code").asInt()).as(body.toString()).isEqualTo(200);
         return body.get("data").asLong();

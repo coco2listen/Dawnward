@@ -4114,7 +4114,8 @@
           "version" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "审核期望版本，取自管理端审核相关接口返回的题目版本；与当前版本不一致时返回 409"
+            "description" : "审核期望版本，取自管理端审核相关接口返回的题目版本；与当前版本不一致时返回 409",
+            "minimum" : 1
           },
           "reviewStatus" : {
             "type" : "integer",
@@ -4180,9 +4181,9 @@
           "reviewStatus" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "审核状态 0-待审核 1-通过 2-拒绝",
-            "maximum" : 1,
-            "minimum" : 0
+            "description" : "审核结果 1-通过 2-拒绝",
+            "maximum" : 2,
+            "minimum" : 1
           },
           "reviewStartTime" : {
             "type" : "string",

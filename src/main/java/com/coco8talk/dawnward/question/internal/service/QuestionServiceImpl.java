@@ -204,10 +204,8 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         if (existsQbqIds.isEmpty()) {
             log.info("没有找到与题目关联的题库-题目关系，跳过删除关联");
         }
-        if (!existsQbqIds.isEmpty()) {
-            int deleteResult = questionBankQuestionMapper.deleteByIds(existsQbqIds);
-            ThrowUtils.throwIfTrue(deleteResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目与题库关联失败");
-        }
+        int deleteResult = questionBankQuestionMapper.deleteByIds(existsQbqIds);
+        ThrowUtils.throwIfTrue(deleteResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目与题库关联失败");
 
         //5.批量删除题目审核记录
         List<Long> existsQrIds = questionReviewMapper.listExistsReviewIdsByQuestionIds(existsQuestionIds);
@@ -316,6 +314,9 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         Question questionToDb = QuestionMapStruct.INSTANCE.editDtoToEntity(editQuestionDTO);
         // 同一事务内更新内容、进入待审核并推进版本
         updateContentAndAdvanceVersion(questionToDb, QuestionConstant.REVIEW_STATUS_PENDING);
+
+        // 审核状态变为待审核后失效详情缓存：已缓存的已通过 VO 不得继续对外可见
+        questionDetailCache.evict(detailKey(editQuestionDTO.getId()));
 
         return Result.success(HttpStatusEnum.OK);
     }
@@ -437,6 +438,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
                             }
                             QuestionReviewVO questionReviewVO = questionReviewVoMap.get(question.getId());
                             if (questionReviewVO != null) {
+                                questionReviewVO.setQuestionVersion(question.getVersion());
                                 questionForAdminVO.setReviewVo(questionReviewVO);
                             }
                             return questionForAdminVO;

@@ -29,12 +29,16 @@ public class ReviewQuestionDTO implements Serializable {
     private Long questionId;
     
     /**
-     * 审核状态 0-待审核 1-通过 2-拒绝
+     * 审核期望版本
      */
     @Schema(description = "审核期望版本，取自管理端审核相关接口返回的题目版本；与当前版本不一致时返回 409")
     @NotNull(message = "题目版本不能为空")
+    @Min(value = 1, message = "题目版本必须为正数")
     private Integer version;
 
+    /**
+     * 审核动作 1-通过 2-拒绝
+     */
     @Schema(description = "审核动作 1-通过 2-拒绝")
     @NotNull(message = "审核状态不能为空")
     @Min(value = QuestionReviewConstant.REVIEW_STATUS_APPROVED, message = "审核动作只能为通过或拒绝")
