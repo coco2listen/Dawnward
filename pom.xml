@@ -144,14 +144,15 @@
             <exclusions>
                 <exclusion>
                     <groupId>org.redisson</groupId>
-                    <artifactId>redisson-spring-data-34</artifactId>
+                    <artifactId>redisson-spring-data-35</artifactId>
                 </exclusion>
             </exclusions>
         </dependency>
         
+        <!-- 与 Spring Data Redis 3.4 匹配的唯一 Redisson 适配器 -->
         <dependency>
             <groupId>org.redisson</groupId>
-            <artifactId>redisson-spring-data-27</artifactId>
+            <artifactId>redisson-spring-data-34</artifactId>
             <version>${redisson.version}</version>
         </dependency>
         
