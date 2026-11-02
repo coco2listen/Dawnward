@@ -105,9 +105,4 @@ public class UserConstant {
      * 管理员权限常量
      */
     public static final String ADMIN_USER_ROLE = "admin";
-    
-    /**
-     * VIP用户权限常量
-     */
-    public static final String VIP_USER_ROLE = "vip";
 }

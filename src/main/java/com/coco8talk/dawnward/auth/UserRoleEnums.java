@@ -18,8 +18,6 @@ public enum UserRoleEnums {
     ADMIN(0, "admin"),
     // 普通用户角色，具有基本的系统访问权限
     NORMAL(1, "normal"),
-    // VIP用户角色，享有特殊服务和优惠
-    VIP(2, "vip"),
     // 封禁用户角色，被系统禁止访问
     BAN(3, "ban");
     

@@ -12,7 +12,7 @@ public record UserView(
         @JsonSerialize(using = ToStringSerializer.class) Long id,
         @Schema(description = "用户名称") String userName,
         @Schema(description = "用户头像") String userAvatar,
-        @Schema(description = "用户权限 0-管理员-admin 1-普通用户-user 2-VIP用户 3-封禁用户-ban") Integer userRole,
+        @Schema(description = "用户权限 0-管理员-admin 1-普通用户-user 2-已停用 3-封禁用户-ban") Integer userRole,
         @Schema(description = "用户简介") String userProfile,
         @Schema(description = "创建时间") LocalDateTime createTime) {
 }

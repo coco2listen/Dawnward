@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.coco8talk.dawnward.auth.CurrentUserProvider;
-import com.coco8talk.dawnward.auth.UserRoleEnums;
+import com.coco8talk.dawnward.auth.MembershipAuthorizer;
 import com.coco8talk.dawnward.question.QuestionDeletionCleaner;
 import com.coco8talk.dawnward.question.internal.QuestionConstant;
 import com.coco8talk.dawnward.question.internal.bank.model.dto.CreateQbqDTO;
@@ -60,6 +60,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     private final QuestionBankQuestionService questionBankQuestionService;
     private final List<QuestionDeletionCleaner> deletionCleaners;
     private final CurrentUserProvider currentUserProvider;
+    private final MembershipAuthorizer membershipAuthorizer;
     private final QuestionReviewMapper questionReviewMapper;
     private final UserApi userApi;
     private final QuestionMapper questionMapper;
@@ -71,6 +72,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     public QuestionServiceImpl(QuestionBankQuestionService questionBankQuestionService,
                                List<QuestionDeletionCleaner> deletionCleaners,
                                CurrentUserProvider currentUserProvider,
+                               MembershipAuthorizer membershipAuthorizer,
                                QuestionReviewMapper questionReviewMapper,
                                UserApi userApi,
                                QuestionMapper questionMapper,
@@ -79,6 +81,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         this.questionBankQuestionService = questionBankQuestionService;
         this.deletionCleaners = deletionCleaners;
         this.currentUserProvider = currentUserProvider;
+        this.membershipAuthorizer = membershipAuthorizer;
         this.questionReviewMapper = questionReviewMapper;
         this.userApi = userApi;
         this.questionMapper = questionMapper;
@@ -734,7 +737,6 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             return false;
         }
 
-        Integer userRole = currentUserProvider.currentUserRole().getCode();
-        return userRole != null && (userRole.equals(UserRoleEnums.VIP.getCode()) || userRole.equals(UserRoleEnums.ADMIN.getCode()));
+        return membershipAuthorizer.canViewMemberOnlyAnswers(currentUserProvider.currentUserId());
     }
 }

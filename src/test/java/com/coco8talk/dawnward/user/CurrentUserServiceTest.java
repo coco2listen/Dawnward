@@ -33,7 +33,7 @@ class CurrentUserServiceTest {
         User u = new User();
         u.setId(9L);
         u.setUserAccount("alice");
-        u.setUserRole(2);
+        u.setUserRole(1);
         when(userMapper.selectById(9L)).thenReturn(u);
 
         ReflectionTestUtils.setField(service, "baseMapper", userMapper);
@@ -41,6 +41,6 @@ class CurrentUserServiceTest {
         Result<LoginUserVO> result = service.getCurrentLoginUser();
 
         assertThat(result.getData().getUserAccount()).isEqualTo("alice");
-        assertThat(result.getData().getUserRole()).isEqualTo(2);
+        assertThat(result.getData().getUserRole()).isEqualTo(1);
     }
 }

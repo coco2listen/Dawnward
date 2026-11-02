@@ -60,7 +60,7 @@ public class User implements Serializable {
     private String userAvatar;
     
     /**
-     * 用户权限 0-管理员-admin 1-普通用户-user 2-VIP用户 3-封禁用户-ban
+     * 用户权限 0-管理员-admin 1-普通用户-user 2-已停用 3-封禁用户-ban
      */
     private Integer userRole;
     
