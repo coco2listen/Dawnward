@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankQuestionMapper">
+
+    <resultMap id="BaseResultMap" type="com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankQuestion">
+        <id property="id" column="id"/>
+        <result property="questionBankId" column="question_bank_id"/>
+        <result property="questionId" column="question_id"/>
+        <result property="createUserId" column="create_user_id"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+    
+    <sql id="Base_Column_List">
+        id,question_bank_id,question_id,user_id,sort_order,create_time,
+        update_time
+    </sql>
+</mapper>

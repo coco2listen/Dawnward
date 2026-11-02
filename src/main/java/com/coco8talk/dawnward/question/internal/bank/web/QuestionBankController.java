@@ -1,0 +1,128 @@
+package com.coco8talk.dawnward.question.internal.bank.web;
+
+import cn.dev33.satoken.annotation.SaCheckRole;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.auth.AuthConstant;
+import com.coco8talk.dawnward.shared.HttpStatusEnum;
+import com.coco8talk.dawnward.question.internal.bank.model.dto.AddQuestionBankDTO;
+import com.coco8talk.dawnward.question.internal.bank.model.dto.DeleteQuestionBankDTO;
+import com.coco8talk.dawnward.question.internal.bank.model.dto.EditQuestionBankDTO;
+import com.coco8talk.dawnward.question.internal.bank.model.dto.QueryQuestionBankDTO;
+import com.coco8talk.dawnward.question.internal.bank.model.vo.QuestionBankDetailVO;
+import com.coco8talk.dawnward.question.internal.bank.model.vo.QuestionBankForAdminVO;
+import com.coco8talk.dawnward.question.internal.bank.model.vo.QuestionBankVO;
+import com.coco8talk.dawnward.question.internal.bank.service.QuestionBankService;
+import com.coco8talk.dawnward.shared.util.IdUtils;
+import com.coco8talk.dawnward.shared.util.ObjectMyUtil;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * 题库控制类
+ *
+ * @author coco8talk
+ * @since 2025/6/26 21:47
+ */
+@RestController
+@RequestMapping("/question-banks")
+@Tag(name = "题库相关接口")
+@Slf4j
+public class QuestionBankController {
+    
+    private final QuestionBankService questionBankService;
+    
+    public QuestionBankController(QuestionBankService questionBankService) {
+        this.questionBankService = questionBankService;
+    }
+    
+    /**
+     * 管理员新建题库
+     *
+     * @param addQuestionBankDTO 新建的题库信息
+     * @return 新建题库的Id
+     */
+    @PostMapping("/admin")
+    @Operation(summary = "新建题库（管理员）")
+    @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
+    public Result<Long> adminCreateQuestionBank(@RequestBody @Valid AddQuestionBankDTO addQuestionBankDTO) {
+        log.info("管理员新建题库，参数：{}", addQuestionBankDTO);
+        return questionBankService.adminCreateQuestionBank(addQuestionBankDTO);
+    }
+    
+    /**
+     * 管理员删除题库
+     *
+     * @param deleteQuestionDTO 删除题库的条件
+     * @return 删除结果，成功-true
+     */
+    @DeleteMapping("/admin")
+    @Operation(summary = "删除题库（管理员）")
+    @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
+    public Result<Boolean> adminDeleteQuestionBank(@RequestBody @Valid DeleteQuestionBankDTO deleteQuestionDTO) {
+        log.info("管理员删除题库，参数：{}", deleteQuestionDTO);
+        return questionBankService.adminDeleteQuestionBank(deleteQuestionDTO);
+    }
+    
+    /**
+     * 管理员编辑题库（管理员）
+     *
+     * @param editQuestionBankDTO 需要编辑的信息
+     * @return 编辑结果 成功-true
+     */
+    @PutMapping("/admin")
+    @Operation(summary = "编辑题库（管理员）")
+    @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
+    public Result<Boolean> editQuestionBankOnlyAdmin(@RequestBody @Valid EditQuestionBankDTO editQuestionBankDTO) {
+        log.info("管理员编辑题库，参数：{}", editQuestionBankDTO);
+        ObjectMyUtil.throwIfAllFieldsAreEmptyOrBlank(editQuestionBankDTO, HttpStatusEnum.BAD_REQUEST, "请输入需要编辑的信息");
+        return questionBankService.adminEditQuestionBank(editQuestionBankDTO);
+    }
+    
+    /**
+     * 根据Id查询题库
+     *
+     * @param questionBankIdStr 题库Id（字符串形式，避免大数精度丢失）
+     * @param needQueryQuestionList 是否需要题目列表
+     * @return 查询结果，题库脱敏信息
+     */
+    @GetMapping("/{questionBankId}")
+    @Operation(summary = "查询题库")
+    public Result<QuestionBankDetailVO> queryQuestionBankById(@PathVariable("questionBankId") String questionBankIdStr,
+                                                              @RequestParam(defaultValue = "false") Boolean needQueryQuestionList) {
+        Long questionBankId = IdUtils.parseId(questionBankIdStr, "题库ID");
+        log.info("查询题库，参数：questionBankId={}, needQueryQuestionList={}", questionBankId, needQueryQuestionList);
+        return questionBankService.queryQuestionBankById(questionBankId, needQueryQuestionList);
+    }
+    
+    /**
+     * 管理员 分页查询 题库（管理员）
+     *
+     * @param queryQuestionBankDTO 查询条件
+     * @return 分页查询结果
+     */
+    @PostMapping("/admin/search")
+    @Operation(summary = "分页查询（管理员）")
+    @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
+    public Result<Page<QuestionBankForAdminVO>> queryPageQuestionBank(@RequestBody @Valid QueryQuestionBankDTO queryQuestionBankDTO) {
+        log.info("管理员分页查询题库，参数：{}", queryQuestionBankDTO);
+        return questionBankService.adminQueryPageQuestionBank(queryQuestionBankDTO);
+    }
+    
+    /**
+     * 分页查询题库（普通用户）
+     *
+     * @param queryQuestionBankDTO 查询条件
+     * @return 分页查询结果
+     */
+    @PostMapping("/search")
+    @Operation(summary = "分页查询题库")
+    public Result<Page<QuestionBankVO>> queryPageQuestionBankForUser(@RequestBody @Valid QueryQuestionBankDTO queryQuestionBankDTO) {
+        log.info("分页查询题库，参数：{}", queryQuestionBankDTO);
+        return questionBankService.queryPageQuestionBank(queryQuestionBankDTO);
+    }
+
+}
