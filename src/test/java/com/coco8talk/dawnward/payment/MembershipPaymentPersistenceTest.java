@@ -114,12 +114,12 @@ class MembershipPaymentPersistenceTest extends AbstractIntegrationTest {
         long userId = register(account);
         Cookie cookie = login(account);
 
-        // 当前约定：业务错误返回 HTTP 200，错误码在 Result.code（400）。
+        // HTTP 状态码与 Result.code 一致（ADR 0001）。
         mockMvc.perform(post("/alipay/submit")
                 .cookie(cookie)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(orderRequest(uniqueCurrency())))
-            .andExpect(status().isOk())
+            .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value(400))
             .andExpect(jsonPath("$.message").value("未找到对应的会员价格信息"));
 

@@ -2,7 +2,7 @@
   "openapi" : "3.1.0",
   "info" : {
     "title" : "Dawnward API",
-    "description" : "Dawnward 题库平台后端接口文档。所有接口统一返回 Result 封装，业务结果以 Result.code 为准。",
+    "description" : "Dawnward 题库平台后端接口文档。所有接口统一返回 Result 封装，HTTP 状态码与 Result.code 一致（成功为 200，失败为对应的 4xx/5xx）。",
     "version" : "0.0.1-SNAPSHOT"
   },
   "servers" : [ {
@@ -60,6 +60,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       },
@@ -88,6 +106,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -118,6 +154,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -148,6 +202,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       },
@@ -176,6 +248,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       },
@@ -204,6 +294,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -234,6 +342,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       },
@@ -262,6 +388,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       },
@@ -290,6 +434,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -320,6 +482,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       },
@@ -348,6 +528,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       },
@@ -376,6 +574,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -406,6 +622,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       },
@@ -434,6 +668,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       },
@@ -462,6 +714,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -492,6 +762,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -522,6 +810,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -542,6 +848,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -572,6 +896,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -602,6 +944,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -622,6 +982,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -651,6 +1029,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       },
@@ -678,6 +1074,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -708,6 +1122,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -738,6 +1170,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -768,6 +1218,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -798,6 +1266,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -828,6 +1314,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -858,6 +1362,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -901,6 +1423,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       },
@@ -942,6 +1482,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -971,6 +1529,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       },
@@ -998,6 +1574,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1027,6 +1621,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1047,6 +1659,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1077,6 +1707,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1097,6 +1745,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1126,6 +1792,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1165,6 +1849,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1185,6 +1887,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1205,6 +1925,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1225,6 +1963,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1254,6 +2010,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1283,6 +2057,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1312,6 +2104,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1341,6 +2151,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1370,6 +2198,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1411,6 +2257,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1431,6 +2295,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1469,6 +2351,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1518,6 +2418,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1547,6 +2465,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1576,6 +2512,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1617,6 +2571,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1646,6 +2618,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1666,6 +2656,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1686,6 +2694,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1715,6 +2741,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1749,6 +2793,24 @@
                 }
               }
             }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
           }
         }
       }
@@ -1808,12 +2870,12 @@
       },
       "ResultVoid" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "description" : "响应数据，失败或无数据时不返回"
@@ -1925,12 +2987,12 @@
       },
       "ResultBoolean" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "type" : "boolean",
@@ -2117,12 +3179,12 @@
       },
       "ResultPageUserVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/PageUserVO",
@@ -2193,12 +3255,12 @@
       },
       "ResultLong" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "type" : "integer",
@@ -2290,12 +3352,12 @@
       },
       "ResultLoginUserVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/LoginUserVO",
@@ -2411,12 +3473,12 @@
       },
       "ResultPageUserForAdminVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/PageUserForAdminVO",
@@ -2785,12 +3847,12 @@
       },
       "ResultPageQuestionVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/PageQuestionVO",
@@ -2976,12 +4038,12 @@
       },
       "ResultPageQuestionForAdminVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/PageQuestionForAdminVO",
@@ -3182,12 +4244,12 @@
       },
       "ResultPageQuestionReviewVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/PageQuestionReviewVO",
@@ -3372,12 +4434,12 @@
       },
       "ResultPageQuestionBankVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/PageQuestionBankVO",
@@ -3530,12 +4592,12 @@
       },
       "ResultPageQuestionBankForAdminVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/PageQuestionBankForAdminVO",
@@ -3549,12 +4611,12 @@
       },
       "ResultString" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "type" : "string",
@@ -3568,12 +4630,12 @@
       },
       "ResultInteger" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "type" : "integer",
@@ -3643,12 +4705,12 @@
       },
       "ResultMembershipOrderCreateVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/MembershipOrderCreateVO",
@@ -3662,12 +4724,12 @@
       },
       "ResultUserVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/UserVO",
@@ -3681,12 +4743,12 @@
       },
       "ResultListInteger" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "type" : "array",
@@ -3704,12 +4766,12 @@
       },
       "ResultUserForAdminVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/UserForAdminVO",
@@ -3723,12 +4785,12 @@
       },
       "ResultQuestionVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/QuestionVO",
@@ -3742,12 +4804,12 @@
       },
       "ResultQuestionReviewVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/QuestionReviewVO",
@@ -3896,12 +4958,12 @@
       },
       "ResultPageQuestionReviewWithDetailVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/PageQuestionReviewWithDetailVO",
@@ -4071,12 +5133,12 @@
       },
       "ResultQuestionBankDetailVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/QuestionBankDetailVO",
@@ -4090,12 +5152,12 @@
       },
       "ResultPageQuestionForBankVO" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "$ref" : "#/components/schemas/PageQuestionForBankVO",
@@ -4109,12 +5171,12 @@
       },
       "ResultMapStringObject" : {
         "type" : "object",
-        "description" : "统一响应封装；业务成功与否以 code 为准",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
           "code" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "响应状态码，200 表示成功，其余为业务错误码"
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
             "type" : "object",
@@ -4157,6 +5219,68 @@
             "type" : "integer",
             "format" : "int64",
             "description" : "题库ID"
+          }
+        }
+      }
+    },
+    "responses" : {
+      "Error400" : {
+        "description" : "请求参数错误、校验失败或请求体无法解析；HTTP 状态码与 Result.code 一致，均为 400",
+        "content" : {
+          "application/json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/ResultVoid"
+            }
+          }
+        }
+      },
+      "Error401" : {
+        "description" : "未登录或登录态无效；HTTP 状态码与 Result.code 一致，均为 401",
+        "content" : {
+          "application/json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/ResultVoid"
+            }
+          }
+        }
+      },
+      "Error403" : {
+        "description" : "权限不足；HTTP 状态码与 Result.code 一致，均为 403",
+        "content" : {
+          "application/json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/ResultVoid"
+            }
+          }
+        }
+      },
+      "Error404" : {
+        "description" : "资源不存在；HTTP 状态码与 Result.code 一致，均为 404",
+        "content" : {
+          "application/json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/ResultVoid"
+            }
+          }
+        }
+      },
+      "Error409" : {
+        "description" : "请求与当前状态冲突，如重复点赞、重复收藏；HTTP 状态码与 Result.code 一致，均为 409",
+        "content" : {
+          "application/json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/ResultVoid"
+            }
+          }
+        }
+      },
+      "Error500" : {
+        "description" : "服务器内部错误；HTTP 状态码与 Result.code 一致，均为 500",
+        "content" : {
+          "application/json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/ResultVoid"
+            }
           }
         }
       }

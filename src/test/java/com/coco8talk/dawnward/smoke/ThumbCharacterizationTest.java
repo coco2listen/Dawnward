@@ -109,8 +109,7 @@ class ThumbCharacterizationTest extends AbstractIntegrationTest {
 
     /**
      * Performs one register request for the given account and returns the {@code Result.code}
-     * from the JSON body (the controller wraps even failures in the {@code Result} envelope at
-     * HTTP 200/500, so the envelope code is the meaningful signal).
+     * from the JSON body (the HTTP status mirrors the envelope code, so the envelope code is read from the body).
      */
     private int performRegister(String account) throws Exception {
         String registerBody = """

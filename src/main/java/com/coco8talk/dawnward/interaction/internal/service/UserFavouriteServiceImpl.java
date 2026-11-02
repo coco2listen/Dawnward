@@ -74,7 +74,7 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
         return distributedLock.runExclusive(lockKey, 0, FAVOUR_LOCK_LEASE_MILLIS, () -> {
             // 幂等校验:已收藏直接返回
             if (getUserFavouriteRecord(currentUserId, questionId) != null) {
-                return Result.fail(HttpStatusEnum.BAD_REQUEST, "已经收藏过该题目");
+                return Result.fail(HttpStatusEnum.CONFLICT, "已经收藏过该题目");
             }
 
             // 创建收藏记录

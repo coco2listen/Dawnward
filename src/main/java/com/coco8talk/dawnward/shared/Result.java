@@ -9,13 +9,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * @since 2025/6/23 15:48
  **/
 @Getter
-@Schema(description = "统一响应封装；业务成功与否以 code 为准")
+@Schema(description = "统一响应封装；code 与 HTTP 状态码一致")
 public class Result<T> {
     
     /**
      * 响应状态码
      */
-    @Schema(description = "响应状态码，200 表示成功，其余为业务错误码")
+    @Schema(description = "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码")
     private final int code;
     /**
      * 响应数据
