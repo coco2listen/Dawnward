@@ -16,4 +16,17 @@
     <sql id="Base_Column_List">
         id,question_id,reviewer_id,review_status,review_message,review_time
     </sql>
+
+    <!-- 每题最新一条审核记录：以审核时间和ID（均倒序）决胜 -->
+    <select id="listLatestByQuestionIds" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from (
+            select <include refid="Base_Column_List"/>,
+                   row_number() over (partition by question_id order by review_time desc, id desc) as rn
+            from question_review
+            where question_id in
+            <foreach collection="questionIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ) latest
+        where rn = 1
+    </select>
 </mapper>

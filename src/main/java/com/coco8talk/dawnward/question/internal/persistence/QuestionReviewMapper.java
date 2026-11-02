@@ -2,8 +2,10 @@ package com.coco8talk.dawnward.question.internal.persistence;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionReview;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -29,7 +31,9 @@ public interface QuestionReviewMapper extends BaseMapper<QuestionReview> {
             "</foreach>" +
             "</script>")
     List<Long> listExistsReviewIdsByQuestionIds(List<Long> existsQuestionIds);
+
+    /**
+     * 查询每个题目的最新一条审核记录（审核时间、ID 倒序决胜）
+     */
+    List<QuestionReview> listLatestByQuestionIds(@Param("questionIds") Collection<Long> questionIds);
 }
-
-
-

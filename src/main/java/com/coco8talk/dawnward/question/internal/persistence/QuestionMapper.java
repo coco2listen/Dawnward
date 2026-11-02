@@ -60,6 +60,12 @@ public interface QuestionMapper extends BaseMapper<Question> {
      * @param questionId 题目ID
      * @return 受影响行数
      */
+    @Update("update question set review_status = #{reviewStatus}, version = version + 1 "
+            + "where id = #{id} and version = #{version} and deleted = 0")
+    int updateReviewStatusByVersion(@Param("id") Long id,
+                                    @Param("version") Integer version,
+                                    @Param("reviewStatus") int reviewStatus);
+
     @Update("update question set view_num = ifnull(view_num, 0) + 1 where id = #{questionId}")
     int incrementViewNum(@Param("questionId") Long questionId);
 }

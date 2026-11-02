@@ -1,6 +1,7 @@
 package com.coco8talk.dawnward.question.internal.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -135,13 +136,6 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         boolean saveResult = this.save(questionToDb);
         ThrowUtils.throwIfFalse(saveResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "写入数据库失败");
 
-        // 创建审核记录
-        createQuestionReview(
-            questionToDb.getId(),
-            currentUserId,
-            QuestionConstant.REVIEW_STATUS_APPROVED,
-            "管理员创建，自动通过");
-
         // 建立题目与题库关联
         createQuestionBankRelation(createQuestionDTO.getQuestionBankId(), questionToDb.getId(), currentUserId);
 
@@ -210,16 +204,19 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         if (existsQbqIds.isEmpty()) {
             log.info("没有找到与题目关联的题库-题目关系，跳过删除关联");
         }
-        int deleteResult = questionBankQuestionMapper.deleteByIds(existsQbqIds);
-        ThrowUtils.throwIfTrue(deleteResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目与题库关联失败");
+        if (!existsQbqIds.isEmpty()) {
+            int deleteResult = questionBankQuestionMapper.deleteByIds(existsQbqIds);
+            ThrowUtils.throwIfTrue(deleteResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目与题库关联失败");
+        }
 
         //5.批量删除题目审核记录
         List<Long> existsQrIds = questionReviewMapper.listExistsReviewIdsByQuestionIds(existsQuestionIds);
         if (existsQrIds.isEmpty()) {
             log.info("没有找到与题目关联的审核记录，跳过删除审核记录");
+        } else {
+            int deleteQrResult = questionReviewMapper.deleteByIds(existsQrIds);
+            ThrowUtils.throwIfTrue(deleteQrResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目审核记录失败");
         }
-        int deleteQrResult = questionReviewMapper.deleteByIds(existsQrIds);
-        ThrowUtils.throwIfTrue(deleteQrResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目审核记录失败");
 
         //6-7.批量删除题目点赞、收藏记录
         deletionCleaners.forEach(c -> c.onQuestionsDeleted(existsQuestionIds));
@@ -240,8 +237,8 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
 
         // 更新题目信息
         Question questionToDb = QuestionMapStruct.INSTANCE.editDtoToEntity(editQuestionDTO);
-        boolean updateResult = this.updateById(questionToDb);
-        ThrowUtils.throwIfFalse(updateResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "修改数据库失败");
+        // 内容变化推进版本，使持有旧版本的审核请求冲突；管理员编辑不改变审核状态
+        updateContentAndAdvanceVersion(questionToDb, null);
 
         // 失效详情缓存
         questionDetailCache.evict(detailKey(editQuestionDTO.getId()));
@@ -276,9 +273,6 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         questionToDb.setReviewStatus(QuestionConstant.REVIEW_STATUS_PENDING);
         boolean saveResult = this.save(questionToDb);
         ThrowUtils.throwIfFalse(saveResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "写入数据库失败");
-
-        // 创建审核记录
-        createQuestionReview(questionToDb.getId(), currentUserId, QuestionConstant.REVIEW_STATUS_PENDING, "用户创建，待审核");
 
         // 建立题目与题库关联
         createQuestionBankRelation(createQuestionDTO.getQuestionBankId(), questionToDb.getId(), currentUserId);
@@ -320,11 +314,8 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
 
         // 更新题目信息
         Question questionToDb = QuestionMapStruct.INSTANCE.editDtoToEntity(editQuestionDTO);
-        boolean updateResult = this.updateById(questionToDb);
-        ThrowUtils.throwIfFalse(updateResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "修改数据库失败");
-
-        // 更新审核状态为待审核
-        updateQuestionReview(editQuestionDTO.getId());
+        // 同一事务内更新内容、进入待审核并推进版本
+        updateContentAndAdvanceVersion(questionToDb, QuestionConstant.REVIEW_STATUS_PENDING);
 
         return Result.success(HttpStatusEnum.OK);
     }
@@ -422,9 +413,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         List<Long> questionIdList = questionPage.getRecords().stream()
                                                 .map(Question::getId)
                                                 .collect(Collectors.toList());
-        LambdaQueryWrapper<QuestionReview> reviewWrapper = Wrappers.lambdaQuery(QuestionReview.class)
-                                                                   .in(QuestionReview::getQuestionId, questionIdList);
-        List<QuestionReview> questionReviewList = questionReviewMapper.selectList(reviewWrapper);
+        List<QuestionReview> questionReviewList = questionReviewMapper.listLatestByQuestionIds(questionIdList);
         List<QuestionReviewVO> questionReviewVOList = QuestionReviewMapStruct.INSTANCE.entityListToVoList(questionReviewList);
 
         // 将用户信息转换为Map
@@ -569,48 +558,17 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     // ========== 业务逻辑辅助方法 ==========
 
     /**
-     * 创建审核记录
+     * 更新题目内容并推进版本；reviewStatus 非空时同时改写审核状态
      */
-    private Long createQuestionReview(Long questionId, Long reviewerId, Integer reviewStatus, String reviewMessage) {
-        QuestionReview questionReview = new QuestionReview();
-        questionReview.setQuestionId(questionId);
-        questionReview.setReviewerId(reviewerId);
-        questionReview.setReviewStatus(reviewStatus);
-        questionReview.setReviewMessage(reviewMessage);
-        questionReview.setReviewTime(LocalDateTime.now());
-
-        int insertResult = questionReviewMapper.insert(questionReview);
-        ThrowUtils.throwIfFalse(insertResult > 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "创建审核记录失败");
-        return questionReview.getId();
-    }
-
-    /**
-     * 更新审核状态为待审核
-     */
-    private void updateQuestionReview(Long questionId) {
-        LambdaQueryWrapper<QuestionReview> wrapper = Wrappers.lambdaQuery(QuestionReview.class)
-                                                             .eq(QuestionReview::getQuestionId, questionId);
-        QuestionReview questionReviewFromDb = questionReviewMapper.selectOne(wrapper);
-        ThrowUtils.throwIfNull(questionReviewFromDb, HttpStatusEnum.INTERNAL_SERVER_ERROR, "无审核记录");
-
-        if (questionReviewFromDb.getReviewStatus().equals(QuestionConstant.REVIEW_STATUS_PENDING)) {
-            return;
+    private void updateContentAndAdvanceVersion(Question questionToDb, Integer reviewStatus) {
+        LambdaUpdateWrapper<Question> wrapper = Wrappers.lambdaUpdate(Question.class)
+                                                        .eq(Question::getId, questionToDb.getId())
+                                                        .setSql("version = version + 1");
+        if (reviewStatus != null) {
+            wrapper.set(Question::getReviewStatus, reviewStatus);
         }
-
-        // 更新题目审核状态
-        Question questionToUpdate = new Question();
-        questionToUpdate.setId(questionId);
-        questionToUpdate.setReviewStatus(QuestionConstant.REVIEW_STATUS_PENDING);
-        boolean updateQuestionResult = this.updateById(questionToUpdate);
-        ThrowUtils.throwIfFalse(updateQuestionResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "更新题目审核状态失败");
-
-        // 更新审核记录
-        Long id = questionReviewFromDb.getId();
-        QuestionReview questionReviewToDb = new QuestionReview();
-        questionReviewToDb.setId(id);
-        questionReviewToDb.setReviewStatus(QuestionConstant.REVIEW_STATUS_PENDING);
-        int updateById = questionReviewMapper.updateById(questionReviewToDb);
-        ThrowUtils.throwIfFalse(updateById > 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "更新审核记录失败");
+        boolean updateResult = this.update(questionToDb, wrapper);
+        ThrowUtils.throwIfFalse(updateResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "修改数据库失败");
     }
 
     /**

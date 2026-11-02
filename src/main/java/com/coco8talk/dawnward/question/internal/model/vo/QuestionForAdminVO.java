@@ -85,6 +85,12 @@ public class QuestionForAdminVO {
     /**
      * 创建用户信息
      */
+    @Schema(description = "当前审核状态 0-待审核 1-通过 2-拒绝")
+    private Integer reviewStatus;
+
+    @Schema(description = "题目版本，提交审核时作为期望版本")
+    private Integer version;
+
     @Schema(description = "创建用户信息")
     private UserView createUser;
     

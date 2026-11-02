@@ -3,8 +3,6 @@ package com.coco8talk.dawnward.question.internal.service;
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.coco8talk.dawnward.shared.Result;
@@ -33,6 +31,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -84,41 +83,25 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         // 参数校验（并检查题目是否存在）
         validateReviewQuestionDTO(reviewQuestionDTO);
         
-        // 检查是否已有审核记录
-        LambdaQueryWrapper<QuestionReview> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(QuestionReview::getQuestionId, reviewQuestionDTO.getQuestionId())
-                .orderByDesc(QuestionReview::getReviewTime)
-                .last("LIMIT 1");
-        QuestionReview existingReview = this.getOne(wrapper);
-        
-        // 如果已经有相同状态的审核记录，不允许重复审核
-        if (existingReview != null && existingReview.getReviewStatus().equals(reviewQuestionDTO.getReviewStatus())) {
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "该题目已经是此审核状态");
-        }
-        
         // 获取当前审核人
         Long currentUserId = currentUserProvider.currentUserId();
-        
-        // 同时更新question表的review_status字段
-        Question questionToUpdate = new Question();
-        questionToUpdate.setId(reviewQuestionDTO.getQuestionId());
-        questionToUpdate.setReviewStatus(reviewQuestionDTO.getReviewStatus());
-        boolean updateQuestionResult = questionMapper.updateById(questionToUpdate) > 0;
-        ThrowUtils.throwIfFalse(updateQuestionResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "更新题目审核状态失败");
+
+        // 以期望版本条件更新题目当前审核状态；版本已变化（被并发审核或用户编辑）则冲突，不写审核记录
+        int updated = questionMapper.updateReviewStatusByVersion(
+                reviewQuestionDTO.getQuestionId(), reviewQuestionDTO.getVersion(), reviewQuestionDTO.getReviewStatus());
+        ThrowUtils.throwIfFalse(updated > 0, HttpStatusEnum.CONFLICT, "题目已被修改或已被审核，请刷新后重试");
 
         // 审核状态变更后失效详情缓存:已缓存的"已通过"VO 若被改判驳回,必须清掉避免读到陈旧数据
         questionDetailCache.evict("question:detail:" + reviewQuestionDTO.getQuestionId());
-        
-        // 更新question_review表的审核记录
-        LambdaUpdateWrapper<QuestionReview> updateWrapper = Wrappers.lambdaUpdate(QuestionReview.class)
-                .eq(QuestionReview::getQuestionId, reviewQuestionDTO.getQuestionId())
-                .set(QuestionReview::getReviewerId, currentUserId)
-                .set(QuestionReview::getReviewStatus, reviewQuestionDTO.getReviewStatus())
-                .set(QuestionReview::getReviewMessage, reviewQuestionDTO.getReviewMessage());
-        
-        boolean updateResult = this.update(updateWrapper);
-        ThrowUtils.throwIfFalse(updateResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "更新审核记录失败");
-        
+
+        // 同一事务内追加审核记录（只追加不覆盖）
+        QuestionReview review = new QuestionReview();
+        review.setQuestionId(reviewQuestionDTO.getQuestionId());
+        review.setReviewerId(currentUserId);
+        review.setReviewStatus(reviewQuestionDTO.getReviewStatus());
+        review.setReviewMessage(reviewQuestionDTO.getReviewMessage());
+        review.setReviewTime(LocalDateTime.now());
+        ThrowUtils.throwIfFalse(this.save(review), HttpStatusEnum.INTERNAL_SERVER_ERROR, "追加审核记录失败");
         return Result.success(HttpStatusEnum.OK, true);
     }
     
@@ -137,6 +120,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         LambdaQueryWrapper<QuestionReview> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(QuestionReview::getQuestionId, questionId)
                 .orderByDesc(QuestionReview::getReviewTime)
+                .orderByDesc(QuestionReview::getId)
                 .last("LIMIT 1");
         
         QuestionReview questionReview = this.getOne(wrapper);
@@ -207,71 +191,25 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         DtoValidationUtil.validatePageCurrentFormat(current);
         DtoValidationUtil.validatePageSizeFormat(pageSize);
         
-        // 查询待审核的审核记录
-        LambdaQueryWrapper<QuestionReview> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(QuestionReview::getReviewStatus, QuestionReviewConstant.REVIEW_STATUS_PENDING)
-                .orderByDesc(QuestionReview::getReviewTime);
-        
-        Page<QuestionReview> reviewPage = this.page(new Page<>(current, pageSize), wrapper);
-        
-        // 转换为带详细信息的VO
+        // 待审列表从题目当前审核状态查询
+        LambdaQueryWrapper<Question> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Question::getReviewStatus, QuestionReviewConstant.REVIEW_STATUS_PENDING)
+                .orderByDesc(Question::getUpdateTime)
+                .orderByDesc(Question::getId);
+        Page<Question> questionPage = questionMapper.selectPage(new Page<>(current, pageSize), wrapper);
+
         Page<QuestionReviewWithDetailVO> voPage = new Page<>();
-        voPage.setCurrent(reviewPage.getCurrent());
-        voPage.setSize(reviewPage.getSize());
-        voPage.setTotal(reviewPage.getTotal());
-        
-        List<QuestionReviewWithDetailVO> voList = reviewPage.getRecords().stream()
-                .map(this::convertToQuestionReviewWithDetailVO)
-                .collect(Collectors.toList());
-        
-        voPage.setRecords(voList);
-        
+        voPage.setCurrent(questionPage.getCurrent());
+        voPage.setSize(questionPage.getSize());
+        voPage.setTotal(questionPage.getTotal());
+        voPage.setRecords(questionPage.getRecords().stream().map(question -> {
+            QuestionReviewWithDetailVO vo = QuestionReviewMapStruct.INSTANCE.questionToPendingVO(question);
+            vo.setReviewStatusDesc(getReviewStatusDesc(question.getReviewStatus()));
+            return vo;
+        }).collect(Collectors.toList()));
         return Result.success(HttpStatusEnum.OK, voPage);
     }
-    
-    /**
-     * 转换为包含题目详细信息的VO
-     *
-     * @param questionReview 审核记录
-     * @return 包含题目详细信息的VO
-     */
-    private QuestionReviewWithDetailVO convertToQuestionReviewWithDetailVO(QuestionReview questionReview) {
-        // 使用MapStruct进行基础映射
-        QuestionReviewWithDetailVO vo = QuestionReviewMapStruct.INSTANCE.reviewToReviewWithDetailVO(questionReview);
-        
-        // 设置审核状态描述
-        vo.setReviewStatusDesc(getReviewStatusDesc(questionReview.getReviewStatus()));
-        
-        // 获取并设置题目详细信息
-        if (questionReview.getQuestionId() != null) {
-            Question question = questionMapper.selectById(questionReview.getQuestionId());
-            if (question != null) {
-                vo.setQuestionTitle(question.getTitle());
-                vo.setQuestionContent(question.getContent());
-                vo.setQuestionAnswer(question.getAnswer());
-                vo.setQuestionTags(question.getTags());
-                vo.setQuestionDifficulty(question.getDifficulty());
-                vo.setQuestionCreateTime(question.getCreateTime());
-            }
-        }
-        
-        // 获取并设置审核人信息
-        if (questionReview.getReviewerId() != null) {
-            UserView reviewer = userApi.getById(questionReview.getReviewerId());
-            if (reviewer != null) {
-                vo.setReviewerName(reviewer.userName());
-            }
-        }
-        
-        return vo;
-    }
-    
-    /**
-     * 创建查询条件
-     *
-     * @param queryQuestionReviewDTO 查询条件
-     * @return LambdaQueryWrapper
-     */
+
     private LambdaQueryWrapper<QuestionReview> createQueryWrapper(QueryQuestionReviewDTO queryQuestionReviewDTO) {
         LambdaQueryWrapper<QuestionReview> wrapper = new LambdaQueryWrapper<>();
         
@@ -303,7 +241,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         String sortOrder = queryQuestionReviewDTO.getSortOrder();
         if (StringUtils.isAllBlank(sortField, sortOrder)) {
             // 默认按审核时间倒序
-            wrapper.orderByDesc(QuestionReview::getReviewTime);
+            wrapper.orderByDesc(QuestionReview::getReviewTime).orderByDesc(QuestionReview::getId);
         } else {
             QueryWrapperUtil.applySorting(wrapper, sortField, sortOrder, SORT_WHITELIST);
         }
@@ -354,6 +292,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
                 Question question = questionMap.get(reviewVO.getQuestionId());
                 if (question != null) {
                     reviewVO.setQuestionTitle(question.getTitle());
+                    reviewVO.setQuestionVersion(question.getVersion());
                 }
             }
             
@@ -396,7 +335,12 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
      */
     private void validateReviewQuestionDTO(ReviewQuestionDTO reviewQuestionDTO) {
         DtoValidationUtil.validateEntityExists(reviewQuestionDTO.getQuestionId(), questionMapper::selectById, "题目");
-        validateReviewStatus(reviewQuestionDTO.getReviewStatus());
+        // 审核动作只接受通过或拒绝
+        ThrowUtils.throwIfFalse(
+                Objects.equals(reviewQuestionDTO.getReviewStatus(), QuestionReviewConstant.REVIEW_STATUS_APPROVED)
+                        || Objects.equals(reviewQuestionDTO.getReviewStatus(), QuestionReviewConstant.REVIEW_STATUS_REJECTED),
+                HttpStatusEnum.BAD_REQUEST,
+                "审核动作只能为通过或拒绝");
         validateReviewMessage(reviewQuestionDTO.getReviewMessage());
     }
     
