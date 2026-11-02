@@ -229,12 +229,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         boolean updateResult = this.updateById(userToDb);
         ThrowUtils.throwIfFalse(updateResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "更新数据库失败");
 
-        // 更新会话信息
+        // 更新会话信息；修改他人角色时注销其会话，旧角色不再参与权限判断
         Long editUserId = adminEditUserDTO.getId();
         if (authSessionApi.isCurrentUser(editUserId)) {
             User newUser = this.getById(editUserId);
             SessionUserDTO sessionUserDTO = UserMapstruct.INSTANCE.entityToSessionDto(newUser);
             authSessionApi.updateSession(sessionUserDTO);
+        } else if (adminEditUserDTO.getUserRole() != null) {
+            authSessionApi.logoutById(editUserId);
         }
 
         return Result.success(HttpStatusEnum.OK);
