@@ -527,8 +527,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         }
         
         boolean isValidRole = userRole.equals(UserRoleEnums.ADMIN.getCode()) ||
-            userRole.equals(UserRoleEnums.NORMAL.getCode()) ||
-            userRole.equals(UserRoleEnums.BAN.getCode());
+            userRole.equals(UserRoleEnums.NORMAL.getCode());
         ThrowUtils.throwIfFalse(isValidRole, HttpStatusEnum.BAD_REQUEST, "用户权限不合法");
     }
     

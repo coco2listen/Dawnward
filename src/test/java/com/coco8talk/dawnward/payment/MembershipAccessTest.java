@@ -123,6 +123,18 @@ class MembershipAccessTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void admin_seesFullAnswer_evenWhenMembershipExpired() throws Exception {
+        LocalDateTime expired = FIXED_NOW.minusDays(180);
+        TestUser admin = registerAndLogin(expired);
+        setRole(admin.id, UserRoleEnums.ADMIN);
+
+        assertAnswer(admin.cookie, seedMemberOnlyQuestion(), FULL_ANSWER);
+        User stored = userMapper.selectById(admin.id);
+        assertThat(stored.getUserRole()).isEqualTo(UserRoleEnums.ADMIN.getCode());
+        assertThat(stored.getVipExpireTime()).isEqualTo(expired);
+    }
+
+    @Test
     void renewalThroughPaymentCallback_unlocksAnswerWithoutRelogin() throws Exception {
         TestUser user = registerAndLogin(FIXED_NOW.minusDays(180));
         Long questionId = seedMemberOnlyQuestion();
