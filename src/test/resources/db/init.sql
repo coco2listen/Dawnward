@@ -141,3 +141,47 @@ CREATE TABLE IF NOT EXISTS user_thumb
     -- 反向查询：按题目统计/清理点赞（deleteAllThumbsByQuestionId 等）
     INDEX idx_question_id (question_id)
 ) COMMENT '用户点赞表' DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- 会员定价配置表（payment 模块：会员等级/时长 -> 价格）
+CREATE TABLE IF NOT EXISTS membership_price
+(
+    id            BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID（自增）',
+    level_id      INT                                NOT NULL COMMENT '会员等级ID 1-基础 2-高级 3-企业',
+    duration_type VARCHAR(16)                        NOT NULL COMMENT '时长类型 MONTH/QUARTER/YEAR',
+    duration_value INT                               NOT NULL COMMENT '时长数值 如 1(月) 3(季) 12(年)',
+    currency      VARCHAR(8)  DEFAULT 'CNY'          NOT NULL COMMENT '货币代码 ISO 4217 如 CNY/USD',
+    amount        DECIMAL(10, 2)                     NOT NULL COMMENT '定价金额，单位元',
+    status        TINYINT     DEFAULT 1              NOT NULL COMMENT '状态 1-启用 0-停用',
+    created_at    DATETIME    DEFAULT CURRENT_TIMESTAMP NOT NULL COMMENT '创建时间',
+    updated_at    DATETIME    DEFAULT CURRENT_TIMESTAMP NOT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+
+    -- 同一等级+时长+币种的定价唯一
+    UNIQUE KEY uk_level_duration_currency (level_id, duration_type, duration_value, currency)
+) COMMENT '会员定价配置表' DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- 会员订单表（payment 模块：支付宝下单/回调写入）
+CREATE TABLE IF NOT EXISTS membership_order
+(
+    id             BIGINT PRIMARY KEY COMMENT '会员订单ID，雪花算法生成',
+    user_id        BIGINT                             NOT NULL COMMENT '用户ID，关联用户表',
+    out_order_no   VARCHAR(64)                        NOT NULL COMMENT '平台订单号，系统生成的唯一订单标识',
+    order_no       VARCHAR(128)                       NULL COMMENT '第三方支付订单号（支付宝/微信等），支付成功后回填',
+    level_id       INT                                NOT NULL COMMENT '会员等级ID，对应 membership_price.level_id',
+    duration_type  VARCHAR(16)                        NOT NULL COMMENT '时长类型 MONTH/QUARTER/YEAR/TRIAL',
+    duration_value INT                                NOT NULL COMMENT '时长数值，单位由 duration_type 决定',
+    amount         DECIMAL(10, 2)                     NOT NULL COMMENT '实际支付金额，单位元',
+    currency       VARCHAR(8)  DEFAULT 'CNY'          NOT NULL COMMENT '货币代码 ISO 4217 如 CNY/USD',
+    payment_status VARCHAR(16) DEFAULT 'PENDING'      NOT NULL COMMENT '支付状态 PENDING/PAID/FAILED/REFUNDED',
+    payment_method VARCHAR(16)                        NULL COMMENT '支付方式 ALIPAY/WECHAT/STRIPE',
+    start_time     DATETIME                           NULL COMMENT '会员服务生效开始时间',
+    end_time       DATETIME                           NULL COMMENT '会员服务到期结束时间',
+    created_at     DATETIME    DEFAULT CURRENT_TIMESTAMP NOT NULL COMMENT '记录创建时间',
+    updated_at     DATETIME    DEFAULT CURRENT_TIMESTAMP NOT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '记录最后更新时间',
+
+    -- 平台订单号唯一（幂等/防重）
+    UNIQUE KEY uk_out_order_no (out_order_no),
+    -- 支付回调按第三方订单号查单
+    INDEX idx_order_no (order_no),
+    -- 按用户查其会员订单
+    INDEX idx_user_id (user_id)
+) COMMENT '会员订单表' DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
