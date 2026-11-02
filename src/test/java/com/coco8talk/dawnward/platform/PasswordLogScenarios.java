@@ -82,6 +82,41 @@ abstract class PasswordLogScenarios extends AbstractIntegrationTest {
         assertThat(passwordHashOf(s.account)).isEqualTo(hash);
     }
 
+    /** 注册时密码、确认密码长度不足：HTTP 400 + Result.code 400，且未创建用户。 */
+    void runShortRegisterRejected(Secrets s) throws Exception {
+        mockMvc.perform(post("/user/register")
+                .header(HttpHeaders.USER_AGENT, USER_AGENT)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"userAccount":"%s","userPassword":"%s","checkPassword":"%s"}
+                    """.formatted(s.account, s.shortPassword, s.shortCheckPassword)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value(400));
+
+        assertThat(userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getUserAccount, s.account)))
+            .isZero();
+    }
+
+    /** 修改密码时新密码、确认密码长度不足：HTTP 400 + Result.code 400，DB 哈希不变且旧密码仍可登录。 */
+    void runShortPasswordChangeRejected(Secrets s) throws Exception {
+        register(s.account, s.password, s.checkPassword);
+        String hash = passwordHashOf(s.account);
+        s.hashes.add(hash);
+        Cookie cookie = login(s.account, s.password);
+
+        mockMvc.perform(put("/user/me/password")
+                .cookie(cookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"password":"%s","checkPassword":"%s"}
+                    """.formatted(s.shortPassword, s.shortCheckPassword)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value(400));
+
+        assertThat(passwordHashOf(s.account)).isEqualTo(hash);
+        login(s.account, s.password);
+    }
+
     void register(String account, String password, String checkPassword) throws Exception {
         mockMvc.perform(post("/user/register")
                 .header(HttpHeaders.USER_AGENT, USER_AGENT)
@@ -126,6 +161,9 @@ abstract class PasswordLogScenarios extends AbstractIntegrationTest {
         final String checkPassword = password;
         final String newPassword = "New" + tag + "!";
         final String newCheckPassword = newPassword;
+        /** 长度均为 7（小于最小长度 8），用于触发校验失败。 */
+        final String shortPassword = "Zp" + tag.substring(0, 5);
+        final String shortCheckPassword = "Zc" + tag.substring(5);
         final java.util.List<String> hashes = new java.util.ArrayList<>();
     }
 }

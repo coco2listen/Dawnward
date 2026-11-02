@@ -34,4 +34,28 @@ class PasswordLogRedactionTest extends PasswordLogScenarios {
         assertThat(output.getAll()).contains(s.account);
         assertThat(output.getAll()).doesNotContain("Old" + s.tag).doesNotContain("New" + s.tag);
     }
+
+    @Test
+    void shortRegisterPassword_returns400_andNeverLogsRejectedValues(CapturedOutput output) throws Exception {
+        Secrets s = new Secrets();
+
+        runShortRegisterRejected(s);
+
+        // 校验失败日志仍保留字段名，证明捕获有效而不是日志被整体关闭
+        assertThat(output.getAll()).contains("userPassword").contains("checkPassword");
+        assertThat(output.getAll()).doesNotContain(s.shortPassword).doesNotContain(s.shortCheckPassword);
+    }
+
+    @Test
+    void shortPasswordChange_returns400_andNeverLogsRejectedValues(CapturedOutput output) throws Exception {
+        Secrets s = new Secrets();
+
+        runShortPasswordChangeRejected(s);
+
+        assertThat(output.getAll()).contains(s.account).contains("checkPassword");
+        assertThat(output.getAll())
+            .doesNotContain(s.shortPassword)
+            .doesNotContain(s.shortCheckPassword)
+            .doesNotContain(s.password);
+    }
 }
