@@ -127,7 +127,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     public Result<Void> userLogout() {
         authSessionApi.currentSession();
         authSessionApi.logout();
-        return Result.success(HttpStatusEnum.NO_CONTENT);
+        return Result.success(HttpStatusEnum.OK);
     }
     
     // ========== 管理员接口 ==========
@@ -183,7 +183,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         deletionCleaners.forEach(c -> c.onUserDeleted(userId));
         ThrowUtils.throwIfNull(deleteResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "从数据库删除失败");
         
-        return Result.success(HttpStatusEnum.NO_CONTENT);
+        return Result.success(HttpStatusEnum.OK);
     }
     
     /**
@@ -240,7 +240,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
             }
         }
         
-        return Result.success(HttpStatusEnum.NO_CONTENT);
+        return Result.success(HttpStatusEnum.OK);
     }
     
     // ========== 用户接口 ==========
@@ -272,7 +272,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         SessionUserDTO sessionUserDTO = UserMapstruct.INSTANCE.entityToSessionDto(newUser);
         authSessionApi.updateSession(sessionUserDTO);
 
-        return Result.success(HttpStatusEnum.NO_CONTENT);
+        return Result.success(HttpStatusEnum.OK);
     }
     
     /**
@@ -311,7 +311,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         boolean updateResult = this.updateById(userToDb);
         ThrowUtils.throwIfFalse(updateResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "更新数据库失败");
         
-        return Result.success(HttpStatusEnum.NO_CONTENT);
+        return Result.success(HttpStatusEnum.OK);
     }
     
     // ========== 查询接口 ==========
@@ -372,6 +372,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     public Result<Page<UserVO>> queryUserPage(QueryUserDTO queryUserDTO) {
         // 调用管理员查询方法
         Result<Page<UserForAdminVO>> pageResult = this.adminQueryUserPage(queryUserDTO);
+        if (pageResult.getCode() != HttpStatusEnum.OK.getCode()) {
+            return Result.error(pageResult.getCode(), pageResult.getMessage());
+        }
         Page<UserForAdminVO> adminQueryPage = pageResult.getData();
         // 将管理员查询结果转换为普通用户VO
         Page<UserVO> userVoPage = UserMapstruct.INSTANCE.entityPageToVoPage(adminQueryPage);

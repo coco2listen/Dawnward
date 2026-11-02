@@ -22,10 +22,6 @@ public enum HttpStatusEnum {
      * 201 CREATED-资源创建成功，表示服务器已经创建了一个新资源
      */
     CREATED(201, "资源创建成功"),
-    /**
-     * 204 NO_CONTENT-请求成功，但无返回内容
-     */
-    NO_CONTENT(204, "无内容"),
     
     //---------------------------------4xx---------------------------------
     /**
@@ -52,6 +48,10 @@ public enum HttpStatusEnum {
      * 408 REQUEST_TIMEOUT-服务器等待客户端发送请求的时间过长
      */
     REQUEST_TIMEOUT(408, "请求超时"),
+    /**
+     * 409 CONFLICT-请求与服务器当前状态冲突
+     */
+    CONFLICT(409, "请求与当前状态冲突"),
     /**
      * 429 TOO_MANY_REQUESTS-请求数量过多
      */

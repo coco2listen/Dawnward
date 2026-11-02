@@ -66,6 +66,7 @@ class OpenApiDocsExportTest extends AbstractIntegrationTest {
         assertMetadata(runtimeDoc);
         assertCoversAllControllers(runtimeDoc);
         assertEveryOperationAndSchemaIsDocumented(runtimeDoc);
+        assertEveryOperationDescribesErrorResponses(runtimeDoc);
 
         exportAndVerify(runtimeDoc);
     }
@@ -151,6 +152,40 @@ class OpenApiDocsExportTest extends AbstractIntegrationTest {
             });
         }
         assertThat(problems).as("缺少说明的接口或字段").isEmpty();
+    }
+
+    /** 每个接口都描述 400/401/403/404/409/500 错误响应：说明非空，响应体指向 Result 封装。 */
+    private static void assertEveryOperationDescribesErrorResponses(JsonNode doc) {
+        List<String> problems = new ArrayList<>();
+        Set<String> httpMethods = Set.of("get", "post", "put", "delete", "patch");
+        doc.path("paths").fields().forEachRemaining(pathEntry ->
+            pathEntry.getValue().fields().forEachRemaining(opEntry -> {
+                if (!httpMethods.contains(opEntry.getKey())) {
+                    return;
+                }
+                String id = opEntry.getKey().toUpperCase(Locale.ROOT) + " " + pathEntry.getKey();
+                for (String status : List.of("400", "401", "403", "404", "409", "500")) {
+                    JsonNode response = resolveResponse(doc, opEntry.getValue().path("responses").path(status));
+                    if (response.isMissingNode()) {
+                        problems.add(id + " 缺少 " + status + " 响应");
+                        continue;
+                    }
+                    if (response.path("description").asText().isBlank()) {
+                        problems.add(id + " 的 " + status + " 响应缺少 description");
+                    }
+                    if (!response.at("/content/application~1json/schema/$ref").asText()
+                        .equals("#/components/schemas/ResultVoid")) {
+                        problems.add(id + " 的 " + status + " 响应体未指向 ResultVoid");
+                    }
+                }
+            }));
+        assertThat(problems).as("缺失或不完整的错误响应").isEmpty();
+        assertThat(doc.at("/components/schemas/ResultVoid/properties/code").isMissingNode()).isFalse();
+    }
+
+    private static JsonNode resolveResponse(JsonNode doc, JsonNode response) {
+        String ref = response.path("$ref").asText();
+        return ref.isEmpty() ? response : doc.at(ref.substring(1));
     }
 
     private static void exportAndVerify(JsonNode runtimeDoc) throws IOException {

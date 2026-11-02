@@ -1,6 +1,10 @@
 package com.coco8talk.dawnward.platform.config;
 
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.servers.Server;
@@ -9,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -29,7 +34,7 @@ public class OpenApiConfig {
     /**
      * 文档描述
      */
-    private static final String DESCRIPTION = "Dawnward 题库平台后端接口文档。所有接口统一返回 Result 封装，业务结果以 Result.code 为准。";
+    private static final String DESCRIPTION = "Dawnward 题库平台后端接口文档。所有接口统一返回 Result 封装，HTTP 状态码与 Result.code 一致（成功为 200，失败为对应的 4xx/5xx）。";
 
     /**
      * 构建 OpenAPI 文档元信息
@@ -47,6 +52,56 @@ public class OpenApiConfig {
                 .version(version)
                 .description(DESCRIPTION))
             .addServersItem(new Server().url(contextPath).description("应用上下文路径"));
+    }
+
+    /**
+     * 错误响应的状态码与说明。HTTP 状态码与 {@code Result.code} 一致，响应体均为 {@code Result} 封装。
+     */
+    private static final Map<String, String> ERROR_RESPONSES = errorResponses();
+
+    private static Map<String, String> errorResponses() {
+        Map<String, String> responses = new LinkedHashMap<>();
+        responses.put("400", "请求参数错误、校验失败或请求体无法解析；HTTP 状态码与 Result.code 一致，均为 400");
+        responses.put("401", "未登录或登录态无效；HTTP 状态码与 Result.code 一致，均为 401");
+        responses.put("403", "权限不足；HTTP 状态码与 Result.code 一致，均为 403");
+        responses.put("404", "资源不存在；HTTP 状态码与 Result.code 一致，均为 404");
+        responses.put("409", "请求与当前状态冲突，如重复点赞、重复收藏；HTTP 状态码与 Result.code 一致，均为 409");
+        responses.put("500", "服务器内部错误；HTTP 状态码与 Result.code 一致，均为 500");
+        return responses;
+    }
+
+    /**
+     * 为每个接口补充统一的错误响应：HTTP 状态码与 {@code Result.code} 一致，响应体引用 {@code ResultVoid}。
+     *
+     * <p>错误响应登记在 {@code components.responses} 中复用；接口自身已声明的同码响应不会被覆盖。
+     *
+     * @return OpenAPI 文档定制器
+     */
+    @Bean
+    public OpenApiCustomizer errorResponseCustomizer() {
+        return openApi -> {
+            if (openApi.getComponents() == null) {
+                openApi.setComponents(new Components());
+            }
+            ERROR_RESPONSES.forEach((status, description) -> openApi.getComponents().addResponses(
+                componentName(status),
+                new ApiResponse().description(description).content(new Content().addMediaType(
+                    "application/json", new MediaType().schema(new Schema<>().$ref("#/components/schemas/ResultVoid"))))));
+            if (openApi.getPaths() == null) {
+                return;
+            }
+            openApi.getPaths().values().forEach(pathItem -> pathItem.readOperations().forEach(operation ->
+                ERROR_RESPONSES.keySet().forEach(status -> {
+                    if (!operation.getResponses().containsKey(status)) {
+                        operation.getResponses().addApiResponse(status,
+                            new ApiResponse().$ref("#/components/responses/" + componentName(status)));
+                    }
+                })));
+        };
+    }
+
+    private static String componentName(String status) {
+        return "Error" + status;
     }
 
     /**

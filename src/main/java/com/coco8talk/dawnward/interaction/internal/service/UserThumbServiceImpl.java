@@ -72,7 +72,7 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
         return distributedLock.runExclusive(lockKey, 0, THUMB_LOCK_LEASE_MILLIS, () -> {
             // 幂等校验:已点赞直接返回
             if (getUserThumbRecord(currentUserId, questionId) != null) {
-                return Result.fail(HttpStatusEnum.BAD_REQUEST, "已经点赞过该题目");
+                return Result.fail(HttpStatusEnum.CONFLICT, "已经点赞过该题目");
             }
 
             // 创建点赞记录

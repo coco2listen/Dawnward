@@ -5,8 +5,16 @@ import cn.dev33.satoken.exception.NotRoleException;
 import com.coco8talk.dawnward.shared.Result;
 import com.coco8talk.dawnward.shared.HttpStatusEnum;
 import com.coco8talk.dawnward.shared.BizException;
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.BindException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -70,6 +78,38 @@ public class GlobalExceptionHandler {
     public Result<Void> handleNoHandlerFoundException(NoHandlerFoundException e) {
         log.warn("请求的资源不存在: {} {}", e.getHttpMethod(), e.getRequestURL());
         return Result.fail(HttpStatusEnum.NOT_FOUND, "请求的资源不存在");
+    }
+    
+    /**
+     * 处理静态资源（未命中任何接口的路径）不存在异常
+     *
+     * @param e 详细异常信息
+     * @return 包含简要异常信息的返回结果
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public Result<Void> handleNoResourceFoundException(NoResourceFoundException e) {
+        log.warn("请求的资源不存在: {} {}", e.getHttpMethod(), e.getResourcePath());
+        return Result.fail(HttpStatusEnum.NOT_FOUND, "请求的资源不存在");
+    }
+    
+    /**
+     * 处理请求参数校验失败与请求参数、请求体无法解析的异常
+     *
+     * @param e 详细异常信息
+     * @return 包含简要异常信息的返回结果
+     */
+    @ExceptionHandler({
+        MethodArgumentNotValidException.class,
+        BindException.class,
+        HandlerMethodValidationException.class,
+        ConstraintViolationException.class,
+        HttpMessageNotReadableException.class,
+        MethodArgumentTypeMismatchException.class,
+        MissingServletRequestParameterException.class
+    })
+    public Result<Void> handleInvalidRequestException(Exception e) {
+        log.warn("请求参数校验失败或无法解析: {}", e.getMessage());
+        return Result.fail(HttpStatusEnum.BAD_REQUEST, "请求参数错误");
     }
     
     /**

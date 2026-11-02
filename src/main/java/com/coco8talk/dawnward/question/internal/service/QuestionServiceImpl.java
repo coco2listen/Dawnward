@@ -151,7 +151,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         // 失效详情缓存
         questionDetailCache.evict(detailKey(deleteQuestionDTO.getId()));
 
-        return Result.success(HttpStatusEnum.NO_CONTENT);
+        return Result.success(HttpStatusEnum.OK);
     }
 
     /**
@@ -209,7 +209,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         //8.批量失效详情缓存
         existsQuestionIds.forEach(qid -> questionDetailCache.evict(detailKey(qid)));
 
-        return Result.success(HttpStatusEnum.NO_CONTENT);
+        return Result.success(HttpStatusEnum.OK);
     }
 
     /**
@@ -228,7 +228,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         // 失效详情缓存
         questionDetailCache.evict(detailKey(editQuestionDTO.getId()));
 
-        return Result.success(HttpStatusEnum.NO_CONTENT);
+        return Result.success(HttpStatusEnum.OK);
     }
 
     /**
@@ -288,7 +288,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         // 失效详情缓存
         questionDetailCache.evict(detailKey(deleteQuestionDTO.getId()));
 
-        return Result.success(HttpStatusEnum.NO_CONTENT);
+        return Result.success(HttpStatusEnum.OK);
     }
 
     /**
@@ -308,7 +308,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         // 更新审核状态为待审核
         updateQuestionReview(editQuestionDTO.getId());
 
-        return Result.success(HttpStatusEnum.NO_CONTENT);
+        return Result.success(HttpStatusEnum.OK);
     }
 
     // ========== 查询接口 ==========
@@ -329,7 +329,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         }
 
         if (rawVO == null) {
-            return Result.fail(HttpStatusEnum.NO_CONTENT, "此题目不存在");
+            return Result.fail(HttpStatusEnum.NOT_FOUND, "此题目不存在");
         }
 
         incrementViewCount(id);
