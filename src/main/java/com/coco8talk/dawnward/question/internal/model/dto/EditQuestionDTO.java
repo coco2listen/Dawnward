@@ -10,6 +10,7 @@ import lombok.Data;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * 编辑题目信息封装类
@@ -17,6 +18,7 @@ import java.util.List;
  * @author coco8talk
  * @since 2025/6/27 19:31
  **/
+@Schema(description = "编辑题目信息封装类")
 @Data
 public class EditQuestionDTO implements Serializable {
     @Serial
@@ -25,12 +27,14 @@ public class EditQuestionDTO implements Serializable {
     /**
      * 题目ID
      */
+    @Schema(description = "题目ID")
     @Positive(message = "请传入合法的题目Id")
     private Long id;
     
     /**
      * 题目标题
      */
+    @Schema(description = "题目标题")
     @Size(max = QuestionConstant.TITLE_MAX_LENGTH,
         message = "题目名称不能超过" + QuestionConstant.TITLE_MAX_LENGTH + "个字符")
     private String title;
@@ -38,6 +42,7 @@ public class EditQuestionDTO implements Serializable {
     /**
      * 题目内容
      */
+    @Schema(description = "题目内容")
     @Size(max = QuestionConstant.CONTENT_MAX_LENGTH,
         message = "题目内容不能超过" + QuestionConstant.CONTENT_MAX_LENGTH + "个字符")
     private String content;
@@ -45,6 +50,7 @@ public class EditQuestionDTO implements Serializable {
     /**
      * 题目答案
      */
+    @Schema(description = "题目答案")
     @Size(max = QuestionConstant.ANSWER_MAX_LENGTH,
         message = "题目答案不能超过" + QuestionConstant.ANSWER_MAX_LENGTH + "个字符")
     private String answer;
@@ -52,6 +58,7 @@ public class EditQuestionDTO implements Serializable {
     /**
      * 题目难度
      */
+    @Schema(description = "题目难度")
     @Min(value = QuestionConstant.DIFFICULTY_MIN_VALUE, message = "请输入合法的题目难度")
     @Max(value = QuestionConstant.DIFFICULTY_MAX_VALUE, message = "请输入合法的题目难度")
     private Integer difficulty;
@@ -59,6 +66,7 @@ public class EditQuestionDTO implements Serializable {
     /**
      * 题目标签
      */
+    @Schema(description = "题目标签")
     @Size(max = QuestionConstant.TAGS_MAX_COUNT,
         message = "题目标签不能超过" + QuestionConstant.TAGS_MAX_COUNT + "个")
     private List<String> tags;

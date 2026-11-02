@@ -19,7 +19,7 @@ import java.util.List;
 @Slf4j
 @RestController
 @RequestMapping("/user")
-@Tag(name = "用户签到功能相关接口", description = "用户签到功能相关接口")
+@Tag(name = "用户签到功能相关接口", description = "用户每日签到，以及连续天数、当月天数与签到记录查询")
 public class UserSignInController {
     
     private final UserSignInService userSignInService;
