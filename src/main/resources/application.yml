@@ -199,6 +199,9 @@ sa-token:
 
 
 coco8talk:
+  openapi:
+    # 由 Maven 资源过滤替换为项目版本（spring-boot-starter-parent 对 application*.yml 启用 @..@ 过滤）
+    version: "@project.version@"
   alipay:
     gateway-url: ${ALIPAY_GATEWAY_URL:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
     app-id: ${ALIPAY_APP_ID:9021000150684889}

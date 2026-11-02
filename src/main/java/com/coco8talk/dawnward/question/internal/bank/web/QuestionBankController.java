@@ -20,6 +20,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Parameter;
 
 /**
  * 题库控制类
@@ -29,7 +30,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @RestController
 @RequestMapping("/question-banks")
-@Tag(name = "题库相关接口")
+@Tag(name = "题库相关接口", description = "题库的查询与分页检索，以及管理员对题库的增删改")
 @Slf4j
 public class QuestionBankController {
     
@@ -46,7 +47,7 @@ public class QuestionBankController {
      * @return 新建题库的Id
      */
     @PostMapping("/admin")
-    @Operation(summary = "新建题库（管理员）")
+    @Operation(summary = "新建题库（管理员）", description = "管理员新建题库；返回：新建题库的Id")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Long> adminCreateQuestionBank(@RequestBody @Valid AddQuestionBankDTO addQuestionBankDTO) {
         log.info("管理员新建题库，参数：{}", addQuestionBankDTO);
@@ -60,7 +61,7 @@ public class QuestionBankController {
      * @return 删除结果，成功-true
      */
     @DeleteMapping("/admin")
-    @Operation(summary = "删除题库（管理员）")
+    @Operation(summary = "删除题库（管理员）", description = "管理员删除题库；返回：删除结果，成功-true")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Boolean> adminDeleteQuestionBank(@RequestBody @Valid DeleteQuestionBankDTO deleteQuestionDTO) {
         log.info("管理员删除题库，参数：{}", deleteQuestionDTO);
@@ -74,7 +75,7 @@ public class QuestionBankController {
      * @return 编辑结果 成功-true
      */
     @PutMapping("/admin")
-    @Operation(summary = "编辑题库（管理员）")
+    @Operation(summary = "编辑题库（管理员）", description = "管理员编辑题库（管理员）；返回：编辑结果 成功-true")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Boolean> editQuestionBankOnlyAdmin(@RequestBody @Valid EditQuestionBankDTO editQuestionBankDTO) {
         log.info("管理员编辑题库，参数：{}", editQuestionBankDTO);
@@ -90,9 +91,9 @@ public class QuestionBankController {
      * @return 查询结果，题库脱敏信息
      */
     @GetMapping("/{questionBankId}")
-    @Operation(summary = "查询题库")
-    public Result<QuestionBankDetailVO> queryQuestionBankById(@PathVariable("questionBankId") String questionBankIdStr,
-                                                              @RequestParam(defaultValue = "false") Boolean needQueryQuestionList) {
+    @Operation(summary = "查询题库", description = "根据Id查询题库；返回：查询结果，题库脱敏信息")
+    public Result<QuestionBankDetailVO> queryQuestionBankById(@Parameter(description = "题库Id（字符串形式，避免大数精度丢失）") @PathVariable("questionBankId") String questionBankIdStr,
+                                                              @Parameter(description = "是否需要题目列表") @RequestParam(defaultValue = "false") Boolean needQueryQuestionList) {
         Long questionBankId = IdUtils.parseId(questionBankIdStr, "题库ID");
         log.info("查询题库，参数：questionBankId={}, needQueryQuestionList={}", questionBankId, needQueryQuestionList);
         return questionBankService.queryQuestionBankById(questionBankId, needQueryQuestionList);
@@ -105,7 +106,7 @@ public class QuestionBankController {
      * @return 分页查询结果
      */
     @PostMapping("/admin/search")
-    @Operation(summary = "分页查询（管理员）")
+    @Operation(summary = "分页查询（管理员）", description = "管理员 分页查询 题库（管理员）；返回：分页查询结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Page<QuestionBankForAdminVO>> queryPageQuestionBank(@RequestBody @Valid QueryQuestionBankDTO queryQuestionBankDTO) {
         log.info("管理员分页查询题库，参数：{}", queryQuestionBankDTO);
@@ -119,7 +120,7 @@ public class QuestionBankController {
      * @return 分页查询结果
      */
     @PostMapping("/search")
-    @Operation(summary = "分页查询题库")
+    @Operation(summary = "分页查询题库", description = "分页查询题库（普通用户）；返回：分页查询结果")
     public Result<Page<QuestionBankVO>> queryPageQuestionBankForUser(@RequestBody @Valid QueryQuestionBankDTO queryQuestionBankDTO) {
         log.info("分页查询题库，参数：{}", queryQuestionBankDTO);
         return questionBankService.queryPageQuestionBank(queryQuestionBankDTO);

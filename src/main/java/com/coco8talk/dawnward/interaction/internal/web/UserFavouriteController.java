@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Parameter;
 
 /**
  * 题目收藏控制类
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @RestController
 @RequestMapping("/favourites")
-@Tag(name = "用户收藏相关接口")
+@Tag(name = "用户收藏相关接口", description = "题目的收藏、取消收藏、收藏状态与收藏数查询，以及我的收藏列表")
 @Slf4j
 public class UserFavouriteController {
     
@@ -35,8 +36,8 @@ public class UserFavouriteController {
      * @return 收藏结果
      */
     @PostMapping("/questions/{questionId}")
-    @Operation(summary = "收藏题目")
-    public Result<Boolean> favouriteQuestion(@PathVariable("questionId") String questionIdStr) {
+    @Operation(summary = "收藏题目", description = "收藏题目；返回：收藏结果")
+    public Result<Boolean> favouriteQuestion(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
         Long questionId = IdUtils.parseId(questionIdStr, "题目ID");
         log.info("收藏题目，题目ID: {}", questionId);
         return userFavouriteService.favouriteQuestion(questionId);
@@ -49,8 +50,8 @@ public class UserFavouriteController {
      * @return 取消收藏结果
      */
     @DeleteMapping("/questions/{questionId}")
-    @Operation(summary = "取消收藏题目")
-    public Result<Boolean> unFavouriteQuestion(@PathVariable("questionId") String questionIdStr) {
+    @Operation(summary = "取消收藏题目", description = "取消收藏题目；返回：取消收藏结果")
+    public Result<Boolean> unFavouriteQuestion(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
         Long questionId = IdUtils.parseId(questionIdStr, "题目ID");
         log.info("取消收藏题目，题目ID: {}", questionId);
         return userFavouriteService.unFavouriteQuestion(questionId);
@@ -63,8 +64,8 @@ public class UserFavouriteController {
      * @return 是否已收藏
      */
     @GetMapping("/questions/{questionId}/status")
-    @Operation(summary = "检查是否已收藏题目")
-    public Result<Boolean> hasFavouriteQuestion(@PathVariable("questionId") String questionIdStr) {
+    @Operation(summary = "检查是否已收藏题目", description = "检查用户是否已收藏题目；返回：是否已收藏")
+    public Result<Boolean> hasFavouriteQuestion(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
         Long questionId = IdUtils.parseId(questionIdStr, "题目ID");
         log.info("检查是否已收藏题目，题目ID: {}", questionId);
         return userFavouriteService.hasFavouriteQuestion(questionId);
@@ -77,8 +78,8 @@ public class UserFavouriteController {
      * @return 收藏数
      */
     @GetMapping("/questions/{questionId}/count")
-    @Operation(summary = "获取题目收藏数")
-    public Result<Integer> getQuestionFavourCount(@PathVariable("questionId") String questionIdStr) {
+    @Operation(summary = "获取题目收藏数", description = "获取题目的收藏数；返回：收藏数")
+    public Result<Integer> getQuestionFavourCount(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
         Long questionId = IdUtils.parseId(questionIdStr, "题目ID");
         log.info("获取题目收藏数，题目ID: {}", questionId);
         return userFavouriteService.getQuestionFavourCount(questionId);
@@ -92,10 +93,10 @@ public class UserFavouriteController {
      * @return 收藏的题目列表
      */
     @GetMapping("/my")
-    @Operation(summary = "获取我的收藏列表")
+    @Operation(summary = "获取我的收藏列表", description = "获取用户收藏的题目列表；返回：收藏的题目列表")
     public Result<Page<QuestionForBankVO>> getUserFavouriteQuestions(
-        @RequestParam(defaultValue = "1") Integer current,
-        @RequestParam(defaultValue = "10") Integer pageSize) {
+        @Parameter(description = "当前页") @RequestParam(defaultValue = "1") Integer current,
+        @Parameter(description = "页面大小") @RequestParam(defaultValue = "10") Integer pageSize) {
         log.info("获取用户收藏的题目列表，当前页: {}, 页面大小: {}", current, pageSize);
         return userFavouriteService.getUserFavouriteQuestions(current, pageSize);
     }

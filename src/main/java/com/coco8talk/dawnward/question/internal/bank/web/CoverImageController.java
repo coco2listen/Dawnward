@@ -6,6 +6,7 @@ import com.coco8talk.dawnward.shared.util.IdUtils;
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.coco8talk.dawnward.auth.AuthConstant;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @RestController
 @RequestMapping("/covers")
-@Tag(name = "题库封面图片生成接口")
+@Tag(name = "题库封面图片生成接口", description = "为单个题库或所有题库生成文字封面并上传至腾讯云 COS，仅管理员可用")
 @Slf4j
 public class CoverImageController {
 
@@ -32,9 +33,9 @@ public class CoverImageController {
      * 为指定题库生成封面图片。
      */
     @PostMapping("/question-bank/{id}")
-    @Operation(summary = "为指定题库生成封面图片")
+    @Operation(summary = "为指定题库生成封面图片", description = "为指定题库生成封面图片并上传至腾讯云 COS；返回：封面图片结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<String> generateBankCover(@PathVariable("id") String idStr) {
+    public Result<String> generateBankCover(@Parameter(description = "题库ID（字符串形式，避免大数精度丢失）") @PathVariable("id") String idStr) {
         Long id = IdUtils.parseId(idStr, "题库ID");
         log.info("请求为题库 [{}] 生成封面图片", id);
         return coverImageService.generateAndSave(id);
@@ -44,7 +45,7 @@ public class CoverImageController {
      * 批量为所有题库生成封面图片。
      */
     @PostMapping("/question-bank/batch")
-    @Operation(summary = "批量为所有题库生成封面图片")
+    @Operation(summary = "批量为所有题库生成封面图片", description = "为所有题库批量生成封面图片；返回：处理的题库数量")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Integer> generateAllBankCovers() {
         log.info("请求批量为所有题库生成封面图片");

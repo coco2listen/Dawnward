@@ -5,6 +5,7 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * 删除题目条件封装类
@@ -12,6 +13,7 @@ import java.io.Serializable;
  * @author coco8talk
  * @since 2025/6/27 19:00
  **/
+@Schema(description = "删除题目条件封装类")
 @Data
 public class DeleteQuestionDTO implements Serializable {
     @Serial
@@ -20,6 +22,7 @@ public class DeleteQuestionDTO implements Serializable {
     /**
      * 题目ID
      */
+    @Schema(description = "题目ID")
     @Positive(message = "请传入合法的题目Id")
     private Long id;
 }

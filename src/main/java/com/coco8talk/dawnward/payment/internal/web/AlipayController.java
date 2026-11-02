@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Parameter;
 
 /**
  * Alipay Trade Page Pay Controller
@@ -55,7 +56,7 @@ public class AlipayController {
      */
     @GetMapping(value = "/pay/{outTradeNo}", produces = "text/html;charset=UTF-8")
     @Operation(summary = "支付会员订单", description = "用户支付已创建的会员订单")
-    public String pay(@PathVariable(value = "outTradeNo") String outTradeNo){
+    public String pay(@Parameter(description = "商户订单号") @PathVariable(value = "outTradeNo") String outTradeNo){
         boolean login = StpUtil.isLogin();
         ThrowUtils.throwIfFalse(login, HttpStatusEnum.UNAUTHORIZED, "用户未登录");
         return membershipOrderService.pay(outTradeNo);
@@ -68,6 +69,7 @@ public class AlipayController {
      * @return 处理结果，true表示成功，false表示失败
      */
     @PostMapping("/callback")
+    @Operation(summary = "支付宝异步回调", description = "支付宝支付回调处理；返回：处理结果，true表示成功，false表示失败")
     public String alipayCallback(HttpServletRequest request) {
         ThrowUtils.throwIfNull(request, HttpStatusEnum.BAD_REQUEST, "请求不能为空");
         return membershipOrderService.alipayCallback(request);
@@ -80,6 +82,7 @@ public class AlipayController {
      * @return 处理结果
      */
     @GetMapping("/return")
+    @Operation(summary = "支付宝同步返回", description = "支付宝同步返回处理（支付完成后浏览器跳转回调）；返回：处理结果")
     public String alipayReturn(HttpServletRequest request) {
         ThrowUtils.throwIfNull(request, HttpStatusEnum.BAD_REQUEST, "请求不能为空");
         String result = membershipOrderService.handleReturn(request);

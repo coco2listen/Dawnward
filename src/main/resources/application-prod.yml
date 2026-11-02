@@ -1,1 +1,7 @@
 #生产环境配置
+# 仅在激活 prod profile 时生效：关闭 OpenAPI 文档端点（/v3/api-docs 与 /swagger-ui），避免对外暴露接口契约
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

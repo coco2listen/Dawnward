@@ -2,6 +2,9 @@ package com.coco8talk.dawnward.filestorage.internal.web;
 
 import com.coco8talk.dawnward.shared.Result;
 import com.coco8talk.dawnward.filestorage.internal.service.AvatarService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,6 +20,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/avatar")
 @Log4j2
+@Tag(name = "头像上传相关接口", description = "获取腾讯云 COS 头像上传凭证并确认上传结果")
 public class AvatarController {
     
     private final AvatarService avatarService;
@@ -26,11 +30,13 @@ public class AvatarController {
     }
     
     @GetMapping("/getAvatarCredentials")
-    public Result<Map<String, Object>> getAvatarCredentials(@RequestParam String filename) {
+    @Operation(summary = "获取头像上传凭证", description = "根据文件名获取头像上传到腾讯云 COS 所需的临时凭证")
+    public Result<Map<String, Object>> getAvatarCredentials(@Parameter(description = "待上传的头像文件名") @RequestParam String filename) {
         return avatarService.getAvatarCredentials(filename);
     }
     
     @GetMapping("/confirmAvatarUpload")
+    @Operation(summary = "确认头像上传", description = "确认头像上传完成，将头像地址保存到用户信息；返回：头像地址")
     public Result<String> confirmAvatarUpload() {
         return avatarService.confirmAvatarUpload();
     }
