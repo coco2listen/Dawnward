@@ -2,12 +2,12 @@ package com.coco8talk.dawnward.question.internal.service;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.coco8talk.dawnward.shared.Result;
-import com.coco8talk.dawnward.shared.CommonConstant;
 import com.coco8talk.dawnward.question.internal.QuestionReviewConstant;
 import com.coco8talk.dawnward.auth.AuthConstant;
 import com.coco8talk.dawnward.shared.HttpStatusEnum;
@@ -47,6 +47,16 @@ import java.util.stream.Collectors;
 public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper, QuestionReview>
         implements QuestionReviewService {
     
+    /**
+     * 审核记录查询允许的排序字段：外部字段名 → 固定列
+     */
+    private static final Map<String, SFunction<QuestionReview, ?>> SORT_WHITELIST = Map.of(
+        "id", QuestionReview::getId,
+        "questionId", QuestionReview::getQuestionId,
+        "reviewerId", QuestionReview::getReviewerId,
+        "reviewStatus", QuestionReview::getReviewStatus,
+        "reviewTime", QuestionReview::getReviewTime);
+
     private final UserApi userApi;
     private final CurrentUserProvider currentUserProvider;
     private final QuestionMapper questionMapper;
@@ -291,13 +301,11 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         // 排序
         String sortField = queryQuestionReviewDTO.getSortField();
         String sortOrder = queryQuestionReviewDTO.getSortOrder();
-        if (StringUtils.isNoneBlank(sortField, sortOrder)) {
-            QueryWrapperUtil.validateSortFieldSecurity(sortField);
-            wrapper.last("ORDER BY " + QueryWrapperUtil.camelToUnderLine(sortField) + " " +
-                    (CommonConstant.ASC.equals(sortOrder) ? "ASC" : "DESC"));
-        } else {
+        if (StringUtils.isAllBlank(sortField, sortOrder)) {
             // 默认按审核时间倒序
             wrapper.orderByDesc(QuestionReview::getReviewTime);
+        } else {
+            QueryWrapperUtil.applySorting(wrapper, sortField, sortOrder, SORT_WHITELIST);
         }
         
         return wrapper;

@@ -3,6 +3,7 @@ package com.coco8talk.dawnward.user.internal.service;
 import at.favre.lib.crypto.bcrypt.BCrypt;
 import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.coco8talk.dawnward.auth.AuthSessionApi;
@@ -29,6 +30,7 @@ import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
@@ -44,6 +46,16 @@ import java.util.regex.Pattern;
 public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     implements UserService {
     
+    /**
+     * 用户查询允许的排序字段：外部字段名 → 固定列
+     */
+    private static final Map<String, SFunction<User, ?>> SORT_WHITELIST = Map.of(
+        "id", User::getId,
+        "userName", User::getUserName,
+        "userRole", User::getUserRole,
+        "createTime", User::getCreateTime,
+        "updateTime", User::getUpdateTime);
+
     private final RedissonClient redissonClient;
     private final AuthSessionApi authSessionApi;
     private final java.util.List<UserDeletionCleaner> deletionCleaners;
@@ -472,8 +484,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         }
         
         // 应用排序条件
-        
-        return QueryWrapperUtil.applySorting(wrapper, queryUserDTO.getSortField(), queryUserDTO.getSortOrder());
+        return QueryWrapperUtil.applySorting(wrapper, queryUserDTO.getSortField(), queryUserDTO.getSortOrder(), SORT_WHITELIST);
     }
     
     // ========== 校验方法 ==========

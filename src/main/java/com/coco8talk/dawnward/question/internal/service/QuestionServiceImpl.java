@@ -1,6 +1,7 @@
 package com.coco8talk.dawnward.question.internal.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -56,6 +57,20 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> implements QuestionService {
+
+    /**
+     * 题目查询（不含 content/answer/tags，避免通过排序推断受限内容）允许的排序字段：外部字段名 → 固定列
+     */
+    private static final Map<String, SFunction<Question, ?>> SORT_WHITELIST = Map.of(
+        "id", Question::getId,
+        "title", Question::getTitle,
+        "difficulty", Question::getDifficulty,
+        "viewNum", Question::getViewNum,
+        "thumbNum", Question::getThumbNum,
+        "favourNum", Question::getFavourNum,
+        "createTime", Question::getCreateTime,
+        "editTime", Question::getEditTime,
+        "updateTime", Question::getUpdateTime);
 
     private final QuestionBankQuestionService questionBankQuestionService;
     private final List<QuestionDeletionCleaner> deletionCleaners;
@@ -535,10 +550,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             wrapper.eq(Question::getDifficulty, difficulty);
         }
 
-        String sortField = queryQuestionDTO.getSortField();
-        String sortOrder = queryQuestionDTO.getSortOrder();
-
-        return QueryWrapperUtil.applySorting(wrapper, sortField, sortOrder);
+        return QueryWrapperUtil.applySorting(wrapper, queryQuestionDTO.getSortField(), queryQuestionDTO.getSortOrder(), SORT_WHITELIST);
     }
 
     // ========== 数据转换方法 ==========
