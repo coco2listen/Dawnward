@@ -201,45 +201,42 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         validateUserProfileFormat(newUserProfile);
         String newUserAvatar = adminEditUserDTO.getUserAvatar();
 
-        boolean isNeedToUpdate = true;
-        
         // 检查用户是否存在
         Long userId = adminEditUserDTO.getId();
         User oldUser = DtoValidationUtil.validateEntityExists(userId, this, "用户");
         
-        // 检查新旧信息是否一致
+        // 剔除与旧值相同的字段，仅保留有变化的字段
         if (newUserName != null && newUserName.equals(oldUser.getUserName())) {
             adminEditUserDTO.setUserName(null);
-            isNeedToUpdate = false;
         }
         if (newUserRole != null && newUserRole.equals(oldUser.getUserRole())) {
             adminEditUserDTO.setUserRole(null);
-            isNeedToUpdate = false;
         }
         if (newUserProfile != null && newUserProfile.equals(oldUser.getUserProfile())) {
             adminEditUserDTO.setUserProfile(null);
-            isNeedToUpdate = false;
         }
         if (newUserAvatar != null && newUserAvatar.equals(oldUser.getUserAvatar())) {
-            adminEditUserDTO.setUserProfile(null);
-            isNeedToUpdate = false;
+            adminEditUserDTO.setUserAvatar(null);
         }
+        boolean hasChanges = adminEditUserDTO.getUserName() != null
+            || adminEditUserDTO.getUserRole() != null
+            || adminEditUserDTO.getUserProfile() != null
+            || adminEditUserDTO.getUserAvatar() != null;
+        ThrowUtils.throwIfFalse(hasChanges, HttpStatusEnum.BAD_REQUEST, "用户信息未发生变化");
 
         // 更新用户
-        if(isNeedToUpdate) {
-            User userToDb = UserMapstruct.INSTANCE.adminEditDtoToEntity(adminEditUserDTO);
-            boolean updateResult = this.updateById(userToDb);
-            ThrowUtils.throwIfFalse(updateResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "更新数据库失败");
+        User userToDb = UserMapstruct.INSTANCE.adminEditDtoToEntity(adminEditUserDTO);
+        boolean updateResult = this.updateById(userToDb);
+        ThrowUtils.throwIfFalse(updateResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "更新数据库失败");
 
-            // 更新会话信息
-            Long editUserId = adminEditUserDTO.getId();
-            if (authSessionApi.isCurrentUser(editUserId)) {
-                User newUser = this.getById(editUserId);
-                SessionUserDTO sessionUserDTO = UserMapstruct.INSTANCE.entityToSessionDto(newUser);
-                authSessionApi.updateSession(sessionUserDTO);
-            }
+        // 更新会话信息
+        Long editUserId = adminEditUserDTO.getId();
+        if (authSessionApi.isCurrentUser(editUserId)) {
+            User newUser = this.getById(editUserId);
+            SessionUserDTO sessionUserDTO = UserMapstruct.INSTANCE.entityToSessionDto(newUser);
+            authSessionApi.updateSession(sessionUserDTO);
         }
-        
+
         return Result.success(HttpStatusEnum.OK);
     }
     
