@@ -3048,13 +3048,13 @@
           },
           "sortField" : {
             "type" : "string",
-            "description" : "排序依据字段",
+            "description" : "排序依据字段，仅接受当前查询接口允许的字段；须与排序方式同时提供",
             "maxLength" : 20,
             "minLength" : 0
           },
           "sortOrder" : {
             "type" : "string",
-            "description" : "排序方式（descend-降序 ascend-升序 undefined-不排序）",
+            "description" : "排序方式，只接受 ascend（升序）或 descend（降序）；须与排序字段同时提供",
             "maxLength" : 10,
             "minLength" : 0
           },
@@ -3649,13 +3649,13 @@
           },
           "sortField" : {
             "type" : "string",
-            "description" : "排序依据字段",
+            "description" : "排序依据字段，仅接受当前查询接口允许的字段；须与排序方式同时提供",
             "maxLength" : 20,
             "minLength" : 0
           },
           "sortOrder" : {
             "type" : "string",
-            "description" : "排序方式（descend-降序 ascend-升序 undefined-不排序）",
+            "description" : "排序方式，只接受 ascend（升序）或 descend（降序）；须与排序字段同时提供",
             "maxLength" : 10,
             "minLength" : 0
           },
@@ -4129,13 +4129,13 @@
           },
           "sortField" : {
             "type" : "string",
-            "description" : "排序依据字段",
+            "description" : "排序依据字段，仅接受当前查询接口允许的字段；须与排序方式同时提供",
             "maxLength" : 20,
             "minLength" : 0
           },
           "sortOrder" : {
             "type" : "string",
-            "description" : "排序方式（descend-降序 ascend-升序 undefined-不排序）",
+            "description" : "排序方式，只接受 ascend（升序）或 descend（降序）；须与排序字段同时提供",
             "maxLength" : 10,
             "minLength" : 0
           },
@@ -4278,13 +4278,13 @@
           },
           "sortField" : {
             "type" : "string",
-            "description" : "排序依据字段",
+            "description" : "排序依据字段，仅接受当前查询接口允许的字段；须与排序方式同时提供",
             "maxLength" : 20,
             "minLength" : 0
           },
           "sortOrder" : {
             "type" : "string",
-            "description" : "排序方式（descend-降序 ascend-升序 undefined-不排序）",
+            "description" : "排序方式，只接受 ascend（升序）或 descend（降序）；须与排序字段同时提供",
             "maxLength" : 10,
             "minLength" : 0
           },

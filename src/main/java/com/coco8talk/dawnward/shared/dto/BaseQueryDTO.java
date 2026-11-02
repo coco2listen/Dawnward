@@ -33,16 +33,16 @@ public class BaseQueryDTO {
     private Integer pageSize;
     
     /**
-     * 排序依据字段
+     * 排序依据字段（仅接受当前查询接口允许的字段，须与排序方式同时提供）
      */
-    @Schema(description = "排序依据字段")
+    @Schema(description = "排序依据字段，仅接受当前查询接口允许的字段；须与排序方式同时提供")
     @Size(max = CommonConstant.SORT_FIELD_MAX_LENGTH, message = "排序字段长度不能超过" + CommonConstant.SORT_FIELD_MAX_LENGTH)
     private String sortField;
     
     /**
-     * 排序方式（descend-降序 ascend-升序 undefined-不排序）
+     * 排序方式（ascend-升序 descend-降序，须与排序字段同时提供）
      */
-    @Schema(description = "排序方式（descend-降序 ascend-升序 undefined-不排序）")
+    @Schema(description = "排序方式，只接受 ascend（升序）或 descend（降序）；须与排序字段同时提供")
     @Size(max = CommonConstant.SORT_ORDER_MAX_LENGTH, message = "排序方式字段长度不能超过" + CommonConstant.SORT_ORDER_MAX_LENGTH)
     private String sortOrder;
 } 
