@@ -386,7 +386,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     private Result<Page<QuestionForAdminVO>> queryQuestionForAdminPageWithSql(QueryQuestionDTO queryQuestionDTO) {
         validateQueryQuestionDTO(queryQuestionDTO);
 
-        LambdaQueryWrapper<Question> wrapper = createQueryWrapper(queryQuestionDTO);
+        LambdaQueryWrapper<Question> wrapper = createQueryWrapper(queryQuestionDTO, hasVipAccess());
         Page<Question> questionPage = this.page(new Page<>(queryQuestionDTO.getCurrent(), queryQuestionDTO.getPageSize()), wrapper);
 
         if (CollectionUtils.isEmpty(questionPage.getRecords())) {
@@ -454,7 +454,9 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     private Result<Page<QuestionVO>> queryQuestionPageWithSql(QueryQuestionDTO queryQuestionDTO) {
         validateQueryQuestionDTO(queryQuestionDTO);
 
-        LambdaQueryWrapper<Question> wrapper = createQueryWrapper(queryQuestionDTO);
+        // 同一次授权判断同时决定答案字段是否参与搜索与答案是否遮罩
+        boolean hasVipAccess = hasVipAccess();
+        LambdaQueryWrapper<Question> wrapper = createQueryWrapper(queryQuestionDTO, hasVipAccess);
         wrapper.eq(Question::getReviewStatus, QuestionConstant.REVIEW_STATUS_APPROVED);
 
         Page<Question> questionPage = this.page(new Page<>(queryQuestionDTO.getCurrent(), queryQuestionDTO.getPageSize()), wrapper);
@@ -466,7 +468,6 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             return Result.success(HttpStatusEnum.OK, emptyPage);
         }
 
-        boolean hasVipAccess = hasVipAccess();
         List<QuestionVO> questionVoList = questionPage.getRecords().stream()
                                                       .map(question -> convertToQuestionVO(question, hasVipAccess))
                                                       .collect(Collectors.toList());
@@ -479,8 +480,10 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
 
     /**
      * 创建查询条件
+     *
+     * @param searchAnswer 答案字段是否参与搜索；非有效会员为 false，避免通过搜索结果推断受限答案
      */
-    private LambdaQueryWrapper<Question> createQueryWrapper(QueryQuestionDTO queryQuestionDTO) {
+    private LambdaQueryWrapper<Question> createQueryWrapper(QueryQuestionDTO queryQuestionDTO, boolean searchAnswer) {
         LambdaQueryWrapper<Question> wrapper = new LambdaQueryWrapper<>();
 
         Long questionId = queryQuestionDTO.getId();
@@ -504,17 +507,20 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         }
 
         String answer = queryQuestionDTO.getAnswer();
-        if (StringUtils.isNotBlank(answer)) {
+        if (searchAnswer && StringUtils.isNotBlank(answer)) {
             wrapper.like(Question::getAnswer, answer);
         }
 
         String searchText = queryQuestionDTO.getSearchText();
         if (StringUtils.isNotBlank(searchText)) {
-            wrapper.nested(i -> i.like(Question::getTitle, searchText)
-                                 .or()
-                                 .like(Question::getContent, searchText)
-                                 .or()
-                                 .like(Question::getAnswer, searchText));
+            wrapper.nested(i -> {
+                i.like(Question::getTitle, searchText)
+                 .or()
+                 .like(Question::getContent, searchText);
+                if (searchAnswer) {
+                    i.or().like(Question::getAnswer, searchText);
+                }
+            });
         }
 
         List<String> tags = queryQuestionDTO.getTags();
