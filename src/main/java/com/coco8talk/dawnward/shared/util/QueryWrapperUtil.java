@@ -1,10 +1,13 @@
 package com.coco8talk.dawnward.shared.util;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.coco8talk.dawnward.shared.CommonConstant;
 import com.coco8talk.dawnward.shared.HttpStatusEnum;
 import com.coco8talk.dawnward.shared.ThrowUtils;
 import org.apache.commons.lang3.StringUtils;
+
+import java.util.Map;
 
 /**
  * 查询条件构建工具类
@@ -14,69 +17,35 @@ import org.apache.commons.lang3.StringUtils;
  * @since 2025/6/30 18:00
  **/
 public class QueryWrapperUtil {
-    
+
+    /** 降序的外部取值 */
+    private static final String DESC = "descend";
+
     /**
-     * 为查询条件添加排序逻辑
+     * 为查询条件添加排序逻辑：请求中的字段名只用于在白名单中查找固定列，不参与 SQL 文本拼接
+     *
+     * <p>排序字段与排序方式都为空时不排序；只提供其一、字段不在白名单内、排序方式不是
+     * {@code ascend}/{@code descend} 时，一律以 400 拒绝。
      *
      * @param wrapper   查询条件包装器
-     * @param sortField 排序字段
-     * @param sortOrder 排序方式
+     * @param sortField 排序字段（外部字段名）
+     * @param sortOrder 排序方式（{@code ascend} 或 {@code descend}）
+     * @param whitelist 当前接口允许的外部字段名到固定列的映射
      * @param <T>       实体类型
      * @return 添加了排序条件的查询包装器
      */
-    public static <T> LambdaQueryWrapper<T> applySorting(LambdaQueryWrapper<T> wrapper, String sortField, String sortOrder) {
-        if (StringUtils.isNoneBlank(sortField, sortOrder)) {
-            boolean isAsc = CommonConstant.ASC.equals(sortOrder);
-            String underlineField = camelToUnderLine(sortField);
-            if (validateSortFieldSecurity(sortField)) {
-                wrapper.last("ORDER BY " + underlineField + (isAsc ? " ASC" : " DESC"));
-            }
+    public static <T> LambdaQueryWrapper<T> applySorting(LambdaQueryWrapper<T> wrapper, String sortField,
+                                                         String sortOrder, Map<String, SFunction<T, ?>> whitelist) {
+        if (StringUtils.isAllBlank(sortField, sortOrder)) {
+            return wrapper;
         }
-        return wrapper;
-    }
-
-    /**
-     * 验证排序字段是否包含可能引发 SQL 注入风险的字符
-     *
-     * @param sortField 待验证的排序字段字符串
-     * @return 如果排序字段包含潜在风险字符，则返回 true；否则返回 false
-     */
-    public static boolean validateSortFieldSecurity(String sortField) {
-
-        // 如果排序字段为 null，直接返回 false
-        if (sortField == null) {
-            return true;
-        }
-
-        // 使用 StringUtils.containsAny 方法判断排序字段是否包含以下特殊字符： "=", "(", ")", 空格(" ")
-        // 若包含任意一个，则认为存在 SQL 注入风险，返回 true
-        return !StringUtils.containsAny(sortField, "=", "(", ")", " ");
-    }
-
-    /**
-     * 将驼峰命名转换为下划线命名
-     *
-     * @param camel 驼峰命名的字符串
-     * @return 转换后的下划线命名字符串
-     * @throws IllegalArgumentException 如果输入字符串为空或不合法，则抛出异常
-     */
-    public static String camelToUnderLine(String camel) {
-        // 检查输入字符串是否为空或不合法
-        ThrowUtils.throwIfBlank(camel, HttpStatusEnum.INTERNAL_SERVER_ERROR, "待转换字符串不合法");
-
-        // 使用StringBuilder来构建转换后的字符串
-        StringBuilder builder = new StringBuilder();
-        for (int i = 0; i < camel.length(); i++) {
-            char c = camel.charAt(i);
-            // 当前字符为大写时，前面添加下划线并将该字符转为小写
-            if (Character.isUpperCase(c)) {
-                builder.append("_").append(Character.toLowerCase(c));
-            } else {
-                // 如果当前字符不是大写，则直接添加到StringBuilder中
-                builder.append(c);
-            }
-        }
-        // 返回构建好的下划线命名字符串
-        return builder.toString();
+        ThrowUtils.throwIfTrue(StringUtils.isAnyBlank(sortField, sortOrder),
+            HttpStatusEnum.BAD_REQUEST, "排序字段与排序方式必须同时提供");
+        SFunction<T, ?> column = whitelist.get(sortField);
+        ThrowUtils.throwIfNull(column, HttpStatusEnum.BAD_REQUEST, "不支持的排序字段");
+        boolean isAsc = CommonConstant.ASC.equals(sortOrder);
+        ThrowUtils.throwIfFalse(isAsc || DESC.equals(sortOrder),
+            HttpStatusEnum.BAD_REQUEST, "排序方式只支持 ascend 或 descend");
+        return wrapper.orderBy(true, isAsc, column);
     }
 }

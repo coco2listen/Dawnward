@@ -1,6 +1,7 @@
 package com.coco8talk.dawnward.question.internal.bank.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.coco8talk.dawnward.shared.Result;
@@ -52,6 +53,17 @@ import java.util.stream.Collectors;
 @Service
 public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, QuestionBank>
     implements QuestionBankService {
+
+    /**
+     * 题库查询允许的排序字段：外部字段名 → 固定列
+     */
+    private static final Map<String, SFunction<QuestionBank, ?>> SORT_WHITELIST = Map.of(
+        "id", QuestionBank::getId,
+        "title", QuestionBank::getTitle,
+        "questionCount", QuestionBank::getQuestionCount,
+        "createTime", QuestionBank::getCreateTime,
+        "editTime", QuestionBank::getEditTime,
+        "updateTime", QuestionBank::getUpdateTime);
 
     private final UserApi userApi;
     private final QuestionBankQuestionService questionBankQuestionService;
@@ -401,7 +413,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         }
         
         // 应用排序条件
-        return QueryWrapperUtil.applySorting(wrapper, queryQuestionBankDTO.getSortField(), queryQuestionBankDTO.getSortOrder());
+        return QueryWrapperUtil.applySorting(wrapper, queryQuestionBankDTO.getSortField(), queryQuestionBankDTO.getSortOrder(), SORT_WHITELIST);
     }
     
     /**
