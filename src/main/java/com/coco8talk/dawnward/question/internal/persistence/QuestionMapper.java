@@ -54,11 +54,9 @@ public interface QuestionMapper extends BaseMapper<Question> {
     int incrementFavourNum(@Param("questionId") Long questionId, @Param("delta") int delta);
 
     /**
-     * 原子自增题目浏览量(view_num += 1)。用 SQL 直接自增,避免读改写的丢失更新,
-     * 并避免在缓存命中的详情读路径上额外触发 {@code selectById} 回库。
+     * 以期望版本为条件更新当前审核状态并推进版本。
      *
-     * @param questionId 题目ID
-     * @return 受影响行数
+     * @return 受影响行数；0 表示版本已变化（被并发审核或编辑）
      */
     @Update("update question set review_status = #{reviewStatus}, version = version + 1 "
             + "where id = #{id} and version = #{version} and deleted = 0")
@@ -66,6 +64,13 @@ public interface QuestionMapper extends BaseMapper<Question> {
                                     @Param("version") Integer version,
                                     @Param("reviewStatus") int reviewStatus);
 
+    /**
+     * 原子自增题目浏览量(view_num += 1)。用 SQL 直接自增,避免读改写的丢失更新,
+     * 并避免在缓存命中的详情读路径上额外触发 {@code selectById} 回库。
+     *
+     * @param questionId 题目ID
+     * @return 受影响行数
+     */
     @Update("update question set view_num = ifnull(view_num, 0) + 1 where id = #{questionId}")
     int incrementViewNum(@Param("questionId") Long questionId);
 }
