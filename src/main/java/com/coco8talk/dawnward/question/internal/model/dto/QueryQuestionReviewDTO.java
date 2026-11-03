@@ -1,6 +1,6 @@
 package com.coco8talk.dawnward.question.internal.model.dto;
 
-import com.coco8talk.dawnward.question.internal.QuestionConstant;
+import com.coco8talk.dawnward.question.internal.QuestionReviewConstant;
 import com.coco8talk.dawnward.shared.dto.BaseQueryDTO;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -42,11 +42,11 @@ public class QueryQuestionReviewDTO extends BaseQueryDTO {
     private Long reviewerId;
     
     /**
-     * 审核状态 0-待审核 1-通过 2-拒绝
+     * 审核结果 1-通过 2-拒绝（审核记录只记录完成的审核决定）
      */
-    @Schema(description = "审核状态 0-待审核 1-通过 2-拒绝")
-    @Min(value = QuestionConstant.REVIEW_STATUS_PENDING, message = "请正确输入审核状态")
-    @Max(value = QuestionConstant.REVIEW_STATUS_APPROVED, message = "请正确输入审核状态")
+    @Schema(description = "审核结果 1-通过 2-拒绝")
+    @Min(value = QuestionReviewConstant.REVIEW_STATUS_APPROVED, message = "请正确输入审核状态")
+    @Max(value = QuestionReviewConstant.REVIEW_STATUS_REJECTED, message = "请正确输入审核状态")
     private Integer reviewStatus;
     
     /**

@@ -1,10 +1,12 @@
 package com.coco8talk.dawnward.question.internal.convert;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionReview;
 import com.coco8talk.dawnward.question.internal.model.vo.QuestionReviewVO;
 import com.coco8talk.dawnward.question.internal.model.vo.QuestionReviewWithDetailVO;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 import org.mapstruct.factory.Mappers;
 
@@ -46,10 +48,17 @@ public interface QuestionReviewMapStruct {
     Page<QuestionReviewVO> entityPageToVoPage(Page<QuestionReview> entityPage);
     
     /**
-     * QuestionReview转QuestionReviewWithDetailVO（基础映射）
+     * Question转QuestionReviewWithDetailVO（待审题目，不对应审核记录）
      *
-     * @param questionReview 审核记录实体
-     * @return 审核详情VO
+     * @param question 待审题目实体
+     * @return 待审题目VO
      */
-    QuestionReviewWithDetailVO reviewToReviewWithDetailVO(QuestionReview questionReview);
+    @Mapping(target = "questionId", source = "id")
+    @Mapping(target = "questionTitle", source = "title")
+    @Mapping(target = "questionContent", source = "content")
+    @Mapping(target = "questionAnswer", source = "answer")
+    @Mapping(target = "questionTags", source = "tags")
+    @Mapping(target = "questionDifficulty", source = "difficulty")
+    @Mapping(target = "questionCreateTime", source = "createTime")
+    QuestionReviewWithDetailVO questionToPendingVO(Question question);
 }

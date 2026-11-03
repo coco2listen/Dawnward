@@ -83,6 +83,18 @@ public class QuestionForAdminVO {
     private Integer needVip;
     
     /**
+     * 当前审核状态 0-待审核 1-通过 2-拒绝
+     */
+    @Schema(description = "当前审核状态 0-待审核 1-通过 2-拒绝")
+    private Integer reviewStatus;
+
+    /**
+     * 题目版本，提交审核时作为期望版本
+     */
+    @Schema(description = "题目版本，提交审核时作为期望版本")
+    private Integer version;
+
+    /**
      * 创建用户信息
      */
     @Schema(description = "创建用户信息")

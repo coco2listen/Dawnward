@@ -11,23 +11,22 @@ import java.util.List;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * 题目审核详情VO（包含题目详细信息）
+ * 待审题目VO（包含题目详细信息，待审题目不对应审核记录）
  *
  * @author coco8talk
  * @since 2025/1/20
  */
-@Schema(description = "题目审核详情VO（包含题目详细信息）")
+@Schema(description = "待审题目VO（包含题目详细信息，待审题目不对应审核记录）")
 @Data
 public class QuestionReviewWithDetailVO implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
     
     /**
-     * 审核记录ID
+     * 题目版本，提交审核时作为期望版本
      */
-    @Schema(description = "审核记录ID", type = "string")
-    @JsonSerialize(using = ToStringSerializer.class)
-    private Long id;
+    @Schema(description = "题目版本，提交审核时作为期望版本")
+    private Integer version;
     
     /**
      * 题目ID
@@ -67,19 +66,6 @@ public class QuestionReviewWithDetailVO implements Serializable {
     private Integer questionDifficulty;
     
     /**
-     * 审核人ID
-     */
-    @Schema(description = "审核人ID", type = "string")
-    @JsonSerialize(using = ToStringSerializer.class)
-    private Long reviewerId;
-    
-    /**
-     * 审核人名称
-     */
-    @Schema(description = "审核人名称")
-    private String reviewerName;
-    
-    /**
      * 审核状态 0-待审核 1-通过 2-拒绝
      */
     @Schema(description = "审核状态 0-待审核 1-通过 2-拒绝")
@@ -90,18 +76,6 @@ public class QuestionReviewWithDetailVO implements Serializable {
      */
     @Schema(description = "审核状态描述")
     private String reviewStatusDesc;
-    
-    /**
-     * 审核意见
-     */
-    @Schema(description = "审核意见")
-    private String reviewMessage;
-    
-    /**
-     * 审核时间
-     */
-    @Schema(description = "审核时间")
-    private LocalDateTime reviewTime;
     
     /**
      * 题目创建时间

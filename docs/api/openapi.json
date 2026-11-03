@@ -3982,6 +3982,16 @@
             "format" : "int32",
             "description" : "仅会员可见 0-否 1-是"
           },
+          "reviewStatus" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "当前审核状态 0-待审核 1-通过 2-拒绝"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "题目版本，提交审核时作为期望版本"
+          },
           "createUser" : {
             "$ref" : "#/components/schemas/UserView",
             "description" : "创建用户信息"
@@ -4033,6 +4043,11 @@
             "type" : "string",
             "format" : "date-time",
             "description" : "审核时间"
+          },
+          "questionVersion" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "题目当前版本，提交审核时作为期望版本"
           }
         }
       },
@@ -4096,12 +4111,18 @@
             "format" : "int64",
             "description" : "题目ID"
           },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "审核期望版本，取自管理端审核相关接口返回的题目版本；与当前版本不一致时返回 409",
+            "minimum" : 1
+          },
           "reviewStatus" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "审核状态 0-待审核 1-通过 2-拒绝",
+            "description" : "审核动作 1-通过 2-拒绝",
             "maximum" : 2,
-            "minimum" : 0
+            "minimum" : 1
           },
           "reviewMessage" : {
             "type" : "string",
@@ -4110,7 +4131,7 @@
             "minLength" : 0
           }
         },
-        "required" : [ "questionId", "reviewStatus" ]
+        "required" : [ "questionId", "reviewStatus", "version" ]
       },
       "QueryQuestionReviewDTO" : {
         "type" : "object",
@@ -4160,9 +4181,9 @@
           "reviewStatus" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "审核状态 0-待审核 1-通过 2-拒绝",
-            "maximum" : 1,
-            "minimum" : 0
+            "description" : "审核结果 1-通过 2-拒绝",
+            "maximum" : 2,
+            "minimum" : 1
           },
           "reviewStartTime" : {
             "type" : "string",
@@ -4889,11 +4910,12 @@
       },
       "QuestionReviewWithDetailVO" : {
         "type" : "object",
-        "description" : "题目审核详情VO（包含题目详细信息）",
+        "description" : "待审题目VO（包含题目详细信息，待审题目不对应审核记录）",
         "properties" : {
-          "id" : {
-            "type" : "string",
-            "description" : "审核记录ID"
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "题目版本，提交审核时作为期望版本"
           },
           "questionId" : {
             "type" : "string",
@@ -4923,14 +4945,6 @@
             "format" : "int32",
             "description" : "难度等级 1-简单 2-中等 3-困难"
           },
-          "reviewerId" : {
-            "type" : "string",
-            "description" : "审核人ID"
-          },
-          "reviewerName" : {
-            "type" : "string",
-            "description" : "审核人名称"
-          },
           "reviewStatus" : {
             "type" : "integer",
             "format" : "int32",
@@ -4939,15 +4953,6 @@
           "reviewStatusDesc" : {
             "type" : "string",
             "description" : "审核状态描述"
-          },
-          "reviewMessage" : {
-            "type" : "string",
-            "description" : "审核意见"
-          },
-          "reviewTime" : {
-            "type" : "string",
-            "format" : "date-time",
-            "description" : "审核时间"
           },
           "questionCreateTime" : {
             "type" : "string",

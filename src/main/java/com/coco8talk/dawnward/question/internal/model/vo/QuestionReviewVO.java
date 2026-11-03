@@ -77,4 +77,10 @@ public class QuestionReviewVO implements Serializable {
      */
     @Schema(description = "审核时间")
     private Date reviewTime;
-} 
+
+    /**
+     * 题目当前版本，提交审核时作为期望版本
+     */
+    @Schema(description = "题目当前版本，提交审核时作为期望版本")
+    private Integer questionVersion;
+}
