@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.coco8talk.dawnward.auth.AuthSessionApi;
+import com.coco8talk.dawnward.auth.MembershipAuthorizer;
 import com.coco8talk.dawnward.auth.SessionUserDTO;
 import com.coco8talk.dawnward.auth.UserRoleEnums;
 import com.coco8talk.dawnward.shared.*;
@@ -62,11 +63,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     private final RedissonClient redissonClient;
     private final AuthSessionApi authSessionApi;
     private final java.util.List<UserDeletionCleaner> deletionCleaners;
+    private final MembershipAuthorizer membershipAuthorizer;
 
-    public UserServiceImpl(RedissonClient redissonClient, AuthSessionApi authSessionApi, java.util.List<UserDeletionCleaner> deletionCleaners) {
+    public UserServiceImpl(RedissonClient redissonClient, AuthSessionApi authSessionApi, java.util.List<UserDeletionCleaner> deletionCleaners,
+                           MembershipAuthorizer membershipAuthorizer) {
         this.redissonClient = redissonClient;
         this.authSessionApi = authSessionApi;
         this.deletionCleaners = deletionCleaners;
+        this.membershipAuthorizer = membershipAuthorizer;
     }
     
     // ========== 用户认证接口 ==========
@@ -132,6 +136,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         
         // 返回脱敏信息
         LoginUserVO loginUserVO = UserMapstruct.INSTANCE.entityToLoginVo(userFromDb);
+        loginUserVO.setValidMember(membershipAuthorizer.isActiveMember(userFromDb.getId()));
         return Result.success(HttpStatusEnum.OK, loginUserVO);
     }
     
@@ -424,6 +429,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         ThrowUtils.throwIfNull(
             user, HttpStatusEnum.UNAUTHORIZED, "登录态无效");
         LoginUserVO vo = UserMapstruct.INSTANCE.entityToLoginVo(user);
+        vo.setValidMember(membershipAuthorizer.isActiveMember(currentUserId));
         return Result.success(HttpStatusEnum.OK, vo);
     }
     

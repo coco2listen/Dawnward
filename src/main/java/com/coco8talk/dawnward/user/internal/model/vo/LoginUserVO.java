@@ -77,6 +77,18 @@ public class LoginUserVO {
     private String expertiseDirection;
     
     /**
+     * 会员到期时间，从未购买过会员时为空
+     */
+    @Schema(description = "会员到期时间，从未购买过会员时为空")
+    private LocalDateTime vipExpireTime;
+
+    /**
+     * 当前是否为有效会员
+     */
+    @Schema(description = "当前是否为有效会员：会员到期时间晚于当前时间且角色不是封禁用户；管理员不因角色自动成为有效会员")
+    private Boolean validMember;
+
+    /**
      * 创建时间
      */
     @Schema(description = "创建时间")

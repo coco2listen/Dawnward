@@ -23,18 +23,28 @@ public class MembershipAuthorizerImpl implements MembershipAuthorizer {
 
     @Override
     public boolean canViewMemberOnlyAnswers(Long userId) {
-        if (userId == null) {
-            return false;
-        }
-        User user = userMapper.selectById(userId);
+        User user = findUser(userId);
         if (user == null) {
             return false;
         }
-        Integer role = user.getUserRole();
-        if (UserRoleEnums.ADMIN.getCode().equals(role)) {
+        if (UserRoleEnums.ADMIN.getCode().equals(user.getUserRole())) {
             return true;
         }
-        if (UserRoleEnums.BAN.getCode().equals(role)) {
+        return isActive(user);
+    }
+
+    @Override
+    public boolean isActiveMember(Long userId) {
+        User user = findUser(userId);
+        return user != null && isActive(user);
+    }
+
+    private User findUser(Long userId) {
+        return userId == null ? null : userMapper.selectById(userId);
+    }
+
+    private boolean isActive(User user) {
+        if (UserRoleEnums.BAN.getCode().equals(user.getUserRole())) {
             return false;
         }
         LocalDateTime expireTime = user.getVipExpireTime();

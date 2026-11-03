@@ -1,6 +1,7 @@
 package com.coco8talk.dawnward.user;
 
 import com.coco8talk.dawnward.auth.AuthSessionApi;
+import com.coco8talk.dawnward.auth.MembershipAuthorizer;
 import com.coco8talk.dawnward.auth.SessionUserDTO;
 import com.coco8talk.dawnward.shared.Result;
 import com.coco8talk.dawnward.user.internal.persistence.User;
@@ -21,8 +22,9 @@ class CurrentUserServiceTest {
     private final UserMapper userMapper = mock(UserMapper.class);
     private final AuthSessionApi authSessionApi = mock(AuthSessionApi.class);
     private final RedissonClient redisson = mock(RedissonClient.class);
+    private final MembershipAuthorizer membershipAuthorizer = mock(MembershipAuthorizer.class);
     private final UserServiceImpl service =
-            new UserServiceImpl(redisson, authSessionApi, List.of());
+            new UserServiceImpl(redisson, authSessionApi, List.of(), membershipAuthorizer);
 
     @Test
     void getCurrentLoginUser_returnsLoginVoForSession() {

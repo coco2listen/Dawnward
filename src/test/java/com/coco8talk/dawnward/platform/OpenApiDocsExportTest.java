@@ -46,7 +46,7 @@ class OpenApiDocsExportTest extends AbstractIntegrationTest {
 
     /** 全部控制器的 {@code @RequestMapping} 基路径（{@code /user} 由 UserController 与 UserSignInController 共用）。 */
     private static final List<String> CONTROLLER_BASE_PATHS = List.of(
-        "/alipay", "/avatar", "/user", "/covers", "/question-banks", "/question-bank-relations",
+        "/alipay", "/membership", "/avatar", "/user", "/covers", "/question-banks", "/question-bank-relations",
         "/questions", "/question-reviews", "/favourites", "/thumbs");
 
     @Autowired
