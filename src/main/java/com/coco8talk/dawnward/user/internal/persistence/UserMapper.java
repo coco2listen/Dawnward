@@ -2,6 +2,8 @@ package com.coco8talk.dawnward.user.internal.persistence;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 /**
  * 用户表数据库操作Mapper
@@ -15,6 +17,10 @@ import org.apache.ibatis.annotations.Mapper;
 public interface UserMapper extends BaseMapper<User> {
     
     int updateAvatarById(String avatarUrl, String avatarCosKey);
+
+    /** 加行锁读取未删除用户，必须在事务内调用。 */
+    @Select("SELECT * FROM user WHERE id = #{id} AND deleted = 0 FOR UPDATE")
+    User selectByIdForUpdate(@Param("id") Long id);
 }
 
 

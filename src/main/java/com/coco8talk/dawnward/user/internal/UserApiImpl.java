@@ -4,7 +4,10 @@ import com.coco8talk.dawnward.user.UserApi;
 import com.coco8talk.dawnward.user.UserView;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
+import com.coco8talk.dawnward.shared.BizException;
+import com.coco8talk.dawnward.shared.HttpStatusEnum;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -51,20 +54,24 @@ public class UserApiImpl implements UserApi {
         userMapper.updateAvatarById(avatarUrl, String.valueOf(userId));
     }
 
+    /** 加入调用方事务并对用户行加锁，使同一用户的并发续期串行累计；仅保证数据库事务内原子。 */
     @Override
+    @Transactional
     public void extendMembership(Long userId, Period period) {
         if (userId == null || period == null) {
             return;
         }
-        User user = userMapper.selectById(userId);
+        User user = userMapper.selectByIdForUpdate(userId);
         if (user == null) {
-            return;
+            throw new BizException(HttpStatusEnum.NOT_FOUND.getCode(), "用户不存在，无法延长会员");
         }
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDateTime base = (user.getVipExpireTime() != null && user.getVipExpireTime().isAfter(now))
                 ? user.getVipExpireTime() : now;
-        user.setVipExpireTime(base.plus(period));
-        userMapper.updateById(user);
+        User update = new User();
+        update.setId(userId);
+        update.setVipExpireTime(base.plus(period));
+        userMapper.updateById(update);
     }
 
     private static UserView toView(User user) {
