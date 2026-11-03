@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.eq;
@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 验证 {@code GET /question-banks/{id}} 详情读经过多级缓存:第二次读应命中缓存,
  * 不再回库({@code QuestionBankMapper.selectById} 仅被调用一次)。
  *
- * <p>用 {@link SpyBean} 包裹 {@link QuestionBankMapper} 统计回库次数。缓存键在测试前
+ * <p>用 {@link MockitoSpyBean} 包裹 {@link QuestionBankMapper} 统计回库次数。缓存键在测试前
  * 主动 evict,保证用例隔离。题目列表({@code questionPageVO})为每请求填充、不入缓存,
  * 故用 {@code needQueryQuestionList=false} 读取基础详情即可断言回库次数。
  */
@@ -32,7 +32,7 @@ class QuestionBankCacheIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     MockMvc mockMvc;
 
-    @SpyBean
+    @MockitoSpyBean
     QuestionBankMapper questionBankMapper;
 
     @Autowired

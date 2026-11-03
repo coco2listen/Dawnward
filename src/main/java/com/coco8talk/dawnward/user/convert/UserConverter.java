@@ -72,6 +72,7 @@ public interface UserConverter {
      * @param adminQueryPage 待转换的 Page(UserForAdminVO)
      * @return 转换完成的 Page(UserVO) 对象
      */
+    @Mapping(target = "pages", ignore = true)
     Page<UserVO> entityPageToVoPage(Page<UserForAdminVO> adminQueryPage);
     
     /**
@@ -80,6 +81,7 @@ public interface UserConverter {
      * @param userPage 待转换的 Page(User)
      * @return 转换完成的 Page(UserForAdminVO) 对象
      */
+    @Mapping(target = "pages", ignore = true)
     Page<UserForAdminVO> entityPageToForAdminVoPage(Page<User> userPage);
     
     /**

@@ -8,6 +8,7 @@ import com.coco8talk.dawnward.question.model.vo.QuestionBankDetailVO;
 import com.coco8talk.dawnward.question.model.vo.QuestionBankForAdminVO;
 import com.coco8talk.dawnward.question.model.vo.QuestionBankVO;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 import org.mapstruct.factory.Mappers;
 
@@ -51,6 +52,7 @@ public interface QuestionBankConverter {
      * @param questionBankPage 题库分页对象
      * @return 转换后的题库分页对象
      */
+    @Mapping(target = "pages", ignore = true)
     Page<QuestionBankVO> entityPageToVoPage(Page<QuestionBank> questionBankPage);
     
     /**

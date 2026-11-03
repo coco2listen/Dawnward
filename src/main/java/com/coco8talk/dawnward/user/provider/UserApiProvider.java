@@ -34,7 +34,7 @@ public class UserApiProvider implements UserApi {
         if (userIds == null || userIds.isEmpty()) {
             return Collections.emptyList();
         }
-        return userMapper.selectBatchIds(userIds).stream()
+        return userMapper.selectByIds(userIds).stream()
                 .filter(Objects::nonNull)
                 .map(UserApiProvider::toView)
                 .toList();
