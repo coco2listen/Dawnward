@@ -1,9 +1,9 @@
 package com.coco8talk.dawnward.filestorage.internal.service;
 
 import cn.hutool.core.util.StrUtil;
-import com.coco8talk.dawnward.shared.Result;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.response.ApiResponse;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import com.coco8talk.dawnward.user.api.UserApi;
 import com.coco8talk.dawnward.user.api.UserView;
 import com.coco8talk.dawnward.user.api.UserDeletionCleaner;
@@ -46,35 +46,35 @@ public class AvatarServiceImpl implements AvatarService, UserDeletionCleaner {
     }
     
     @Override
-    public Result<Map<String, Object>> getAvatarCredentials(String filename) {
+    public ApiResponse<Map<String, Object>> getAvatarCredentials(String filename) {
         Map<String, Object> credentials = avatarCredentials.getAvatarCredentials(filename);
-        return Result.success(HttpStatusEnum.OK, credentials);
+        return ApiResponse.success(ErrorCode.OK, credentials);
     }
     
     @Override
-    public Result<String> confirmAvatarUpload() {
+    public ApiResponse<String> confirmAvatarUpload() {
         String avatarCosKey = getKeyService.generateAvatarCosKey();
         Long userId = Long.valueOf(avatarCosKey);
         UserView userInfo = userApi.getById(userId);
-        ThrowUtils.throwIfNull(userInfo, HttpStatusEnum.NOT_FOUND, "用户不存在");
+        ThrowUtils.throwIfNull(userInfo, ErrorCode.NOT_FOUND, "用户不存在");
         String avatarUrl = StrUtil.format(
             "https://{}.cos.{}.myqcloud.com/{}",
             bucketName, region, avatarCosKey
         );
 
         userApi.updateAvatar(userId, avatarUrl);
-        return Result.success(HttpStatusEnum.OK, avatarUrl);
+        return ApiResponse.success(ErrorCode.OK, avatarUrl);
     }
     
     @Override
-    public Result<Void> deleteAvatar(String avatarCosKey) {
+    public ApiResponse<Void> deleteAvatar(String avatarCosKey) {
         
         boolean avatarExist = cosClient.doesObjectExist(bucketName, avatarCosKey);
         if (!avatarExist) {
             log.info("avatar is not exist: {}", avatarCosKey);
         }
         cosClient.deleteObject(bucketName, avatarCosKey);
-        return Result.success(HttpStatusEnum.OK);
+        return ApiResponse.success(ErrorCode.OK);
     }
 
     @Override

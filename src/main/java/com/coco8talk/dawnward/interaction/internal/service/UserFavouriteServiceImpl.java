@@ -3,14 +3,14 @@ package com.coco8talk.dawnward.interaction.internal.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.coco8talk.dawnward.shared.Result;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.response.ApiResponse;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import com.coco8talk.dawnward.interaction.internal.persistence.UserFavouriteMapper;
 import com.coco8talk.dawnward.interaction.internal.persistence.UserFavourite;
 import com.coco8talk.dawnward.question.api.QuestionApi;
 import com.coco8talk.dawnward.question.api.QuestionForBankVO;
-import com.coco8talk.dawnward.shared.util.DtoValidationUtil;
+import com.coco8talk.dawnward.common.util.DtoValidationUtil;
 import com.coco8talk.dawnward.auth.api.CurrentUserProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
@@ -52,14 +52,14 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
      * @return 收藏结果
      */
     @Override
-    public Result<Boolean> favouriteQuestion(Long questionId) {
+    public ApiResponse<Boolean> favouriteQuestion(Long questionId) {
         // 验证题目是否存在
         DtoValidationUtil.validateIdNotNullFormat(questionId, "题目");
-        ThrowUtils.throwIfFalse(questionApi.exists(questionId), HttpStatusEnum.BAD_REQUEST, "题目不存在");
+        ThrowUtils.throwIfFalse(questionApi.exists(questionId), ErrorCode.BAD_REQUEST, "题目不存在");
 
         // 检查题目是否已审核通过
         if (!questionApi.isApproved(questionId)) {
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "该题目未通过审核");
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "该题目未通过审核");
         }
 
         // 获取当前用户
@@ -74,15 +74,15 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
         try {
             transactionTemplate.executeWithoutResult(status -> {
                 int inserted = getBaseMapper().insert(record);
-                ThrowUtils.throwIfFalse(inserted == 1, HttpStatusEnum.INTERNAL_SERVER_ERROR, "收藏失败");
+                ThrowUtils.throwIfFalse(inserted == 1, ErrorCode.INTERNAL_SERVER_ERROR, "收藏失败");
                 questionApi.incrementFavourCount(questionId, 1);
             });
         } catch (DuplicateKeyException e) {
-            return Result.fail(HttpStatusEnum.CONFLICT, "已经收藏过该题目");
+            return ApiResponse.fail(ErrorCode.CONFLICT, "已经收藏过该题目");
         }
 
         log.info("用户 {} 收藏题目 {}", currentUserId, questionId);
-        return Result.success(HttpStatusEnum.OK, true);
+        return ApiResponse.success(ErrorCode.OK, true);
     }
 
     /**
@@ -93,10 +93,10 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Boolean> unFavouriteQuestion(Long questionId) {
+    public ApiResponse<Boolean> unFavouriteQuestion(Long questionId) {
         // 验证题目是否存在
         DtoValidationUtil.validateIdNotNullFormat(questionId, "题目");
-        ThrowUtils.throwIfFalse(questionApi.exists(questionId), HttpStatusEnum.BAD_REQUEST, "题目不存在");
+        ThrowUtils.throwIfFalse(questionApi.exists(questionId), ErrorCode.BAD_REQUEST, "题目不存在");
 
         // 获取当前用户
         Long currentUserId = currentUserProvider.currentUserId();
@@ -107,14 +107,14 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
                 .eq(UserFavourite::getQuestionId, questionId);
         int deleted = getBaseMapper().delete(wrapper);
         if (deleted == 0) {
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "尚未收藏该题目");
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "尚未收藏该题目");
         }
 
         // 更新题目收藏数
         questionApi.incrementFavourCount(questionId, -1);
 
         log.info("用户 {} 取消收藏题目 {}", currentUserId, questionId);
-        return Result.success(HttpStatusEnum.OK, true);
+        return ApiResponse.success(ErrorCode.OK, true);
     }
 
     /**
@@ -124,13 +124,13 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
      * @return 是否已收藏
      */
     @Override
-    public Result<Boolean> hasFavouriteQuestion(Long questionId) {
+    public ApiResponse<Boolean> hasFavouriteQuestion(Long questionId) {
         // 参数校验
         DtoValidationUtil.validateIdFormat(questionId, "题目");
 
         // 检查用户是否登录
         if (!currentUserProvider.isLoggedIn()) {
-            return Result.success(HttpStatusEnum.OK, false);
+            return ApiResponse.success(ErrorCode.OK, false);
         }
 
         // 获取当前用户
@@ -139,7 +139,7 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
         // 检查是否已经收藏
         UserFavourite existingFavourite = getUserFavouriteRecord(currentUserId, questionId);
 
-        return Result.success(HttpStatusEnum.OK, existingFavourite != null);
+        return ApiResponse.success(ErrorCode.OK, existingFavourite != null);
     }
 
     /**
@@ -149,12 +149,12 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
      * @return 收藏数
      */
     @Override
-    public Result<Integer> getQuestionFavourCount(Long questionId) {
+    public ApiResponse<Integer> getQuestionFavourCount(Long questionId) {
         // 验证题目是否存在
         DtoValidationUtil.validateIdNotNullFormat(questionId, "题目");
-        ThrowUtils.throwIfFalse(questionApi.exists(questionId), HttpStatusEnum.BAD_REQUEST, "题目不存在");
+        ThrowUtils.throwIfFalse(questionApi.exists(questionId), ErrorCode.BAD_REQUEST, "题目不存在");
 
-        return Result.success(HttpStatusEnum.OK, questionApi.getFavourCount(questionId));
+        return ApiResponse.success(ErrorCode.OK, questionApi.getFavourCount(questionId));
     }
 
     /**
@@ -165,7 +165,7 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
      * @return 收藏的题目列表
      */
     @Override
-    public Result<Page<QuestionForBankVO>> getUserFavouriteQuestions(Integer current, Integer pageSize) {
+    public ApiResponse<Page<QuestionForBankVO>> getUserFavouriteQuestions(Integer current, Integer pageSize) {
         // 参数校验
         DtoValidationUtil.validatePageCurrentFormat(current);
         DtoValidationUtil.validatePageSizeFormat(pageSize);
@@ -177,7 +177,7 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
         Page<QuestionForBankVO> questionForBankVoPage =
             getBaseMapper().selectVisibleFavouriteQuestions(new Page<>(current, pageSize), currentUserId);
 
-        return Result.success(HttpStatusEnum.OK, questionForBankVoPage);
+        return ApiResponse.success(ErrorCode.OK, questionForBankVoPage);
     }
 
     /**
@@ -212,15 +212,15 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
         List<UserFavourite> favouriteList = this.list(wrapper);
         if (favouriteList.isEmpty()) {
             log.info("题目 {} 没有收藏记录，无需删除", questionId);
-            Result.success(HttpStatusEnum.OK, true);
+            ApiResponse.success(ErrorCode.OK, true);
             return;
         }
 
         // 删除所有收藏记录
         boolean removeResult = this.remove(wrapper);
-        ThrowUtils.throwIfFalse(removeResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "删除题目收藏记录失败");
+        ThrowUtils.throwIfFalse(removeResult, ErrorCode.INTERNAL_SERVER_ERROR, "删除题目收藏记录失败");
 
         log.info("删除题目 {} 的所有收藏记录，共删除 {} 条记录", questionId, favouriteList.size());
-        Result.success(HttpStatusEnum.OK, true);
+        ApiResponse.success(ErrorCode.OK, true);
     }
 }

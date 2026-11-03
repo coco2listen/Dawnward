@@ -1,6 +1,6 @@
 package com.coco8talk.dawnward.filestorage.internal.web;
 
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.filestorage.internal.service.AvatarService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -32,14 +32,14 @@ public class AvatarController {
     @GetMapping("/getAvatarCredentials")
     @Operation(operationId = "getAvatarCredentials",
         summary = "获取头像上传凭证", description = "根据文件名获取头像上传到腾讯云 COS 所需的临时凭证")
-    public Result<Map<String, Object>> getAvatarCredentials(@Parameter(description = "待上传的头像文件名") @RequestParam String filename) {
+    public ApiResponse<Map<String, Object>> getAvatarCredentials(@Parameter(description = "待上传的头像文件名") @RequestParam String filename) {
         return avatarService.getAvatarCredentials(filename);
     }
     
     @GetMapping("/confirmAvatarUpload")
     @Operation(operationId = "confirmAvatarUpload",
         summary = "确认头像上传", description = "确认头像上传完成，将头像地址保存到用户信息；返回：头像地址")
-    public Result<String> confirmAvatarUpload() {
+    public ApiResponse<String> confirmAvatarUpload() {
         return avatarService.confirmAvatarUpload();
     }
     

@@ -114,7 +114,7 @@ class MembershipPaymentPersistenceTest extends AbstractIntegrationTest {
         long userId = register(account);
         Cookie cookie = login(account);
 
-        // HTTP 状态码与 Result.code 一致（ADR 0001）。
+        // HTTP 状态码与 ApiResponse.code 一致（ADR 0001）。
         mockMvc.perform(post("/alipay/submit")
                 .cookie(cookie)
                 .contentType(MediaType.APPLICATION_JSON)

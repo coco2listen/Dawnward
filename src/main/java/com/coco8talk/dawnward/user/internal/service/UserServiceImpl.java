@@ -10,11 +10,15 @@ import com.coco8talk.dawnward.auth.api.AuthSessionApi;
 import com.coco8talk.dawnward.auth.api.MembershipAuthorizer;
 import com.coco8talk.dawnward.auth.api.SessionUserDTO;
 import com.coco8talk.dawnward.auth.api.UserRoleEnums;
-import com.coco8talk.dawnward.shared.*;
-import com.coco8talk.dawnward.shared.util.ClientUtil;
-import com.coco8talk.dawnward.shared.util.DtoValidationUtil;
-import com.coco8talk.dawnward.shared.util.ObjectMyUtil;
-import com.coco8talk.dawnward.shared.util.QueryWrapperUtil;
+import com.coco8talk.dawnward.common.constant.CommonConstant;
+import com.coco8talk.dawnward.common.exception.BusinessException;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
+import com.coco8talk.dawnward.common.response.ApiResponse;
+import com.coco8talk.dawnward.common.util.ClientUtil;
+import com.coco8talk.dawnward.common.util.DtoValidationUtil;
+import com.coco8talk.dawnward.common.util.ObjectMyUtil;
+import com.coco8talk.dawnward.common.util.QueryWrapperUtil;
 import com.coco8talk.dawnward.user.api.UserDeletionCleaner;
 import com.coco8talk.dawnward.user.internal.UserConstant;
 import com.coco8talk.dawnward.user.internal.convert.UserMapstruct;
@@ -79,7 +83,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 用户注册
      */
     @Override
-    public Result<Long> userRegister(RegisterUserDTO registerUserDTO) {
+    public ApiResponse<Long> userRegister(RegisterUserDTO registerUserDTO) {
         String userAccount = registerUserDTO.getUserAccount();
         String userPassword = registerUserDTO.getUserPassword();
         String checkPassword = registerUserDTO.getCheckPassword();
@@ -88,7 +92,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         validateUserAccountFormat(userAccount);
         validateUserPasswordFormat(userPassword);
         validateUserPasswordFormat(checkPassword);
-        ThrowUtils.throwIfFalse(userPassword.equals(checkPassword), HttpStatusEnum.BAD_REQUEST, "密码不匹配");
+        ThrowUtils.throwIfFalse(userPassword.equals(checkPassword), ErrorCode.BAD_REQUEST, "密码不匹配");
         
         return executeWithUserAccountLock(userAccount, () -> {
             // 检查账号唯一性
@@ -103,9 +107,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
             userToInsert.setUserPassword(encryptedPassword);
             userToInsert.setUserRole(UserRoleEnums.NORMAL.getCode());
             boolean saveResult = this.save(userToInsert);
-            ThrowUtils.throwIfFalse(saveResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "数据库写入失败");
+            ThrowUtils.throwIfFalse(saveResult, ErrorCode.INTERNAL_SERVER_ERROR, "数据库写入失败");
             
-            return Result.success(HttpStatusEnum.OK, userToInsert.getId());
+            return ApiResponse.success(ErrorCode.OK, userToInsert.getId());
         });
     }
     
@@ -113,7 +117,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 用户登录
      */
     @Override
-    public Result<LoginUserVO> userLogin(LoginUserDTO loginUserDTO) {
+    public ApiResponse<LoginUserVO> userLogin(LoginUserDTO loginUserDTO) {
         String userAccount = loginUserDTO.getUserAccount();
         String userPassword = loginUserDTO.getUserPassword();
         
@@ -127,7 +131,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         // 验证密码
         assert userFromDb != null;
         boolean isPasswordValid = verifyPassword(userPassword, userFromDb.getUserPassword());
-        ThrowUtils.throwIfFalse(isPasswordValid, HttpStatusEnum.BAD_REQUEST, "账号或密码错误");
+        ThrowUtils.throwIfFalse(isPasswordValid, ErrorCode.BAD_REQUEST, "账号或密码错误");
         
         // 设置新会话
         SessionUserDTO sessionUserDTO = UserMapstruct.INSTANCE.entityToSessionDto(userFromDb);
@@ -137,17 +141,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         // 返回脱敏信息
         LoginUserVO loginUserVO = UserMapstruct.INSTANCE.entityToLoginVo(userFromDb);
         loginUserVO.setValidMember(membershipAuthorizer.isActiveMember(userFromDb.getId()));
-        return Result.success(HttpStatusEnum.OK, loginUserVO);
+        return ApiResponse.success(ErrorCode.OK, loginUserVO);
     }
     
     /**
      * 用户退出登录
      */
     @Override
-    public Result<Void> userLogout() {
+    public ApiResponse<Void> userLogout() {
         authSessionApi.currentSession();
         authSessionApi.logout();
-        return Result.success(HttpStatusEnum.OK);
+        return ApiResponse.success(ErrorCode.OK);
     }
     
     // ========== 管理员接口 ==========
@@ -156,7 +160,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 创建用户（管理员）
      */
     @Override
-    public Result<Long> adminCreateUser(CreateUserDTO createUserDTO) {
+    public ApiResponse<Long> adminCreateUser(CreateUserDTO createUserDTO) {
         String userAccount = createUserDTO.getUserAccount();
         
         // 参数校验
@@ -180,9 +184,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
                 userToInsert.setUserRole(UserRoleEnums.NORMAL.getCode());
             }
             boolean saveResult = this.save(userToInsert);
-            ThrowUtils.throwIfFalse(saveResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "数据库写入失败");
+            ThrowUtils.throwIfFalse(saveResult, ErrorCode.INTERNAL_SERVER_ERROR, "数据库写入失败");
             
-            return Result.success(HttpStatusEnum.OK, userToInsert.getId());
+            return ApiResponse.success(ErrorCode.OK, userToInsert.getId());
         });
     }
     
@@ -191,14 +195,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Void> adminDeleteUser(DeleteUserDTO deleteUserDTO) {
+    public ApiResponse<Void> adminDeleteUser(DeleteUserDTO deleteUserDTO) {
         // 检查用户是否存在
         Long userId = deleteUserDTO.getId();
         DtoValidationUtil.validateEntityExists(userId, this, "用户");
 
         // 先确认数据库删除成功，失败则不做任何后续清理
         boolean deleteResult = this.removeById(userId);
-        ThrowUtils.throwIfFalse(deleteResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "从数据库删除失败");
+        ThrowUtils.throwIfFalse(deleteResult, ErrorCode.INTERNAL_SERVER_ERROR, "从数据库删除失败");
 
         // 会话注销失败必须让删除整体回滚，避免出现“用户已删除但旧令牌仍有效”的状态
         authSessionApi.logoutById(userId);
@@ -212,7 +216,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
             }
         }));
 
-        return Result.success(HttpStatusEnum.OK);
+        return ApiResponse.success(ErrorCode.OK);
     }
 
     private static void runAfterCommit(Runnable action) {
@@ -232,9 +236,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 编辑用户（管理员）
      */
     @Override
-    public Result<Void> adminEditUser(AdminEditUserDTO adminEditUserDTO) {
+    public ApiResponse<Void> adminEditUser(AdminEditUserDTO adminEditUserDTO) {
         // 参数校验
-        ObjectMyUtil.throwIfAllFieldsAreEmptyOrBlank(adminEditUserDTO, HttpStatusEnum.BAD_REQUEST, "请正确输入需要修改的信息");
+        ObjectMyUtil.throwIfAllFieldsAreEmptyOrBlank(adminEditUserDTO, ErrorCode.BAD_REQUEST, "请正确输入需要修改的信息");
         String newUserName = adminEditUserDTO.getUserName();
         validateUserNameFormat(newUserName);
         Integer newUserRole = adminEditUserDTO.getUserRole();
@@ -264,12 +268,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
             || adminEditUserDTO.getUserRole() != null
             || adminEditUserDTO.getUserProfile() != null
             || adminEditUserDTO.getUserAvatar() != null;
-        ThrowUtils.throwIfFalse(hasChanges, HttpStatusEnum.BAD_REQUEST, "用户信息未发生变化");
+        ThrowUtils.throwIfFalse(hasChanges, ErrorCode.BAD_REQUEST, "用户信息未发生变化");
 
         // 更新用户
         User userToDb = UserMapstruct.INSTANCE.adminEditDtoToEntity(adminEditUserDTO);
         boolean updateResult = this.updateById(userToDb);
-        ThrowUtils.throwIfFalse(updateResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "更新数据库失败");
+        ThrowUtils.throwIfFalse(updateResult, ErrorCode.INTERNAL_SERVER_ERROR, "更新数据库失败");
 
         // 更新会话信息；修改他人角色时注销其会话，旧角色不再参与权限判断
         Long editUserId = adminEditUserDTO.getId();
@@ -281,7 +285,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
             authSessionApi.logoutById(editUserId);
         }
 
-        return Result.success(HttpStatusEnum.OK);
+        return ApiResponse.success(ErrorCode.OK);
     }
     
     // ========== 用户接口 ==========
@@ -290,9 +294,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 编辑用户信息（自己）
      */
     @Override
-    public Result<Void> userEditSelf(EditSelfDTO editSelfDTO) {
+    public ApiResponse<Void> userEditSelf(EditSelfDTO editSelfDTO) {
         // 参数校验
-        ObjectMyUtil.throwIfAllFieldsAreEmptyOrBlank(editSelfDTO, HttpStatusEnum.BAD_REQUEST, "请正确输入需要修改的信息");
+        ObjectMyUtil.throwIfAllFieldsAreEmptyOrBlank(editSelfDTO, ErrorCode.BAD_REQUEST, "请正确输入需要修改的信息");
         validateUserNameFormat(editSelfDTO.getUserName());
         validateUserProfileFormat(editSelfDTO.getUserProfile());
         validateUserPhoneNumberFormat(editSelfDTO.getPhoneNumber());
@@ -306,21 +310,21 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         Long currentUserId = authSessionApi.currentSession().getId();
         userToDb.setId(currentUserId);
         boolean updateResult = this.updateById(userToDb);
-        ThrowUtils.throwIfFalse(updateResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "更新数据库失败");
+        ThrowUtils.throwIfFalse(updateResult, ErrorCode.INTERNAL_SERVER_ERROR, "更新数据库失败");
         
         // 更新会话信息
         User newUser = this.getById(currentUserId);
         SessionUserDTO sessionUserDTO = UserMapstruct.INSTANCE.entityToSessionDto(newUser);
         authSessionApi.updateSession(sessionUserDTO);
 
-        return Result.success(HttpStatusEnum.OK);
+        return ApiResponse.success(ErrorCode.OK);
     }
     
     /**
      * 修改密码（自己）
      */
     @Override
-    public Result<Void> userEditOwnPassword(EditOwnPasswordDTO editOwnPasswordDTO) {
+    public ApiResponse<Void> userEditOwnPassword(EditOwnPasswordDTO editOwnPasswordDTO) {
         // 参数校验
         validateUserPasswordFormat(editOwnPasswordDTO.getPassword());
         validateUserPasswordFormat(editOwnPasswordDTO.getCheckPassword());
@@ -328,18 +332,18 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         String newPassword = editOwnPasswordDTO.getPassword();
         ThrowUtils.throwIfFalse(
             newPassword.equals(editOwnPasswordDTO.getCheckPassword()),
-            HttpStatusEnum.BAD_REQUEST,
+            ErrorCode.BAD_REQUEST,
             "两次密码输入不一致");
         
         // 获取当前用户
         SessionUserDTO currentUserSession = authSessionApi.currentSession();
         User currentUser = this.getById(currentUserSession.getId());
-        ThrowUtils.throwIfNull(currentUser, HttpStatusEnum.BAD_REQUEST, "数据库中不存在当前用户信息");
+        ThrowUtils.throwIfNull(currentUser, ErrorCode.BAD_REQUEST, "数据库中不存在当前用户信息");
         String userPassword = currentUser.getUserPassword();
         
         // 检查新旧密码是否一致
         boolean isSamePassword = verifyPassword(newPassword, userPassword);
-        ThrowUtils.throwIfTrue(isSamePassword, HttpStatusEnum.BAD_REQUEST, "新密码与旧密码不可相同");
+        ThrowUtils.throwIfTrue(isSamePassword, ErrorCode.BAD_REQUEST, "新密码与旧密码不可相同");
         
         // 密码加密
         String encryptedPassword = encryptPassword(newPassword);
@@ -350,9 +354,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         userToDb.setUserPassword(encryptedPassword);
         
         boolean updateResult = this.updateById(userToDb);
-        ThrowUtils.throwIfFalse(updateResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "更新数据库失败");
+        ThrowUtils.throwIfFalse(updateResult, ErrorCode.INTERNAL_SERVER_ERROR, "更新数据库失败");
         
-        return Result.success(HttpStatusEnum.OK);
+        return ApiResponse.success(ErrorCode.OK);
     }
     
     // ========== 查询接口 ==========
@@ -361,33 +365,33 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 根据ID查询用户（管理员）
      */
     @Override
-    public Result<UserForAdminVO> adminQueryUserById(Long userId) {
+    public ApiResponse<UserForAdminVO> adminQueryUserById(Long userId) {
         // 检查用户是否存在
         User userFromDb = DtoValidationUtil.validateEntityExists(userId, this, "用户");
         
         // 转换为VO
         UserForAdminVO userForAdminVO = UserMapstruct.INSTANCE.entityToForAdminVo(userFromDb);
-        return Result.success(HttpStatusEnum.OK, userForAdminVO);
+        return ApiResponse.success(ErrorCode.OK, userForAdminVO);
     }
     
     /**
      * 根据ID查询用户
      */
     @Override
-    public Result<UserVO> queryUserById(Long userId) {
+    public ApiResponse<UserVO> queryUserById(Long userId) {
         // 检查用户是否存在
         User userFromDb = DtoValidationUtil.validateEntityExists(userId, this, "用户");
         
         // 转换为VO
         UserVO userVO = UserMapstruct.INSTANCE.entityToVo(userFromDb);
-        return Result.success(HttpStatusEnum.OK, userVO);
+        return ApiResponse.success(ErrorCode.OK, userVO);
     }
     
     /**
      * 分页查询用户（管理员）
      */
     @Override
-    public Result<Page<UserForAdminVO>> adminQueryUserPage(QueryUserDTO queryUserDTO) {
+    public ApiResponse<Page<UserForAdminVO>> adminQueryUserPage(QueryUserDTO queryUserDTO) {
         // 参数校验
         DtoValidationUtil.validatePageCurrentFormat(queryUserDTO.getCurrent());
         DtoValidationUtil.validatePageSizeFormat(queryUserDTO.getPageSize());
@@ -398,39 +402,39 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         // 执行查询
         Page<User> userPage = this.page(new Page<>(queryUserDTO.getCurrent(), queryUserDTO.getPageSize()), wrapper);
         if (CollectionUtils.isEmpty(userPage.getRecords())) {
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "根据当前条件未查询出用户");
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "根据当前条件未查询出用户");
         }
         
         // 转换为VO
         Page<UserForAdminVO> userForAdminVoPage = UserMapstruct.INSTANCE.entityPageToForAdminVoPage(userPage);
-        return Result.success(HttpStatusEnum.OK, userForAdminVoPage);
+        return ApiResponse.success(ErrorCode.OK, userForAdminVoPage);
     }
     
     /**
      * 分页查询用户
      */
     @Override
-    public Result<Page<UserVO>> queryUserPage(QueryUserDTO queryUserDTO) {
+    public ApiResponse<Page<UserVO>> queryUserPage(QueryUserDTO queryUserDTO) {
         // 调用管理员查询方法
-        Result<Page<UserForAdminVO>> pageResult = this.adminQueryUserPage(queryUserDTO);
-        if (pageResult.getCode() != HttpStatusEnum.OK.getCode()) {
-            return Result.error(pageResult.getCode(), pageResult.getMessage());
+        ApiResponse<Page<UserForAdminVO>> pageResult = this.adminQueryUserPage(queryUserDTO);
+        if (pageResult.getCode() != ErrorCode.OK.getCode()) {
+            return ApiResponse.error(pageResult.getCode(), pageResult.getMessage());
         }
         Page<UserForAdminVO> adminQueryPage = pageResult.getData();
         // 将管理员查询结果转换为普通用户VO
         Page<UserVO> userVoPage = UserMapstruct.INSTANCE.entityPageToVoPage(adminQueryPage);
-        return Result.success(HttpStatusEnum.OK, userVoPage);
+        return ApiResponse.success(ErrorCode.OK, userVoPage);
     }
 
     @Override
-    public Result<LoginUserVO> getCurrentLoginUser() {
+    public ApiResponse<LoginUserVO> getCurrentLoginUser() {
         Long currentUserId = authSessionApi.currentSession().getId();
         User user = this.getById(currentUserId);
         ThrowUtils.throwIfNull(
-            user, HttpStatusEnum.UNAUTHORIZED, "登录态无效");
+            user, ErrorCode.UNAUTHORIZED, "登录态无效");
         LoginUserVO vo = UserMapstruct.INSTANCE.entityToLoginVo(user);
         vo.setValidMember(membershipAuthorizer.isActiveMember(currentUserId));
-        return Result.success(HttpStatusEnum.OK, vo);
+        return ApiResponse.success(ErrorCode.OK, vo);
     }
     
     // ========== 私有方法 ==========
@@ -442,11 +446,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         RLock lock = redissonClient.getLock(CommonConstant.USER_ACCOUNT_LOCK_PREFIX + userAccount);
         try {
             boolean isLocked = lock.tryLock(CommonConstant.LOCK_WAIT_TIME_SECONDS, TimeUnit.SECONDS);
-            ThrowUtils.throwIfFalse(isLocked, HttpStatusEnum.TOO_MANY_REQUESTS, "当前请求过多，请稍后再试");
+            ThrowUtils.throwIfFalse(isLocked, ErrorCode.TOO_MANY_REQUESTS, "当前请求过多，请稍后再试");
             
             return callback.execute();
         } catch (InterruptedException e) {
-            throw new BizException(HttpStatusEnum.REQUEST_TIMEOUT.getCode(), "线程中断");
+            throw new BusinessException(ErrorCode.REQUEST_TIMEOUT.getCode(), "线程中断");
         } finally {
             if (lock.isHeldByCurrentThread()) {
                 lock.unlock();
@@ -474,7 +478,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         try {
             return BCrypt.withDefaults().hashToString(CommonConstant.BCRYPT_ROUNDS, password.toCharArray());
         } catch (Exception e) {
-            throw new BizException(HttpStatusEnum.INTERNAL_SERVER_ERROR.getCode(), "密码加密失败");
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "密码加密失败");
         }
     }
     
@@ -486,7 +490,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
             BCrypt.Result verifyResult = BCrypt.verifyer().verify(password.toCharArray(), hashedPassword);
             return verifyResult.verified;
         } catch (Exception e) {
-            throw new BizException(HttpStatusEnum.INTERNAL_SERVER_ERROR.getCode(), "密码验证失败");
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "密码验证失败");
         }
     }
     
@@ -524,7 +528,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 验证用户账号是否存在
      */
     private User validateUserAccountExists(String userAccount, boolean isRegister) {
-        ThrowUtils.throwIfBlank(userAccount, HttpStatusEnum.BAD_REQUEST, "用户账号不能为空");
+        ThrowUtils.throwIfBlank(userAccount, ErrorCode.BAD_REQUEST, "用户账号不能为空");
         
         LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(User::getUserAccount, userAccount);
@@ -532,11 +536,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         
         if (isRegister) {
             // 注册时检查账号是否已存在
-            ThrowUtils.throwIfNotNull(userFromDb, HttpStatusEnum.BAD_REQUEST, "该用户账号已存在，请更换后重试");
+            ThrowUtils.throwIfNotNull(userFromDb, ErrorCode.BAD_REQUEST, "该用户账号已存在，请更换后重试");
             return null;
         } else {
             // 登录时检查账号是否存在
-            ThrowUtils.throwIfNull(userFromDb, HttpStatusEnum.BAD_REQUEST, "用户账号不存在");
+            ThrowUtils.throwIfNull(userFromDb, ErrorCode.BAD_REQUEST, "用户账号不存在");
             return userFromDb;
         }
     }
@@ -546,12 +550,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     private void validateUserAccountFormat(String userAccount) {
         ThrowUtils.throwIfFalse(StringUtils.isNotBlank(userAccount) && userAccount.length() >= UserConstant.USER_ACCOUNT_MIN_LENGTH && userAccount.length() <= UserConstant.USER_ACCOUNT_MAX_LENGTH,
-            HttpStatusEnum.BAD_REQUEST, "用户账号长度必须在" + UserConstant.USER_ACCOUNT_MIN_LENGTH + "-" + UserConstant.USER_ACCOUNT_MAX_LENGTH + "个字符之间");
+            ErrorCode.BAD_REQUEST, "用户账号长度必须在" + UserConstant.USER_ACCOUNT_MIN_LENGTH + "-" + UserConstant.USER_ACCOUNT_MAX_LENGTH + "个字符之间");
         
         // 检查是否包含特殊字符
         Pattern pattern = Pattern.compile(UserConstant.USER_ACCOUNT_FORMAT_REGEX);
         ThrowUtils.throwIfFalse(pattern.matcher(userAccount).matches(),
-            HttpStatusEnum.BAD_REQUEST, "用户账号只能包含字母、数字和下划线");
+            ErrorCode.BAD_REQUEST, "用户账号只能包含字母、数字和下划线");
     }
     
     /**
@@ -559,7 +563,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     private void validateUserNameFormat(String userName) {
         ThrowUtils.throwIfTrue(StringUtils.isNotBlank(userName) && userName.length() > UserConstant.USER_NAME_MAX_LENGTH,
-            HttpStatusEnum.BAD_REQUEST, "用户名长度不能超过" + UserConstant.USER_NAME_MAX_LENGTH + "个字符");
+            ErrorCode.BAD_REQUEST, "用户名长度不能超过" + UserConstant.USER_NAME_MAX_LENGTH + "个字符");
     }
     
     /**
@@ -572,7 +576,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         
         boolean isValidRole = userRole.equals(UserRoleEnums.ADMIN.getCode()) ||
             userRole.equals(UserRoleEnums.NORMAL.getCode());
-        ThrowUtils.throwIfFalse(isValidRole, HttpStatusEnum.BAD_REQUEST, "用户权限不合法");
+        ThrowUtils.throwIfFalse(isValidRole, ErrorCode.BAD_REQUEST, "用户权限不合法");
     }
     
     /**
@@ -580,7 +584,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     private void validateUserPasswordFormat(String userPassword) {
         ThrowUtils.throwIfFalse(StringUtils.isNotBlank(userPassword) && userPassword.length() >= UserConstant.USER_PASSWORD_MIN_LENGTH && userPassword.length() <= UserConstant.USER_PASSWORD_MAX_LENGTH,
-            HttpStatusEnum.BAD_REQUEST, "用户密码长度必须在" + UserConstant.USER_PASSWORD_MIN_LENGTH + "-" + UserConstant.USER_PASSWORD_MAX_LENGTH + "个字符之间");
+            ErrorCode.BAD_REQUEST, "用户密码长度必须在" + UserConstant.USER_PASSWORD_MIN_LENGTH + "-" + UserConstant.USER_PASSWORD_MAX_LENGTH + "个字符之间");
     }
     
     /**
@@ -588,7 +592,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     private void validateUserProfileFormat(String profile) {
         ThrowUtils.throwIfTrue(StringUtils.isNotBlank(profile) && profile.length() > UserConstant.USER_PROFILE_MAX_LENGTH,
-            HttpStatusEnum.BAD_REQUEST, "用户简介长度不能超过" + UserConstant.USER_PROFILE_MAX_LENGTH + "个字符");
+            ErrorCode.BAD_REQUEST, "用户简介长度不能超过" + UserConstant.USER_PROFILE_MAX_LENGTH + "个字符");
     }
     
     /**
@@ -601,7 +605,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         
         Pattern pattern = Pattern.compile(UserConstant.USER_PHONE_FORMAT_REGEX);
         ThrowUtils.throwIfFalse(pattern.matcher(phoneNumber).matches(),
-            HttpStatusEnum.BAD_REQUEST, "手机号格式不正确");
+            ErrorCode.BAD_REQUEST, "手机号格式不正确");
     }
     
     /**
@@ -614,7 +618,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         
         Pattern pattern = Pattern.compile(UserConstant.USER_EMAIL_FORMAT_REGEX);
         ThrowUtils.throwIfFalse(pattern.matcher(email).matches(),
-            HttpStatusEnum.BAD_REQUEST, "邮箱格式不正确");
+            ErrorCode.BAD_REQUEST, "邮箱格式不正确");
     }
     
     /**
@@ -622,7 +626,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     private void validateUserGradeFormat(Integer grade) {
         ThrowUtils.throwIfTrue(grade != null && (grade < UserConstant.USER_GRADE_MIN_VALUE || grade > UserConstant.USER_GRADE_MAX_VALUE),
-            HttpStatusEnum.BAD_REQUEST, "用户年级必须在" + UserConstant.USER_GRADE_MIN_VALUE + "-" + UserConstant.USER_GRADE_MAX_VALUE + "之间");
+            ErrorCode.BAD_REQUEST, "用户年级必须在" + UserConstant.USER_GRADE_MIN_VALUE + "-" + UserConstant.USER_GRADE_MAX_VALUE + "之间");
     }
     
     /**
@@ -630,7 +634,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     private void validateUserWorkExperience(String workExperience) {
         ThrowUtils.throwIfTrue(StringUtils.isNotBlank(workExperience) && workExperience.length() > UserConstant.USER_WORK_EXPERIENCE_MAX_LENGTH,
-            HttpStatusEnum.BAD_REQUEST, "工作经验长度不能超过" + UserConstant.USER_WORK_EXPERIENCE_MAX_LENGTH + "个字符");
+            ErrorCode.BAD_REQUEST, "工作经验长度不能超过" + UserConstant.USER_WORK_EXPERIENCE_MAX_LENGTH + "个字符");
     }
     
     /**
@@ -638,7 +642,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     private void validateUserExpertiseDirection(String expertiseDirection) {
         ThrowUtils.throwIfTrue(StringUtils.isNotBlank(expertiseDirection) && expertiseDirection.length() > UserConstant.USER_EXPERTISE_DIRECTION_MAX_LENGTH,
-            HttpStatusEnum.BAD_REQUEST, "专业方向长度不能超过" + UserConstant.USER_EXPERTISE_DIRECTION_MAX_LENGTH + "个字符");
+            ErrorCode.BAD_REQUEST, "专业方向长度不能超过" + UserConstant.USER_EXPERTISE_DIRECTION_MAX_LENGTH + "个字符");
     }
 }
 

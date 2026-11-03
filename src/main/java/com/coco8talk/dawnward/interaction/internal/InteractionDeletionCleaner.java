@@ -5,8 +5,8 @@ import com.coco8talk.dawnward.interaction.internal.persistence.UserThumbMapper;
 import com.coco8talk.dawnward.interaction.internal.service.UserFavouriteService;
 import com.coco8talk.dawnward.interaction.internal.service.UserThumbService;
 import com.coco8talk.dawnward.question.api.QuestionDeletionCleaner;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,7 +55,7 @@ public class InteractionDeletionCleaner implements QuestionDeletionCleaner {
             log.info("没有找到与题目关联的点赞记录，跳过删除点赞记录");
         } else {
             int deleteThumbResult = userThumbMapper.deleteByIds(existsQtIds);
-            ThrowUtils.throwIfTrue(deleteThumbResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目点赞记录失败");
+            ThrowUtils.throwIfTrue(deleteThumbResult <= 0, ErrorCode.INTERNAL_SERVER_ERROR, "批量删除题目点赞记录失败");
         }
 
         // 批量删除题目收藏记录
@@ -64,7 +64,7 @@ public class InteractionDeletionCleaner implements QuestionDeletionCleaner {
             log.info("没有找到与题目关联的收藏记录，跳过删除收藏记录");
         } else {
             int deleteFavouriteResult = userFavouriteMapper.deleteByIds(existsQfIds);
-            ThrowUtils.throwIfTrue(deleteFavouriteResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目收藏记录失败");
+            ThrowUtils.throwIfTrue(deleteFavouriteResult <= 0, ErrorCode.INTERNAL_SERVER_ERROR, "批量删除题目收藏记录失败");
         }
     }
 }

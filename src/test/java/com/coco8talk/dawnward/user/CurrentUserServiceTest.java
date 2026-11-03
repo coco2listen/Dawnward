@@ -3,7 +3,7 @@ package com.coco8talk.dawnward.user;
 import com.coco8talk.dawnward.auth.api.AuthSessionApi;
 import com.coco8talk.dawnward.auth.api.MembershipAuthorizer;
 import com.coco8talk.dawnward.auth.api.SessionUserDTO;
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
 import com.coco8talk.dawnward.user.internal.service.UserServiceImpl;
@@ -40,7 +40,7 @@ class CurrentUserServiceTest {
 
         ReflectionTestUtils.setField(service, "baseMapper", userMapper);
 
-        Result<LoginUserVO> result = service.getCurrentLoginUser();
+        ApiResponse<LoginUserVO> result = service.getCurrentLoginUser();
 
         assertThat(result.getData().getUserAccount()).isEqualTo("alice");
         assertThat(result.getData().getUserRole()).isEqualTo(1);

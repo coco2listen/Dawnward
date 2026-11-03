@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.payment.internal;
 
-import com.coco8talk.dawnward.shared.BizException;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
+import com.coco8talk.dawnward.common.exception.BusinessException;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
 
 import java.time.Period;
 
@@ -11,12 +11,12 @@ public final class MembershipDuration {
 
     public static Period toPeriod(String durationType, int durationValue) {
         if (durationType == null) {
-            throw new BizException(HttpStatusEnum.BAD_REQUEST.getCode(), "无效的会员时长类型");
+            throw new BusinessException(ErrorCode.BAD_REQUEST.getCode(), "无效的会员时长类型");
         }
         return switch (durationType) {
             case "MONTH", "QUARTER", "YEAR" -> Period.ofMonths(durationValue);
             case "TRIAL" -> Period.ofDays(durationValue);
-            default -> throw new BizException(HttpStatusEnum.BAD_REQUEST.getCode(), "无效的会员时长类型");
+            default -> throw new BusinessException(ErrorCode.BAD_REQUEST.getCode(), "无效的会员时长类型");
         };
     }
 }

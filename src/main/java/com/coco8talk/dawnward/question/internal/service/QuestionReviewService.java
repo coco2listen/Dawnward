@@ -2,7 +2,7 @@ package com.coco8talk.dawnward.question.internal.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.question.internal.model.dto.QueryQuestionReviewDTO;
 import com.coco8talk.dawnward.question.internal.model.dto.ReviewQuestionDTO;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionReview;
@@ -24,7 +24,7 @@ public interface QuestionReviewService extends IService<QuestionReview> {
      * @param reviewQuestionDTO 审核信息
      * @return 审核结果
      */
-    Result<Boolean> reviewQuestion(ReviewQuestionDTO reviewQuestionDTO);
+    ApiResponse<Boolean> reviewQuestion(ReviewQuestionDTO reviewQuestionDTO);
     
     /**
      * 根据题目ID查询审核记录
@@ -32,7 +32,7 @@ public interface QuestionReviewService extends IService<QuestionReview> {
      * @param questionId 题目ID
      * @return 审核记录
      */
-    Result<QuestionReviewVO> getReviewByQuestionId(Long questionId);
+    ApiResponse<QuestionReviewVO> getReviewByQuestionId(Long questionId);
     
     /**
      * 分页查询审核记录（管理员）
@@ -40,14 +40,14 @@ public interface QuestionReviewService extends IService<QuestionReview> {
      * @param queryQuestionReviewDTO 查询条件
      * @return 审核记录分页
      */
-    Result<Page<QuestionReviewVO>> adminQueryReviewPage(QueryQuestionReviewDTO queryQuestionReviewDTO);
+    ApiResponse<Page<QuestionReviewVO>> adminQueryReviewPage(QueryQuestionReviewDTO queryQuestionReviewDTO);
     
     /**
      * 获取待审核题目数量
      *
      * @return 待审核题目数量
      */
-    Result<Long> getPendingReviewCount();
+    ApiResponse<Long> getPendingReviewCount();
     
     /**
      * 获取待审核题目列表（包含题目详细信息）
@@ -56,5 +56,5 @@ public interface QuestionReviewService extends IService<QuestionReview> {
      * @param pageSize 页面大小
      * @return 待审核题目分页列表
      */
-    Result<Page<QuestionReviewWithDetailVO>> getPendingReviewList(Integer current, Integer pageSize);
+    ApiResponse<Page<QuestionReviewWithDetailVO>> getPendingReviewList(Integer current, Integer pageSize);
 }

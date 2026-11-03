@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.interaction.internal;
 
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import org.redisson.api.RBitSet;
 import org.redisson.api.RedissonClient;
 
@@ -24,7 +24,7 @@ public class RedisKeyUtil {
     public static String getUserSinInKey(Long userId, int year, int month){
         
         ThrowUtils.throwIfFalse(userId > 0 && year > 2024 && month > 0 && month <= 12,
-                HttpStatusEnum.BAD_REQUEST,
+                ErrorCode.BAD_REQUEST,
                 "请输入合法的用户ID、年份和月份");
         
         return String.format("user:signin:%d:%d:%d", userId, year, month);

@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.filestorage.internal;
 
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import com.tencent.cloud.CosStsClient;
 import com.tencent.cloud.Response;
 import lombok.extern.log4j.Log4j2;
@@ -43,7 +43,7 @@ public class AvatarCredentials {
                 false,
                 false);
         
-        ThrowUtils.throwIfNull(config, HttpStatusEnum.BAD_REQUEST, "get cos config error");
+        ThrowUtils.throwIfNull(config, ErrorCode.BAD_REQUEST, "get cos config error");
         
         try {
             Response response = CosStsClient.getCredential(config);

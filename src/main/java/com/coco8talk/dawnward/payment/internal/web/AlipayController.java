@@ -1,13 +1,13 @@
 package com.coco8talk.dawnward.payment.internal.web;
 
 import cn.dev33.satoken.stp.StpUtil;
-import com.coco8talk.dawnward.shared.Result;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.response.ApiResponse;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import com.coco8talk.dawnward.payment.internal.model.dto.MembershipOrderCreateDTO;
 import com.coco8talk.dawnward.payment.internal.model.vo.MembershipOrderCreateVO;
 import com.coco8talk.dawnward.payment.internal.service.MembershipOrderService;
-import com.coco8talk.dawnward.shared.util.ObjectMyUtil;
+import com.coco8talk.dawnward.common.util.ObjectMyUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,10 +42,10 @@ public class AlipayController {
     @PostMapping("/submit")
     @Operation(operationId = "createOrder",
         summary = "提交会员订单", description = "用户提交会员订单以进行支付")
-    public Result<MembershipOrderCreateVO> createOrder(@RequestBody MembershipOrderCreateDTO membershipOrderCreateDTO) {
-        ObjectMyUtil.throwIfAllFieldsAreEmptyOrBlank(membershipOrderCreateDTO, HttpStatusEnum.BAD_REQUEST, "请求参数不能为空");
+    public ApiResponse<MembershipOrderCreateVO> createOrder(@RequestBody MembershipOrderCreateDTO membershipOrderCreateDTO) {
+        ObjectMyUtil.throwIfAllFieldsAreEmptyOrBlank(membershipOrderCreateDTO, ErrorCode.BAD_REQUEST, "请求参数不能为空");
         boolean login = StpUtil.isLogin();
-        ThrowUtils.throwIfFalse(login, HttpStatusEnum.UNAUTHORIZED, "用户未登录");
+        ThrowUtils.throwIfFalse(login, ErrorCode.UNAUTHORIZED, "用户未登录");
         return membershipOrderService.createOrder(membershipOrderCreateDTO);
     }
     
@@ -60,7 +60,7 @@ public class AlipayController {
         summary = "支付会员订单", description = "用户支付已创建的会员订单")
     public String pay(@Parameter(description = "商户订单号") @PathVariable(value = "outTradeNo") String outTradeNo){
         boolean login = StpUtil.isLogin();
-        ThrowUtils.throwIfFalse(login, HttpStatusEnum.UNAUTHORIZED, "用户未登录");
+        ThrowUtils.throwIfFalse(login, ErrorCode.UNAUTHORIZED, "用户未登录");
         return membershipOrderService.pay(outTradeNo);
     }
     
@@ -74,7 +74,7 @@ public class AlipayController {
     @Operation(operationId = "alipayCallback",
         summary = "支付宝异步回调", description = "支付宝支付回调处理；返回：处理结果，true表示成功，false表示失败")
     public String alipayCallback(HttpServletRequest request) {
-        ThrowUtils.throwIfNull(request, HttpStatusEnum.BAD_REQUEST, "请求不能为空");
+        ThrowUtils.throwIfNull(request, ErrorCode.BAD_REQUEST, "请求不能为空");
         return membershipOrderService.alipayCallback(request);
     }
 
@@ -88,7 +88,7 @@ public class AlipayController {
     @Operation(operationId = "alipayReturn",
         summary = "支付宝同步返回", description = "支付宝同步返回处理（支付完成后浏览器跳转回调）；返回：处理结果")
     public String alipayReturn(HttpServletRequest request) {
-        ThrowUtils.throwIfNull(request, HttpStatusEnum.BAD_REQUEST, "请求不能为空");
+        ThrowUtils.throwIfNull(request, ErrorCode.BAD_REQUEST, "请求不能为空");
         String result = membershipOrderService.handleReturn(request);
         if ("success".equals(result)) {
             return "<html><body><script>window.location.href='/';</script><p>支付成功，正在跳转...</p></body></html>";

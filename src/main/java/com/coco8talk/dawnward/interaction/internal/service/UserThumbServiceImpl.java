@@ -2,13 +2,13 @@ package com.coco8talk.dawnward.interaction.internal.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.coco8talk.dawnward.shared.Result;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.response.ApiResponse;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import com.coco8talk.dawnward.interaction.internal.persistence.UserThumbMapper;
 import com.coco8talk.dawnward.interaction.internal.persistence.UserThumb;
 import com.coco8talk.dawnward.question.api.QuestionApi;
-import com.coco8talk.dawnward.shared.util.DtoValidationUtil;
+import com.coco8talk.dawnward.common.util.DtoValidationUtil;
 import com.coco8talk.dawnward.auth.api.CurrentUserProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
@@ -50,14 +50,14 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
      * @return 点赞结果
      */
     @Override
-    public Result<Boolean> thumbQuestion(Long questionId) {
+    public ApiResponse<Boolean> thumbQuestion(Long questionId) {
         // 验证题目是否存在
         DtoValidationUtil.validateIdNotNullFormat(questionId, "题目");
-        ThrowUtils.throwIfFalse(questionApi.exists(questionId), HttpStatusEnum.BAD_REQUEST, "题目不存在");
+        ThrowUtils.throwIfFalse(questionApi.exists(questionId), ErrorCode.BAD_REQUEST, "题目不存在");
 
         // 检查题目是否已审核通过
         if (!questionApi.isApproved(questionId)) {
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "该题目未通过审核");
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "该题目未通过审核");
         }
 
         // 获取当前用户
@@ -72,15 +72,15 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
         try {
             transactionTemplate.executeWithoutResult(status -> {
                 int inserted = getBaseMapper().insert(record);
-                ThrowUtils.throwIfFalse(inserted == 1, HttpStatusEnum.INTERNAL_SERVER_ERROR, "点赞失败");
+                ThrowUtils.throwIfFalse(inserted == 1, ErrorCode.INTERNAL_SERVER_ERROR, "点赞失败");
                 questionApi.incrementThumbCount(questionId, 1);
             });
         } catch (DuplicateKeyException e) {
-            return Result.fail(HttpStatusEnum.CONFLICT, "已经点赞过该题目");
+            return ApiResponse.fail(ErrorCode.CONFLICT, "已经点赞过该题目");
         }
 
         log.info("用户 {} 点赞题目 {}", currentUserId, questionId);
-        return Result.success(HttpStatusEnum.OK, true);
+        return ApiResponse.success(ErrorCode.OK, true);
     }
 
     /**
@@ -91,10 +91,10 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Boolean> unThumbQuestion(Long questionId) {
+    public ApiResponse<Boolean> unThumbQuestion(Long questionId) {
         // 验证题目是否存在
         DtoValidationUtil.validateIdNotNullFormat(questionId, "题目");
-        ThrowUtils.throwIfFalse(questionApi.exists(questionId), HttpStatusEnum.BAD_REQUEST, "题目不存在");
+        ThrowUtils.throwIfFalse(questionApi.exists(questionId), ErrorCode.BAD_REQUEST, "题目不存在");
 
         // 获取当前用户
         Long currentUserId = currentUserProvider.currentUserId();
@@ -105,14 +105,14 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
                 .eq(UserThumb::getQuestionId, questionId);
         int deleted = getBaseMapper().delete(wrapper);
         if (deleted == 0) {
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "尚未点赞该题目");
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "尚未点赞该题目");
         }
 
         // 更新题目点赞数
         questionApi.incrementThumbCount(questionId, -1);
 
         log.info("用户 {} 取消点赞题目 {}", currentUserId, questionId);
-        return Result.success(HttpStatusEnum.OK, true);
+        return ApiResponse.success(ErrorCode.OK, true);
     }
 
     /**
@@ -122,13 +122,13 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
      * @return 是否已点赞
      */
     @Override
-    public Result<Boolean> hasThumbQuestion(Long questionId) {
+    public ApiResponse<Boolean> hasThumbQuestion(Long questionId) {
         // 参数校验
         DtoValidationUtil.validateIdFormat(questionId, "题目");
 
         // 检查用户是否登录
         if (!currentUserProvider.isLoggedIn()) {
-            return Result.success(HttpStatusEnum.OK, false);
+            return ApiResponse.success(ErrorCode.OK, false);
         }
 
         // 获取当前用户
@@ -137,7 +137,7 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
         // 检查是否已经点赞
         UserThumb existingThumb = getUserThumbRecord(currentUserId, questionId);
 
-        return Result.success(HttpStatusEnum.OK, existingThumb != null);
+        return ApiResponse.success(ErrorCode.OK, existingThumb != null);
     }
 
     /**
@@ -147,12 +147,12 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
      * @return 点赞数
      */
     @Override
-    public Result<Integer> getQuestionThumbCount(Long questionId) {
+    public ApiResponse<Integer> getQuestionThumbCount(Long questionId) {
         // 验证题目是否存在
         DtoValidationUtil.validateIdNotNullFormat(questionId, "题目");
-        ThrowUtils.throwIfFalse(questionApi.exists(questionId), HttpStatusEnum.BAD_REQUEST, "题目不存在");
+        ThrowUtils.throwIfFalse(questionApi.exists(questionId), ErrorCode.BAD_REQUEST, "题目不存在");
 
-        return Result.success(HttpStatusEnum.OK, questionApi.getThumbCount(questionId));
+        return ApiResponse.success(ErrorCode.OK, questionApi.getThumbCount(questionId));
     }
 
     /**
@@ -187,15 +187,15 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
         List<UserThumb> thumbList = this.list(wrapper);
         if (thumbList.isEmpty()) {
             log.info("题目 {} 没有点赞记录，无需删除", questionId);
-            Result.success(HttpStatusEnum.OK, true);
+            ApiResponse.success(ErrorCode.OK, true);
             return;
         }
 
         // 删除所有点赞记录
         boolean removeResult = this.remove(wrapper);
-        ThrowUtils.throwIfFalse(removeResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "删除题目点赞记录失败");
+        ThrowUtils.throwIfFalse(removeResult, ErrorCode.INTERNAL_SERVER_ERROR, "删除题目点赞记录失败");
 
         log.info("删除题目 {} 的所有点赞记录，共删除 {} 条记录", questionId, thumbList.size());
-        Result.success(HttpStatusEnum.OK, true);
+        ApiResponse.success(ErrorCode.OK, true);
     }
 }

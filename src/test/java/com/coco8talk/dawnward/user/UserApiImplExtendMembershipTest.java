@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.user;
 
 import com.coco8talk.dawnward.auth.api.UserRoleEnums;
-import com.coco8talk.dawnward.shared.BizException;
+import com.coco8talk.dawnward.common.exception.BusinessException;
 import com.coco8talk.dawnward.user.internal.UserApiImpl;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
@@ -66,7 +66,7 @@ class UserApiImplExtendMembershipTest {
         when(userMapper.selectByIdForUpdate(7L)).thenReturn(null);
 
         assertThatThrownBy(() -> api.extendMembership(7L, Period.ofMonths(1)))
-            .isInstanceOf(BizException.class);
+            .isInstanceOf(BusinessException.class);
         verify(userMapper, never()).updateById(any(User.class));
     }
 

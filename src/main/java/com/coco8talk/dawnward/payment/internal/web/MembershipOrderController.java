@@ -4,7 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.coco8talk.dawnward.payment.internal.model.vo.MembershipOrderVO;
 import com.coco8talk.dawnward.payment.internal.service.MembershipOrderService;
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -40,7 +40,7 @@ public class MembershipOrderController {
         summary = "分页查询我的会员订单",
         description = "仅返回当前登录用户的订单，按创建时间倒序（同时间按订单ID倒序）；"
             + "待支付且超过支付时限的订单状态展示为 EXPIRED（数据库不变）；需要登录")
-    public Result<Page<MembershipOrderVO>> listMyOrders(
+    public ApiResponse<Page<MembershipOrderVO>> listMyOrders(
         @Parameter(description = "页码，从 1 开始，默认 1") @RequestParam(defaultValue = "1") Integer current,
         @Parameter(description = "单页条数，默认 10，最大 20") @RequestParam(defaultValue = "10") Integer pageSize) {
         return membershipOrderService.listMyOrders(current, pageSize);

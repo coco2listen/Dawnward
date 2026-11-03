@@ -13,10 +13,10 @@ import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankQue
 import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankQuestionMapper;
 import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.Result;
-import com.coco8talk.dawnward.shared.ThrowUtils;
-import com.coco8talk.dawnward.shared.util.DtoValidationUtil;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.response.ApiResponse;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
+import com.coco8talk.dawnward.common.util.DtoValidationUtil;
 import com.coco8talk.dawnward.user.api.UserApi;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -73,11 +73,11 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
                                                                    .eq(QuestionBankQuestion::getQuestionBankId, questionBankId)
                                                                    .select(QuestionBankQuestion::getId);
         QuestionBankQuestion bqbFromDb = this.getOne(wrapper);
-        ThrowUtils.throwIfNotNull(bqbFromDb, HttpStatusEnum.BAD_REQUEST, "当前题目已存在于此题库");
+        ThrowUtils.throwIfNotNull(bqbFromDb, ErrorCode.BAD_REQUEST, "当前题目已存在于此题库");
         //3.写入
         QuestionBankQuestion qbqToDb = QuestionBankQuestionMapStruct.INSTANCE.createDtoToEntity(createQbqDTO);
         boolean saveResult = this.save(qbqToDb);
-        ThrowUtils.throwIfFalse(saveResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "关联信息写入数据库失败");
+        ThrowUtils.throwIfFalse(saveResult, ErrorCode.INTERNAL_SERVER_ERROR, "关联信息写入数据库失败");
     }
     
     /**
@@ -97,7 +97,7 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
             return;
         }
         boolean removeResult = this.remove(wrapper);
-        ThrowUtils.throwIfFalse(removeResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "删除关联信息失败");
+        ThrowUtils.throwIfFalse(removeResult, ErrorCode.INTERNAL_SERVER_ERROR, "删除关联信息失败");
     }
     
     /**
@@ -109,7 +109,7 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
      * @return 题目列表（QuestionForBankVO格式）
      */
     @Override
-    public Result<Page<QuestionForBankVO>> getQuestionsForBankById(Long questionBankId, Integer current, Integer pageSize) {
+    public ApiResponse<Page<QuestionForBankVO>> getQuestionsForBankById(Long questionBankId, Integer current, Integer pageSize) {
         // 参数校验
         DtoValidationUtil.validatePageCurrentFormat(current);
         DtoValidationUtil.validatePageSizeFormat(pageSize);
@@ -120,7 +120,7 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
         Page<QuestionForBankVO> questionForBankVoPage =
             getBaseMapper().selectVisibleQuestionsByBankId(new Page<>(current, pageSize), questionBankId);
 
-        return Result.success(HttpStatusEnum.OK, questionForBankVoPage);
+        return ApiResponse.success(ErrorCode.OK, questionForBankVoPage);
     }
     
     /**
@@ -132,11 +132,11 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Boolean> adminBatchAddQuestionsToBank(Long questionBankId, List<Long> questionIds) {
+    public ApiResponse<Boolean> adminBatchAddQuestionsToBank(Long questionBankId, List<Long> questionIds) {
         // 通用的参数校验和去重处理
         Set<Long> existingQuestionIdSet = validateAndDeduplicateQuestionIds(questionBankId, questionIds);
         if (existingQuestionIdSet == null) {
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "题目ID列表中没有有效的题目");
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "题目ID列表中没有有效的题目");
         }
         
         // 1.获取当前用户Id
@@ -159,7 +159,7 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
         
         if (newQuestionIds.isEmpty()) {
             log.warn("题目ID列表中没有可以添加的题目: {}", questionIds);
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "题目ID列表中没有有效的题目");
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "题目ID列表中没有有效的题目");
         }
         
         // 5.批量创建关联记录
@@ -176,14 +176,14 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
                             .collect(Collectors.toList());
         try {
             boolean batchResult = this.saveBatch(newRelations);
-            ThrowUtils.throwIfFalse(batchResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量添加题目失败");
+            ThrowUtils.throwIfFalse(batchResult, ErrorCode.INTERNAL_SERVER_ERROR, "批量添加题目失败");
         } catch (Exception e) {
             log.error("批量添加题目到题库失败: {}", e.getMessage(), e);
             throw new RuntimeException("批量添加题目失败: " + e.getMessage(), e);
         }
         
         log.info("用户 {} 批量添加 {} 个题目到题库 {}", currentUserId, newQuestionIds.size(), questionBankId);
-        return Result.success(HttpStatusEnum.OK, true);
+        return ApiResponse.success(ErrorCode.OK, true);
     }
     
     /**
@@ -195,11 +195,11 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Boolean> adminBatchRemoveQuestionsFromBank(Long questionBankId, List<Long> questionIdList) {
+    public ApiResponse<Boolean> adminBatchRemoveQuestionsFromBank(Long questionBankId, List<Long> questionIdList) {
         // 通用的参数校验和去重处理
         Set<Long> questionIdsSet = validateAndDeduplicateQuestionIds(questionBankId, questionIdList);
         if (questionIdsSet == null) {
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "题目ID列表中的题目全部不存在");
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "题目ID列表中的题目全部不存在");
         }
         
         // 1.获取当前用户Id
@@ -211,10 +211,10 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
                .in(QuestionBankQuestion::getQuestionId, questionIdsSet);
         
         boolean removeResult = this.remove(wrapper);
-        ThrowUtils.throwIfFalse(removeResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量移除题目失败");
+        ThrowUtils.throwIfFalse(removeResult, ErrorCode.INTERNAL_SERVER_ERROR, "批量移除题目失败");
         
         log.info("用户 {} 批量从题库 {} 移除 {} 个题目", currentUserId, questionBankId, questionIdsSet.size());
-        return Result.success(HttpStatusEnum.OK, true);
+        return ApiResponse.success(ErrorCode.OK, true);
     }
     
     /**
@@ -260,8 +260,8 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
      * @param questionIds 待检查的题目Id列表
      */
     private void validateQuestionIdsFormat(List<Long> questionIds) {
-        ThrowUtils.throwIfTrue(questionIds.isEmpty(), HttpStatusEnum.BAD_REQUEST, "题目ID列表不能为空");
-        ThrowUtils.throwIfTrue(questionIds.size() > 100, HttpStatusEnum.BAD_REQUEST, "批量移除题目数量不能超过100");
+        ThrowUtils.throwIfTrue(questionIds.isEmpty(), ErrorCode.BAD_REQUEST, "题目ID列表不能为空");
+        ThrowUtils.throwIfTrue(questionIds.size() > 100, ErrorCode.BAD_REQUEST, "批量移除题目数量不能超过100");
     }
     
 }

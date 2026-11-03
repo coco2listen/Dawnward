@@ -2,7 +2,7 @@ package com.coco8talk.dawnward.question.internal.bank.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.question.internal.bank.model.dto.AddQuestionBankDTO;
 import com.coco8talk.dawnward.question.internal.bank.model.dto.DeleteQuestionBankDTO;
 import com.coco8talk.dawnward.question.internal.bank.model.dto.EditQuestionBankDTO;
@@ -28,7 +28,7 @@ public interface QuestionBankService extends IService<QuestionBank> {
      * @param addQuestionBankDTO 新建的题库信息
      * @return 新建题库的Id
      */
-    Result<Long> adminCreateQuestionBank(@Valid AddQuestionBankDTO addQuestionBankDTO);
+    ApiResponse<Long> adminCreateQuestionBank(@Valid AddQuestionBankDTO addQuestionBankDTO);
     
     /**
      * 管理员删除题库
@@ -36,7 +36,7 @@ public interface QuestionBankService extends IService<QuestionBank> {
      * @param deleteQuestionDTO 删除题库的条件
      * @return 删除结果，成功-true
      */
-    Result<Boolean> adminDeleteQuestionBank(@Valid DeleteQuestionBankDTO deleteQuestionDTO);
+    ApiResponse<Boolean> adminDeleteQuestionBank(@Valid DeleteQuestionBankDTO deleteQuestionDTO);
     
     /**
      * 管理员编辑题库（管理员）
@@ -44,7 +44,7 @@ public interface QuestionBankService extends IService<QuestionBank> {
      * @param editQuestionBankDTO 需要编辑的信息
      * @return 编辑结果 成功-true
      */
-    Result<Boolean> adminEditQuestionBank(@Valid EditQuestionBankDTO editQuestionBankDTO);
+    ApiResponse<Boolean> adminEditQuestionBank(@Valid EditQuestionBankDTO editQuestionBankDTO);
     
     /**
      * 根据Id查询题库（支持查询题目列表）
@@ -53,7 +53,7 @@ public interface QuestionBankService extends IService<QuestionBank> {
      * @param needQueryQuestionList 是否需要查询题目列表
      * @return 查询结果，题库脱敏信息
      */
-    Result<QuestionBankDetailVO> queryQuestionBankById(Long questionBankId, Boolean needQueryQuestionList);
+    ApiResponse<QuestionBankDetailVO> queryQuestionBankById(Long questionBankId, Boolean needQueryQuestionList);
     
     /**
      * 分页查询题库（管理员）
@@ -61,7 +61,7 @@ public interface QuestionBankService extends IService<QuestionBank> {
      * @param queryQuestionBankDTO 查询条件
      * @return 分页查询结果
      */
-    Result<Page<QuestionBankForAdminVO>> adminQueryPageQuestionBank(@Valid QueryQuestionBankDTO queryQuestionBankDTO);
+    ApiResponse<Page<QuestionBankForAdminVO>> adminQueryPageQuestionBank(@Valid QueryQuestionBankDTO queryQuestionBankDTO);
     
     /**
      * 管理员 分页查询 题库（用户）
@@ -69,5 +69,5 @@ public interface QuestionBankService extends IService<QuestionBank> {
      * @param queryQuestionBankDTO 查询条件
      * @return 分页查询结果
      */
-    Result<Page<QuestionBankVO>> queryPageQuestionBank(@Valid QueryQuestionBankDTO queryQuestionBankDTO);
+    ApiResponse<Page<QuestionBankVO>> queryPageQuestionBank(@Valid QueryQuestionBankDTO queryQuestionBankDTO);
 }

@@ -2,14 +2,14 @@ package com.coco8talk.dawnward.question.internal.web;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.auth.api.AuthConstant;
 import com.coco8talk.dawnward.question.internal.model.dto.QueryQuestionReviewDTO;
 import com.coco8talk.dawnward.question.internal.model.dto.ReviewQuestionDTO;
 import com.coco8talk.dawnward.question.internal.model.vo.QuestionReviewVO;
 import com.coco8talk.dawnward.question.internal.model.vo.QuestionReviewWithDetailVO;
 import com.coco8talk.dawnward.question.internal.service.QuestionReviewService;
-import com.coco8talk.dawnward.shared.util.IdUtils;
+import com.coco8talk.dawnward.common.util.IdUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -45,7 +45,7 @@ public class QuestionReviewController {
     @Operation(operationId = "reviewQuestion",
         summary = "审核题目（管理员）", description = "审核题目（管理员）；返回：审核结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Boolean> reviewQuestion(@RequestBody @Valid ReviewQuestionDTO reviewQuestionDTO) {
+    public ApiResponse<Boolean> reviewQuestion(@RequestBody @Valid ReviewQuestionDTO reviewQuestionDTO) {
         log.info("审核题目请求: {}", reviewQuestionDTO);
         return questionReviewService.reviewQuestion(reviewQuestionDTO);
     }
@@ -60,7 +60,7 @@ public class QuestionReviewController {
     @Operation(operationId = "getReviewByQuestionId",
         summary = "ID查询（管理员）", description = "根据题目ID查询审核记录（管理员）；返回：审核记录")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<QuestionReviewVO> getReviewByQuestionId(
+    public ApiResponse<QuestionReviewVO> getReviewByQuestionId(
         @Parameter(description = "题目ID") @PathVariable("questionId") String questionIdStr) {
         Long questionId = IdUtils.parseId(questionIdStr, "题目ID");
         log.info("根据题目ID查询审核记录: {}", questionId);
@@ -77,7 +77,7 @@ public class QuestionReviewController {
     @Operation(operationId = "adminQueryReviewPage",
         summary = "分页查询（管理员）", description = "分页查询审核记录（管理员）；返回：审核记录分页")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Page<QuestionReviewVO>> adminQueryReviewPage(@RequestBody @Valid QueryQuestionReviewDTO queryQuestionReviewDTO) {
+    public ApiResponse<Page<QuestionReviewVO>> adminQueryReviewPage(@RequestBody @Valid QueryQuestionReviewDTO queryQuestionReviewDTO) {
         log.info("分页查询审核记录: {}", queryQuestionReviewDTO);
         return questionReviewService.adminQueryReviewPage(queryQuestionReviewDTO);
     }
@@ -91,7 +91,7 @@ public class QuestionReviewController {
     @Operation(operationId = "getPendingReviewCount",
         summary = "待审数量（管理员）", description = "获取待审核题目数量（管理员）；返回：待审核题目数量")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Long> getPendingReviewCount() {
+    public ApiResponse<Long> getPendingReviewCount() {
         log.info("获取待审核题目数量");
         return questionReviewService.getPendingReviewCount();
     }
@@ -107,7 +107,7 @@ public class QuestionReviewController {
     @Operation(operationId = "getPendingReviewList",
         summary = "待审核题目列表（管理员）", description = "获取待审核题目列表（管理员）；返回：待审核题目分页列表")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Page<QuestionReviewWithDetailVO>> getPendingReviewList(
+    public ApiResponse<Page<QuestionReviewWithDetailVO>> getPendingReviewList(
         @Parameter(description = "当前页") @RequestParam(defaultValue = "1") Integer current,
         @Parameter(description = "页面大小") @RequestParam(defaultValue = "10") Integer pageSize) {
         log.info("获取待审核题目列表: current={}, pageSize={}", current, pageSize);

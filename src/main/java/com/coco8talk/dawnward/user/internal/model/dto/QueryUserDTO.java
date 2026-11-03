@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.user.internal.model.dto;
 
 import com.coco8talk.dawnward.user.internal.UserConstant;
-import com.coco8talk.dawnward.shared.dto.BaseQueryDTO;
+import com.coco8talk.dawnward.common.dto.BaseQueryDTO;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;

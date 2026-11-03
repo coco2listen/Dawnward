@@ -4,9 +4,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.coco8talk.dawnward.shared.Result;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.response.ApiResponse;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankMapper;
 import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankQuestionMapper;
 import com.coco8talk.dawnward.question.internal.bank.convert.QuestionBankMapStruct;
@@ -24,10 +24,10 @@ import com.coco8talk.dawnward.question.internal.bank.model.vo.QuestionBankForAdm
 import com.coco8talk.dawnward.question.internal.bank.model.vo.QuestionBankVO;
 import com.coco8talk.dawnward.question.internal.bank.service.QuestionBankQuestionService;
 import com.coco8talk.dawnward.question.internal.bank.service.QuestionBankService;
-import com.coco8talk.dawnward.shared.util.DtoValidationUtil;
-import com.coco8talk.dawnward.shared.util.QueryWrapperUtil;
-import com.coco8talk.dawnward.shared.cache.MultiLevelCache;
-import com.coco8talk.dawnward.shared.lock.DistributedLock;
+import com.coco8talk.dawnward.common.util.DtoValidationUtil;
+import com.coco8talk.dawnward.common.util.QueryWrapperUtil;
+import com.coco8talk.dawnward.common.cache.MultiLevelCache;
+import com.coco8talk.dawnward.common.lock.DistributedLock;
 import com.coco8talk.dawnward.auth.api.CurrentUserProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -100,7 +100,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
      * 创建题库（管理员）
      */
     @Override
-    public Result<Long> adminCreateQuestionBank(AddQuestionBankDTO addQuestionBankDTO) {
+    public ApiResponse<Long> adminCreateQuestionBank(AddQuestionBankDTO addQuestionBankDTO) {
         // 参数校验
         validateAddQuestionBankDTO(addQuestionBankDTO);
 
@@ -118,9 +118,9 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
             questionBankToDb.setCreateUserId(currentUserId);
 
             boolean saveResult = this.save(questionBankToDb);
-            ThrowUtils.throwIfFalse(saveResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "写入数据库失败");
+            ThrowUtils.throwIfFalse(saveResult, ErrorCode.INTERNAL_SERVER_ERROR, "写入数据库失败");
 
-            return Result.success(HttpStatusEnum.OK, questionBankToDb.getId());
+            return ApiResponse.success(ErrorCode.OK, questionBankToDb.getId());
         });
     }
     
@@ -128,7 +128,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
      * 删除题库（管理员）
      */
     @Override
-    public Result<Boolean> adminDeleteQuestionBank(DeleteQuestionBankDTO deleteQuestionDTO) {
+    public ApiResponse<Boolean> adminDeleteQuestionBank(DeleteQuestionBankDTO deleteQuestionDTO) {
         // 检查题库是否存在
         QuestionBank questionBankById = DtoValidationUtil.validateEntityExists(deleteQuestionDTO.getId(), this, "题库");
         
@@ -137,24 +137,24 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         wrapper.eq(QuestionBankQuestion::getQuestionBankId, questionBankById.getId());
         List<QuestionBankQuestion> questionExistsNum = questionBankQuestionMapper.selectList(wrapper);
         if (!CollectionUtils.isEmpty(questionExistsNum)) {
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "题库中有题目不允许删除题库");
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "题库中有题目不允许删除题库");
         }
         
         // 删除题库
         boolean deleteQuestionBankResult = this.removeById(questionBankById);
-        ThrowUtils.throwIfFalse(deleteQuestionBankResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "删除题库失败");
+        ThrowUtils.throwIfFalse(deleteQuestionBankResult, ErrorCode.INTERNAL_SERVER_ERROR, "删除题库失败");
 
         // 失效详情缓存
         questionBankDetailCache.evict(detailKey(questionBankById.getId()));
 
-        return Result.success(HttpStatusEnum.OK, true);
+        return ApiResponse.success(ErrorCode.OK, true);
     }
     
     /**
      * 编辑题库（管理员）
      */
     @Override
-    public Result<Boolean> adminEditQuestionBank(EditQuestionBankDTO editQuestionBankDTO) {
+    public ApiResponse<Boolean> adminEditQuestionBank(EditQuestionBankDTO editQuestionBankDTO) {
         // 参数校验
         validateEditQuestionBankDTO(editQuestionBankDTO);
         DtoValidationUtil.validateEntityExists(editQuestionBankDTO.getId(), this, "题库");
@@ -163,12 +163,12 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         QuestionBank questionBankToDb = QuestionBankMapStruct.INSTANCE.editDtoToEntity(editQuestionBankDTO);
         questionBankToDb.setEditTime(LocalDateTime.now());
         boolean updateResult = this.updateById(questionBankToDb);
-        ThrowUtils.throwIfFalse(updateResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "更新失败");
+        ThrowUtils.throwIfFalse(updateResult, ErrorCode.INTERNAL_SERVER_ERROR, "更新失败");
 
         // 失效详情缓存
         questionBankDetailCache.evict(detailKey(editQuestionBankDTO.getId()));
 
-        return Result.success(HttpStatusEnum.OK, true);
+        return ApiResponse.success(ErrorCode.OK, true);
     }
     
     // ========== 查询接口 ==========
@@ -177,14 +177,14 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
      * 根据ID查询题库
      */
     @Override
-    public Result<QuestionBankDetailVO> queryQuestionBankById(Long questionBankId, Boolean needQueryQuestionList) {
+    public ApiResponse<QuestionBankDetailVO> queryQuestionBankById(Long questionBankId, Boolean needQueryQuestionList) {
         // 参数校验
         DtoValidationUtil.validateIdFormat(questionBankId, "题库");
 
         // 经多级缓存加载题库"基础详情"(含创建者,不含题目列表)
         QuestionBankDetailVO baseVO = loadBankBaseDetail(questionBankId);
         if (baseVO == null) {
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "题库不存在");
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "题库不存在");
         }
 
         // 题目列表是每请求、可变的(分页 + 成员关系会变),不入缓存,
@@ -193,7 +193,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
             fillQuestionList(baseVO, questionBankId);
         }
 
-        return Result.success(HttpStatusEnum.OK, baseVO);
+        return ApiResponse.success(ErrorCode.OK, baseVO);
     }
 
     /**
@@ -215,7 +215,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
      */
     @SuppressWarnings("DuplicatedCode")
     @Override
-    public Result<Page<QuestionBankForAdminVO>> adminQueryPageQuestionBank(QueryQuestionBankDTO queryQuestionBankDTO) {
+    public ApiResponse<Page<QuestionBankForAdminVO>> adminQueryPageQuestionBank(QueryQuestionBankDTO queryQuestionBankDTO) {
         // 参数校验
         validateQueryQuestionBankDTO(queryQuestionBankDTO);
         
@@ -227,7 +227,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         );
         List<QuestionBank> qbFromDb = questionBankPage.getRecords();
         if (CollectionUtils.isEmpty(qbFromDb)) {
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "根据当前条件未查询出题库");
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "根据当前条件未查询出题库");
         }
         
         // 批量获取创建用户信息
@@ -261,7 +261,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         );
         questionBankForAdminVoPage.setRecords(questionBankForAdminVOList);
         
-        return Result.success(HttpStatusEnum.OK, questionBankForAdminVoPage);
+        return ApiResponse.success(ErrorCode.OK, questionBankForAdminVoPage);
     }
     
     /**
@@ -269,7 +269,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
      */
     @SuppressWarnings("DuplicatedCode")
     @Override
-    public Result<Page<QuestionBankVO>> queryPageQuestionBank(QueryQuestionBankDTO queryQuestionBankDTO) {
+    public ApiResponse<Page<QuestionBankVO>> queryPageQuestionBank(QueryQuestionBankDTO queryQuestionBankDTO) {
         // 参数校验
         validateQueryQuestionBankDTO(queryQuestionBankDTO);
         
@@ -278,12 +278,12 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         Page<QuestionBank> questionBankPage = this.page(new Page<>(queryQuestionBankDTO.getCurrent(), queryQuestionBankDTO.getPageSize()), wrapper);
         List<QuestionBank> qbFromDb = questionBankPage.getRecords();
         if (CollectionUtils.isEmpty(qbFromDb)) {
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "根据当前条件未查询出题库");
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "根据当前条件未查询出题库");
         }
         
         // 转换为VO
         Page<QuestionBankVO> questionBankVoPage = QuestionBankMapStruct.INSTANCE.entityPageToVoPage(questionBankPage);
-        return Result.success(HttpStatusEnum.OK, questionBankVoPage);
+        return ApiResponse.success(ErrorCode.OK, questionBankVoPage);
     }
     
     // ========== 私有方法 ==========
@@ -326,10 +326,10 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
     private void validateTitleFormat(String title, boolean nullable) {
         if (nullable) {
             ThrowUtils.throwIfTrue(StringUtils.isNotBlank(title) && title.length() > 80,
-                HttpStatusEnum.BAD_REQUEST, "题库标题不能超过80个字符");
+                ErrorCode.BAD_REQUEST, "题库标题不能超过80个字符");
         } else {
             ThrowUtils.throwIfFalse(StringUtils.isNotBlank(title) && title.length() <= 80,
-                HttpStatusEnum.BAD_REQUEST, "题库标题不能为空且不能超过80个字符");
+                ErrorCode.BAD_REQUEST, "题库标题不能为空且不能超过80个字符");
         }
     }
     
@@ -339,10 +339,10 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
     private void validateDescriptionFormat(String description, boolean nullable) {
         if (nullable) {
             ThrowUtils.throwIfTrue(StringUtils.isNotBlank(description) && description.length() > 200,
-                HttpStatusEnum.BAD_REQUEST, "题库描述不能超过200个字符");
+                ErrorCode.BAD_REQUEST, "题库描述不能超过200个字符");
         } else {
             ThrowUtils.throwIfFalse(StringUtils.isNotBlank(description) && description.length() <= 200,
-                HttpStatusEnum.BAD_REQUEST, "题库描述不能为空且不能超过200个字符");
+                ErrorCode.BAD_REQUEST, "题库描述不能为空且不能超过200个字符");
         }
     }
     
@@ -351,7 +351,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
      */
     private void validatePictureFormat(String picture) {
         ThrowUtils.throwIfTrue(StringUtils.isNotBlank(picture) && picture.length() > 1024,
-            HttpStatusEnum.BAD_REQUEST, "题库图片URL不能超过1024个字符");
+            ErrorCode.BAD_REQUEST, "题库图片URL不能超过1024个字符");
     }
     
     /**
@@ -359,19 +359,19 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
      */
     private void validateSearchTextFormat(String searchText) {
         ThrowUtils.throwIfTrue(StringUtils.isNotBlank(searchText) && searchText.length() > 50,
-            HttpStatusEnum.BAD_REQUEST, "搜索关键词不能超过50个字符");
+            ErrorCode.BAD_REQUEST, "搜索关键词不能超过50个字符");
     }
     
     /**
      * 验证题库标题唯一性
      */
     private void validateQuestionBankTitleUnique(String title) {
-        ThrowUtils.throwIfBlank(title, HttpStatusEnum.BAD_REQUEST, "题库标题不能为空");
+        ThrowUtils.throwIfBlank(title, ErrorCode.BAD_REQUEST, "题库标题不能为空");
         
         LambdaQueryWrapper<QuestionBank> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(QuestionBank::getTitle, title);
         QuestionBank questionBankFromDb = this.getOne(wrapper);
-        ThrowUtils.throwIfNotNull(questionBankFromDb, HttpStatusEnum.BAD_REQUEST, "该题库标题已存在，请更换后重试");
+        ThrowUtils.throwIfNotNull(questionBankFromDb, ErrorCode.BAD_REQUEST, "该题库标题已存在，请更换后重试");
     }
     
     /**
@@ -438,9 +438,9 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
      * 按需填充题目分页列表(每请求,不入缓存)。
      */
     private void fillQuestionList(QuestionBankDetailVO vo, Long questionBankId) {
-        Result<Page<QuestionForBankVO>> questionsResult =
+        ApiResponse<Page<QuestionForBankVO>> questionsResult =
             questionBankQuestionService.getQuestionsForBankById(questionBankId, 1, 10);
-        if (questionsResult.getCode() == HttpStatusEnum.OK.getCode() && questionsResult.getData() != null) {
+        if (questionsResult.getCode() == ErrorCode.OK.getCode() && questionsResult.getData() != null) {
             vo.setQuestionPageVO(questionsResult.getData());
         }
     }

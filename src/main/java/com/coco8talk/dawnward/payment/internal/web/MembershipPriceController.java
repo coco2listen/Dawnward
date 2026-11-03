@@ -2,8 +2,8 @@ package com.coco8talk.dawnward.payment.internal.web;
 
 import com.coco8talk.dawnward.payment.internal.model.vo.MembershipPriceVO;
 import com.coco8talk.dawnward.payment.internal.service.MembershipPriceService;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,7 +34,7 @@ public class MembershipPriceController {
     @GetMapping("/prices")
     @Operation(operationId = "listPrices",
         summary = "查询启用的会员价格", description = "返回当前启用的会员价格，按等级、时长数值升序；无需登录")
-    public Result<List<MembershipPriceVO>> listPrices() {
-        return Result.success(HttpStatusEnum.OK, membershipPriceService.listEnabledPrices());
+    public ApiResponse<List<MembershipPriceVO>> listPrices() {
+        return ApiResponse.success(ErrorCode.OK, membershipPriceService.listEnabledPrices());
     }
 }

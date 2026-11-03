@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.payment;
 
 import com.coco8talk.dawnward.payment.internal.MembershipDuration;
-import com.coco8talk.dawnward.shared.BizException;
+import com.coco8talk.dawnward.common.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Period;
@@ -14,6 +14,6 @@ class MembershipDurationTest {
     @Test void year() { assertThat(MembershipDuration.toPeriod("YEAR", 12)).isEqualTo(Period.ofMonths(12)); }
     @Test void trial() { assertThat(MembershipDuration.toPeriod("TRIAL", 7)).isEqualTo(Period.ofDays(7)); }
     @Test void invalid() {
-        assertThatThrownBy(() -> MembershipDuration.toPeriod("WEEK", 1)).isInstanceOf(BizException.class);
+        assertThatThrownBy(() -> MembershipDuration.toPeriod("WEEK", 1)).isInstanceOf(BusinessException.class);
     }
 }

@@ -3,7 +3,7 @@ package com.coco8talk.dawnward.user;
 import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
 import com.coco8talk.dawnward.auth.api.UserRoleEnums;
-import com.coco8talk.dawnward.shared.CommonConstant;
+import com.coco8talk.dawnward.common.constant.CommonConstant;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
 import jakarta.servlet.http.Cookie;

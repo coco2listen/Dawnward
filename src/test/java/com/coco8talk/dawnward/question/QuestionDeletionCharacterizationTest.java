@@ -6,7 +6,7 @@ import com.coco8talk.dawnward.auth.api.UserRoleEnums;
 import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBank;
 import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankMapper;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
-import com.coco8talk.dawnward.shared.CommonConstant;
+import com.coco8talk.dawnward.common.constant.CommonConstant;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -63,7 +63,7 @@ class QuestionDeletionCharacterizationTest extends AbstractIntegrationTest {
     /**
      * 场景一：{@code adminDeleteQuestion} 调用 {@code this.removeById(deleteQuestionDTO)}，传的是 DTO 而不是 id。
      *
-     * <p>实际行为：<b>不失败</b>。管理员 {@code DELETE /questions/admin} 返回 HTTP 200 / {@code Result.code} 200，
+     * <p>实际行为：<b>不失败</b>。管理员 {@code DELETE /questions/admin} 返回 HTTP 200 / {@code ApiResponse.code} 200，
      * 该题 {@code deleted} 等于该题 id（逻辑删除生效）。MyBatis-Plus 的 {@code removeById(Object)} 能从 DTO 中取出主键 id，
      * 故“传 DTO 而非 id”在当前版本并未导致删除失败，本场景<b>不能说明</b>是调用链问题（仅是不规范的传参方式）。
      */
@@ -87,7 +87,7 @@ class QuestionDeletionCharacterizationTest extends AbstractIntegrationTest {
     /**
      * 场景二：创建同名题、删除、再创建同名题、再删除。
      *
-     * <p>实际行为：四次请求全部 HTTP 200 / {@code Result.code} 200。软删把 {@code deleted} 置为被删行自身 id，
+     * <p>实际行为：四次请求全部 HTTP 200 / {@code ApiResponse.code} 200。软删把 {@code deleted} 置为被删行自身 id，
      * 两行 {@code (title, deleted)} 互不相同，不再触发 {@code uk_title_deleted} 冲突；两行均为已删除状态，
      * 逻辑删除过滤后不可见。
      */
@@ -117,7 +117,7 @@ class QuestionDeletionCharacterizationTest extends AbstractIntegrationTest {
     }
 
     /**
-     * 未删除行的标题唯一性仍然生效：创建同名未删除题被拒绝（HTTP 400 / {@code Result.code} 400），库中仅一行未删除记录。
+     * 未删除行的标题唯一性仍然生效：创建同名未删除题被拒绝（HTTP 400 / {@code ApiResponse.code} 400），库中仅一行未删除记录。
      */
     @Test
     void createSameTitleWhileNotDeleted_isRejected() throws Exception {

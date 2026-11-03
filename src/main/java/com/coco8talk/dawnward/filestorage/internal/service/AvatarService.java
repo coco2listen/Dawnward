@@ -1,6 +1,6 @@
 package com.coco8talk.dawnward.filestorage.internal.service;
 
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 
 import java.util.Map;
 
@@ -16,14 +16,14 @@ public interface AvatarService {
      * @param filename 文件名
      * @return credentials json 字符串
      */
-    Result<Map<String, Object>> getAvatarCredentials(String filename);
+    ApiResponse<Map<String, Object>> getAvatarCredentials(String filename);
 
     /**
      * 确认头像上传完成，更新用户头像地址
      *
      * @return 头像url
      */
-    Result<String> confirmAvatarUpload();
+    ApiResponse<String> confirmAvatarUpload();
     
     /**
      * 删除头像
@@ -31,5 +31,5 @@ public interface AvatarService {
      * @param avatarCosKey 头像url(用户id)
      * @return 删除结果
      */
-    Result<Void> deleteAvatar(String avatarCosKey);
+    ApiResponse<Void> deleteAvatar(String avatarCosKey);
 }

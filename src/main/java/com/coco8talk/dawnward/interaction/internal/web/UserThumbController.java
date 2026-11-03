@@ -1,8 +1,8 @@
 package com.coco8talk.dawnward.interaction.internal.web;
 
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.interaction.internal.service.UserThumbService;
-import com.coco8talk.dawnward.shared.util.IdUtils;
+import com.coco8talk.dawnward.common.util.IdUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -36,7 +36,7 @@ public class UserThumbController {
     @PostMapping("/questions/{questionId}")
     @Operation(operationId = "thumbQuestion",
         summary = "点赞题目", description = "点赞题目；返回：点赞结果")
-    public Result<Boolean> thumbQuestion(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
+    public ApiResponse<Boolean> thumbQuestion(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
         Long questionId = IdUtils.parseId(questionIdStr, "题目ID");
         log.info("用户点赞题目，questionId: {}", questionId);
         return userThumbService.thumbQuestion(questionId);
@@ -51,7 +51,7 @@ public class UserThumbController {
     @DeleteMapping("/questions/{questionId}")
     @Operation(operationId = "unThumbQuestion",
         summary = "取消点赞题目", description = "取消点赞题目；返回：取消点赞结果")
-    public Result<Boolean> unThumbQuestion(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
+    public ApiResponse<Boolean> unThumbQuestion(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
         Long questionId = IdUtils.parseId(questionIdStr, "题目ID");
         log.info("用户取消点赞题目，questionId: {}", questionId);
         return userThumbService.unThumbQuestion(questionId);
@@ -66,7 +66,7 @@ public class UserThumbController {
     @GetMapping("/questions/{questionId}/status")
     @Operation(operationId = "hasThumbQuestion",
         summary = "检查是否已点赞题目", description = "检查用户是否已点赞题目；返回：是否已点赞")
-    public Result<Boolean> hasThumbQuestion(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
+    public ApiResponse<Boolean> hasThumbQuestion(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
         Long questionId = IdUtils.parseId(questionIdStr, "题目ID");
         log.info("检查用户是否已点赞题目，questionId: {}", questionId);
         return userThumbService.hasThumbQuestion(questionId);
@@ -81,7 +81,7 @@ public class UserThumbController {
     @GetMapping("/questions/{questionId}/count")
     @Operation(operationId = "getQuestionThumbCount",
         summary = "获取题目点赞数", description = "获取题目的点赞数；返回：点赞数")
-    public Result<Integer> getQuestionThumbCount(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
+    public ApiResponse<Integer> getQuestionThumbCount(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
         Long questionId = IdUtils.parseId(questionIdStr, "题目ID");
         log.info("获取题目点赞数，questionId: {}", questionId);
         return userThumbService.getQuestionThumbCount(questionId);

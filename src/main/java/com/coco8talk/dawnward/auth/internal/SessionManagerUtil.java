@@ -3,9 +3,9 @@ package com.coco8talk.dawnward.auth.internal;
 import cn.dev33.satoken.stp.StpUtil;
 import com.coco8talk.dawnward.auth.api.AuthConstant;
 import com.coco8talk.dawnward.auth.api.SessionUserDTO;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.BizException;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.BusinessException;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -34,11 +34,11 @@ public class SessionManagerUtil {
      * 获取当前用户session信息（必须登录）
      *
      * @return 用户session信息
-     * @throws BizException 如果用户未登录
+     * @throws BusinessException 如果用户未登录
      */
     public SessionUserDTO getLonginUserInfo() {
         Object sessionUserDTO = StpUtil.getSession().get(AuthConstant.USER_SESSION_KEY);
-        ThrowUtils.throwIfNull(sessionUserDTO, HttpStatusEnum.UNAUTHORIZED, "请先登录");
+        ThrowUtils.throwIfNull(sessionUserDTO, ErrorCode.UNAUTHORIZED, "请先登录");
         return (SessionUserDTO) sessionUserDTO;
     }
     

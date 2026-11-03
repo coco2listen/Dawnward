@@ -18,10 +18,10 @@ import com.coco8talk.dawnward.payment.internal.AlipaySignatureVerifier;
 import com.coco8talk.dawnward.payment.internal.MembershipDuration;
 import com.coco8talk.dawnward.payment.internal.MembershipOrderPolicy;
 import com.coco8talk.dawnward.payment.internal.TradeStatusEnum;
-import com.coco8talk.dawnward.shared.Result;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.BizException;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.response.ApiResponse;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.BusinessException;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrderMapper;
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipPriceMapper;
 import com.coco8talk.dawnward.payment.internal.convert.MembershipOrderMapStruct;
@@ -29,8 +29,8 @@ import com.coco8talk.dawnward.payment.internal.model.dto.MembershipOrderCreateDT
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrder;
 import com.coco8talk.dawnward.payment.internal.model.vo.MembershipOrderCreateVO;
 import com.coco8talk.dawnward.payment.internal.model.vo.MembershipOrderVO;
-import com.coco8talk.dawnward.shared.util.DtoValidationUtil;
-import com.coco8talk.dawnward.shared.util.ObjectMyUtil;
+import com.coco8talk.dawnward.common.util.DtoValidationUtil;
+import com.coco8talk.dawnward.common.util.ObjectMyUtil;
 import com.coco8talk.dawnward.payment.internal.service.MembershipGrantService.Outcome;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.log4j.Log4j2;
@@ -89,23 +89,23 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
     }
 
     @Override
-    public Result<MembershipOrderCreateVO> createOrder(MembershipOrderCreateDTO membershipOrderCreateDTO) {
-        ObjectMyUtil.throwIfAllFieldsAreEmptyOrBlank(membershipOrderCreateDTO, HttpStatusEnum.BAD_REQUEST, "请求参数不能为空");
+    public ApiResponse<MembershipOrderCreateVO> createOrder(MembershipOrderCreateDTO membershipOrderCreateDTO) {
+        ObjectMyUtil.throwIfAllFieldsAreEmptyOrBlank(membershipOrderCreateDTO, ErrorCode.BAD_REQUEST, "请求参数不能为空");
 
         Byte levelId = membershipOrderCreateDTO.getLevelId();
         String currency = membershipOrderCreateDTO.getCurrency();
         String durationType = membershipOrderCreateDTO.getDurationType();
         Integer durationValue = membershipOrderCreateDTO.getDurationValue();
 
-        ThrowUtils.throwIfTrue(levelId == null || levelId <= 0, HttpStatusEnum.BAD_REQUEST, "会员等级ID不能为空或小于等于0");
-        ThrowUtils.throwIfTrue(StrUtil.isBlankOrUndefined(durationType), HttpStatusEnum.BAD_REQUEST, "会员时长类型不能为空");
-        ThrowUtils.throwIfTrue(durationValue == null || durationValue <= 0, HttpStatusEnum.BAD_REQUEST, "会员时长值不能为空");
+        ThrowUtils.throwIfTrue(levelId == null || levelId <= 0, ErrorCode.BAD_REQUEST, "会员等级ID不能为空或小于等于0");
+        ThrowUtils.throwIfTrue(StrUtil.isBlankOrUndefined(durationType), ErrorCode.BAD_REQUEST, "会员时长类型不能为空");
+        ThrowUtils.throwIfTrue(durationValue == null || durationValue <= 0, ErrorCode.BAD_REQUEST, "会员时长值不能为空");
 
         ThrowUtils.throwIfFalse(MembershipOrderPolicy.PURCHASABLE_DURATION_TYPES.contains(durationType),
-            HttpStatusEnum.BAD_REQUEST, "不支持的会员时长类型");
+            ErrorCode.BAD_REQUEST, "不支持的会员时长类型");
 
         BigDecimal amount = membershipPriceMapper.selectPriceByParam(levelId, currency, durationType, durationValue);
-        ThrowUtils.throwIfTrue(amount == null || amount.compareTo(BigDecimal.ZERO) <= 0, HttpStatusEnum.BAD_REQUEST, "未找到对应的会员价格信息");
+        ThrowUtils.throwIfTrue(amount == null || amount.compareTo(BigDecimal.ZERO) <= 0, ErrorCode.BAD_REQUEST, "未找到对应的会员价格信息");
 
         MembershipOrder membershipOrder = MembershipOrderMapStruct.INSTANCE.createDtoToEntity(membershipOrderCreateDTO);
         long loginIdAsLong = StpUtil.getLoginIdAsLong();
@@ -124,24 +124,24 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
             MembershipDuration.toPeriod(durationType, durationValue)));
 
         int insertResult = membershipOrderMapper.insert(membershipOrder);
-        ThrowUtils.throwIfTrue(insertResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "创建会员订单失败，请稍后重试");
+        ThrowUtils.throwIfTrue(insertResult <= 0, ErrorCode.INTERNAL_SERVER_ERROR, "创建会员订单失败，请稍后重试");
 
         MembershipOrderCreateVO vo = MembershipOrderMapStruct.INSTANCE.entityToCreateVo(membershipOrder);
-        return Result.success(HttpStatusEnum.OK, vo);
+        return ApiResponse.success(ErrorCode.OK, vo);
     }
 
     @Override
     public String pay(String outTradeNo) {
-        ThrowUtils.throwIfTrue(StrUtil.isBlankOrUndefined(outTradeNo), HttpStatusEnum.BAD_REQUEST, "订单号不能为空");
+        ThrowUtils.throwIfTrue(StrUtil.isBlankOrUndefined(outTradeNo), ErrorCode.BAD_REQUEST, "订单号不能为空");
         MembershipOrder order = membershipOrderMapper.selectByOutTradeNo(outTradeNo);
-        ThrowUtils.throwIfNull(order, HttpStatusEnum.NOT_FOUND, "订单不存在");
+        ThrowUtils.throwIfNull(order, ErrorCode.NOT_FOUND, "订单不存在");
         long currentUserId = StpUtil.getLoginIdAsLong();
-        ThrowUtils.throwIfTrue(!order.getUserId().equals(currentUserId), HttpStatusEnum.FORBIDDEN, "无权支付该订单");
+        ThrowUtils.throwIfTrue(!order.getUserId().equals(currentUserId), ErrorCode.FORBIDDEN, "无权支付该订单");
 
-        ThrowUtils.throwIfFalse("PENDING".equals(order.getPaymentStatus()), HttpStatusEnum.BAD_REQUEST, "订单状态不可支付");
+        ThrowUtils.throwIfFalse("PENDING".equals(order.getPaymentStatus()), ErrorCode.BAD_REQUEST, "订单状态不可支付");
         LocalDateTime deadline = paymentDeadline(order);
         Duration remaining = Duration.between(LocalDateTime.now(clock), deadline);
-        ThrowUtils.throwIfTrue(remaining.isNegative(), HttpStatusEnum.BAD_REQUEST, "订单已失效，不可支付");
+        ThrowUtils.throwIfTrue(remaining.isNegative(), ErrorCode.BAD_REQUEST, "订单已失效，不可支付");
 
         AlipayTradePagePayRequest request = getAlipayTradePagePayRequest(outTradeNo, order.getAmount(), deadline);
         request.setReturnUrl(returnUrl);
@@ -151,7 +151,7 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
             return response.getBody();
         } catch (AlipayApiException e) {
             log.error("调用支付宝支付接口异常，outTradeNo：{}", outTradeNo, e);
-            throw new BizException(HttpStatusEnum.INTERNAL_SERVER_ERROR.getCode(), "调用支付宝支付接口异常，请稍后重试");
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "调用支付宝支付接口异常，请稍后重试");
         }
     }
 
@@ -255,10 +255,10 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
     }
 
     @Override
-    public Result<Page<MembershipOrderVO>> listMyOrders(Integer current, Integer pageSize) {
+    public ApiResponse<Page<MembershipOrderVO>> listMyOrders(Integer current, Integer pageSize) {
         DtoValidationUtil.validatePageCurrentFormat(current);
         DtoValidationUtil.validatePageSizeFormat(pageSize);
-        ThrowUtils.throwIfTrue(pageSize == null || pageSize < 1, HttpStatusEnum.BAD_REQUEST, "单页条数不能小于1");
+        ThrowUtils.throwIfTrue(pageSize == null || pageSize < 1, ErrorCode.BAD_REQUEST, "单页条数不能小于1");
 
         long userId = StpUtil.getLoginIdAsLong();
         Page<MembershipOrder> page = this.page(new Page<>(current, pageSize),
@@ -276,7 +276,7 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
             }
             return vo;
         }).toList());
-        return Result.success(HttpStatusEnum.OK, voPage);
+        return ApiResponse.success(ErrorCode.OK, voPage);
     }
 
     private static LocalDateTime paymentDeadline(MembershipOrder order) {

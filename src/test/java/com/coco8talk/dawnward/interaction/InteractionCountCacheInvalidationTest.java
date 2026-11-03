@@ -8,7 +8,7 @@ import com.coco8talk.dawnward.interaction.internal.persistence.UserThumb;
 import com.coco8talk.dawnward.interaction.internal.persistence.UserThumbMapper;
 import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
-import com.coco8talk.dawnward.shared.cache.MultiLevelCache;
+import com.coco8talk.dawnward.common.cache.MultiLevelCache;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 点赞、收藏（含取消）提交后失效题目详情缓存：先预热详情缓存，再走 HTTP 变更计数，
  * 下一次读取详情必须看到新计数，并用 mapper 断言数据库最终状态。
  *
- * <p>错误响应同时断言 HTTP 状态码与 {@code Result.code}。每个用例使用唯一题目与账号，并在结束时清理其缓存键。
+ * <p>错误响应同时断言 HTTP 状态码与 {@code ApiResponse.code}。每个用例使用唯一题目与账号，并在结束时清理其缓存键。
  */
 @AutoConfigureMockMvc
 class InteractionCountCacheInvalidationTest extends AbstractIntegrationTest {

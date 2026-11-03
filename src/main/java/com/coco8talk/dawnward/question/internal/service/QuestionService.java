@@ -2,7 +2,7 @@ package com.coco8talk.dawnward.question.internal.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.question.internal.model.dto.CreateQuestionDTO;
 import com.coco8talk.dawnward.question.internal.model.dto.DeleteQuestionDTO;
 import com.coco8talk.dawnward.question.internal.model.dto.EditQuestionDTO;
@@ -29,7 +29,7 @@ public interface QuestionService extends IService<Question> {
      * @param createQuestionDTO 新建的题目信息
      * @return 新建题目的Id
      */
-    Result<Long> adminCreateQuestion(CreateQuestionDTO createQuestionDTO);
+    ApiResponse<Long> adminCreateQuestion(CreateQuestionDTO createQuestionDTO);
     
     /**
      * 删除题目（管理员）
@@ -37,7 +37,7 @@ public interface QuestionService extends IService<Question> {
      * @param deleteQuestionDTO 题目Id封装类
      * @return 删除结果
      */
-    Result<Void> adminDeleteQuestion(DeleteQuestionDTO deleteQuestionDTO);
+    ApiResponse<Void> adminDeleteQuestion(DeleteQuestionDTO deleteQuestionDTO);
     
     /**
      * 管理员批量删除题目
@@ -45,7 +45,7 @@ public interface QuestionService extends IService<Question> {
      * @param questionIds 题目Id列表
      * @return 删除结果
      */
-    Result<Void> adminBatchDeleteQuestion(List<Long> questionIds);
+    ApiResponse<Void> adminBatchDeleteQuestion(List<Long> questionIds);
     
     /**
      * 编辑题目信息（管理员）
@@ -53,7 +53,7 @@ public interface QuestionService extends IService<Question> {
      * @param editQuestionDTO 编辑信息
      * @return 编辑结果
      */
-    Result<Boolean> adminEditQuestion(@Valid EditQuestionDTO editQuestionDTO);
+    ApiResponse<Boolean> adminEditQuestion(@Valid EditQuestionDTO editQuestionDTO);
     
     /**
      * 分页查询题目（管理员）
@@ -61,7 +61,7 @@ public interface QuestionService extends IService<Question> {
      * @param queryQuestionDTO 查询条件
      * @return 查询结果
      */
-    Result<Page<QuestionForAdminVO>> adminQueryQuestionPage(QueryQuestionDTO queryQuestionDTO);
+    ApiResponse<Page<QuestionForAdminVO>> adminQueryQuestionPage(QueryQuestionDTO queryQuestionDTO);
     
     /**
      * 用户创建题目
@@ -69,7 +69,7 @@ public interface QuestionService extends IService<Question> {
      * @param createQuestionDTO 创建题目信息
      * @return 创建结果
      */
-    Result<Long> createQuestion(CreateQuestionDTO createQuestionDTO);
+    ApiResponse<Long> createQuestion(CreateQuestionDTO createQuestionDTO);
     
     /**
      * 用户删除自己的题目
@@ -77,7 +77,7 @@ public interface QuestionService extends IService<Question> {
      * @param deleteQuestionDTO 删除信息
      * @return 删除结果
      */
-    Result<Void> deleteQuestion(DeleteQuestionDTO deleteQuestionDTO);
+    ApiResponse<Void> deleteQuestion(DeleteQuestionDTO deleteQuestionDTO);
     
     /**
      * 用户编辑自己的题目
@@ -85,7 +85,7 @@ public interface QuestionService extends IService<Question> {
      * @param editQuestionDTO 编辑信息
      * @return 编辑结果
      */
-    Result<Boolean> editQuestion(EditQuestionDTO editQuestionDTO);
+    ApiResponse<Boolean> editQuestion(EditQuestionDTO editQuestionDTO);
     
     /**
      * 分页查询题目（普通用户）
@@ -93,7 +93,7 @@ public interface QuestionService extends IService<Question> {
      * @param queryQuestionDTO 查询条件封装类
      * @return 查询结果
      */
-    Result<Page<QuestionVO>> queryQuestionPage(QueryQuestionDTO queryQuestionDTO);
+    ApiResponse<Page<QuestionVO>> queryQuestionPage(QueryQuestionDTO queryQuestionDTO);
     
     /**
      * 根据Id查询题目
@@ -101,5 +101,5 @@ public interface QuestionService extends IService<Question> {
      * @param id 题目Id
      * @return 脱敏的题目信息
      */
-    Result<QuestionVO> queryQuestionById(Long id);
+    ApiResponse<QuestionVO> queryQuestionById(Long id);
 }

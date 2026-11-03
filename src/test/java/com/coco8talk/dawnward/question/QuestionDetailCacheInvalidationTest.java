@@ -10,9 +10,9 @@ import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionReview;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionReviewMapper;
 import com.coco8talk.dawnward.question.internal.service.QuestionService;
-import com.coco8talk.dawnward.shared.CommonConstant;
-import com.coco8talk.dawnward.shared.cache.CacheStore;
-import com.coco8talk.dawnward.shared.cache.MultiLevelCache;
+import com.coco8talk.dawnward.common.constant.CommonConstant;
+import com.coco8talk.dawnward.common.cache.CacheStore;
+import com.coco8talk.dawnward.common.cache.MultiLevelCache;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
 import jakarta.servlet.http.Cookie;
@@ -45,7 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * 题目编辑与审核改判提交后失效详情缓存（回滚不失效）：全程走 HTTP，并用 mapper 断言数据库最终状态。
  *
- * <p>HTTP 状态码与 {@code Result.code} 一致（ADR 0001），错误响应两者都断言。
+ * <p>HTTP 状态码与 {@code ApiResponse.code} 一致（ADR 0001），错误响应两者都断言。
  * 每个用例使用唯一题目与用户，并在结束时清理其缓存键。
  */
 @AutoConfigureMockMvc

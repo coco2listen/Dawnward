@@ -2,11 +2,11 @@ package com.coco8talk.dawnward.question.internal.bank.web;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.auth.api.AuthConstant;
 import com.coco8talk.dawnward.question.api.QuestionForBankVO;
 import com.coco8talk.dawnward.question.internal.bank.service.QuestionBankQuestionService;
-import com.coco8talk.dawnward.shared.util.IdUtils;
+import com.coco8talk.dawnward.common.util.IdUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -44,7 +44,7 @@ public class QuestionBankQuestionController {
     @GetMapping("/banks/{questionBankId}/questions")
     @Operation(operationId = "getQuestionsByBankId",
         summary = "获取题库中的题目列表", description = "根据题库ID获取题目列表；返回：题目列表")
-    public Result<Page<QuestionForBankVO>> getQuestionsByBankId(
+    public ApiResponse<Page<QuestionForBankVO>> getQuestionsByBankId(
         @Parameter(description = "题库ID（字符串形式，避免大数精度丢失）") @PathVariable("questionBankId") String questionBankIdStr,
         @Parameter(description = "当前页") @RequestParam(defaultValue = "1") Integer current,
         @Parameter(description = "页面大小") @RequestParam(defaultValue = "10") Integer pageSize) {
@@ -64,7 +64,7 @@ public class QuestionBankQuestionController {
     @Operation(operationId = "adminBatchAddQuestionsToBank",
         summary = "批量添加题目到题库", description = "批量添加题目到题库；返回：添加结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Boolean> adminBatchAddQuestionsToBank(
+    public ApiResponse<Boolean> adminBatchAddQuestionsToBank(
         @Parameter(description = "题库ID（字符串形式，避免大数精度丢失）") @PathVariable("questionBankId") String questionBankIdStr,
         @RequestBody List<Long> questionIds) {
         Long questionBankId = IdUtils.parseId(questionBankIdStr, "题库ID");
@@ -83,7 +83,7 @@ public class QuestionBankQuestionController {
     @Operation(operationId = "adminBatchRemoveQuestionsFromBank",
         summary = "批量从题库移除题目", description = "批量从题库移除题目；返回：移除结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Boolean> adminBatchRemoveQuestionsFromBank(
+    public ApiResponse<Boolean> adminBatchRemoveQuestionsFromBank(
         @Parameter(description = "题库ID（字符串形式，避免大数精度丢失）") @PathVariable("questionBankId") String questionBankIdStr,
         @RequestBody List<Long> questionIds) {
         Long questionBankId = IdUtils.parseId(questionBankIdStr, "题库ID");

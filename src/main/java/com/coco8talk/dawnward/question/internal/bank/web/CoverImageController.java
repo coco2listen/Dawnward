@@ -1,8 +1,8 @@
 package com.coco8talk.dawnward.question.internal.bank.web;
 
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.question.internal.bank.service.CoverImageService;
-import com.coco8talk.dawnward.shared.util.IdUtils;
+import com.coco8talk.dawnward.common.util.IdUtils;
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.coco8talk.dawnward.auth.api.AuthConstant;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,7 +36,7 @@ public class CoverImageController {
     @Operation(operationId = "generateBankCover",
         summary = "为指定题库生成封面图片", description = "为指定题库生成封面图片并上传至腾讯云 COS；返回：封面图片结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<String> generateBankCover(@Parameter(description = "题库ID（字符串形式，避免大数精度丢失）") @PathVariable("id") String idStr) {
+    public ApiResponse<String> generateBankCover(@Parameter(description = "题库ID（字符串形式，避免大数精度丢失）") @PathVariable("id") String idStr) {
         Long id = IdUtils.parseId(idStr, "题库ID");
         log.info("请求为题库 [{}] 生成封面图片", id);
         return coverImageService.generateAndSave(id);
@@ -49,7 +49,7 @@ public class CoverImageController {
     @Operation(operationId = "generateAllBankCovers",
         summary = "批量为没有封面的题库生成封面图片", description = "仅为没有封面的题库批量生成封面图片，不覆盖已有封面；返回：处理的题库数量")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Integer> generateAllBankCovers() {
+    public ApiResponse<Integer> generateAllBankCovers() {
         log.info("请求批量为没有封面的题库生成封面图片");
         return coverImageService.generateForAllBanks();
     }

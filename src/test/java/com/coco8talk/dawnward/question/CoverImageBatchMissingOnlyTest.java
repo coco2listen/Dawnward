@@ -5,7 +5,7 @@ import com.coco8talk.dawnward.AbstractIntegrationTest;
 import com.coco8talk.dawnward.auth.api.UserRoleEnums;
 import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBank;
 import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankMapper;
-import com.coco8talk.dawnward.shared.CommonConstant;
+import com.coco8talk.dawnward.common.constant.CommonConstant;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
 import com.jayway.jsonpath.JsonPath;

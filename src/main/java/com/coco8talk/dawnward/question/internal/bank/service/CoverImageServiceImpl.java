@@ -1,9 +1,9 @@
 package com.coco8talk.dawnward.question.internal.bank.service;
 
 import cn.hutool.core.util.StrUtil;
-import com.coco8talk.dawnward.shared.Result;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.response.ApiResponse;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBank;
 import com.qcloud.cos.COSClient;
 import com.qcloud.cos.model.ObjectMetadata;
@@ -58,11 +58,11 @@ public class CoverImageServiceImpl implements CoverImageService {
     }
 
     @Override
-    public Result<String> generateAndSave(Long bankId) {
+    public ApiResponse<String> generateAndSave(Long bankId) {
         // 1. 获取题库信息
         QuestionBank bank = questionBankService.getById(bankId);
-        ThrowUtils.throwIfNull(bank, HttpStatusEnum.NOT_FOUND, "题库不存在");
-        ThrowUtils.throwIfBlank(bank.getTitle(), HttpStatusEnum.BAD_REQUEST, "题库名称为空");
+        ThrowUtils.throwIfNull(bank, ErrorCode.NOT_FOUND, "题库不存在");
+        ThrowUtils.throwIfBlank(bank.getTitle(), ErrorCode.BAD_REQUEST, "题库名称为空");
 
         String title = bank.getTitle();
         log.info("开始为题库 [{}] 生成封面图片", title);
@@ -86,11 +86,11 @@ public class CoverImageServiceImpl implements CoverImageService {
         questionBankService.updateById(update);
 
         log.info("题库 [{}] 封面图片生成完成: {}", title, imageUrl);
-        return Result.success(HttpStatusEnum.OK, imageUrl);
+        return ApiResponse.success(ErrorCode.OK, imageUrl);
     }
 
     @Override
-    public Result<Integer> generateForAllBanks() {
+    public ApiResponse<Integer> generateForAllBanks() {
         // 仅查询没有封面（null 或空串）的题库，已有封面不覆盖；逻辑删除由 MyBatis-Plus 过滤
         List<QuestionBank> banks = questionBankService.lambdaQuery()
             .and(w -> w.isNull(QuestionBank::getPicture).or().eq(QuestionBank::getPicture, ""))
@@ -105,7 +105,7 @@ public class CoverImageServiceImpl implements CoverImageService {
             }
         }
         log.info("批量生成封面图片完成，成功处理 {} 个题库", count);
-        return Result.success(HttpStatusEnum.OK, count);
+        return ApiResponse.success(ErrorCode.OK, count);
     }
 
     // ---------- 私有方法 ----------

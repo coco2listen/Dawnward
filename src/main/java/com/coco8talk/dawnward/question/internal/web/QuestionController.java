@@ -2,7 +2,7 @@ package com.coco8talk.dawnward.question.internal.web;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.auth.api.AuthConstant;
 import com.coco8talk.dawnward.question.internal.model.dto.CreateQuestionDTO;
 import com.coco8talk.dawnward.question.internal.model.dto.DeleteQuestionDTO;
@@ -11,7 +11,7 @@ import com.coco8talk.dawnward.question.internal.model.dto.QueryQuestionDTO;
 import com.coco8talk.dawnward.question.internal.model.vo.QuestionForAdminVO;
 import com.coco8talk.dawnward.question.internal.model.vo.QuestionVO;
 import com.coco8talk.dawnward.question.internal.service.QuestionService;
-import com.coco8talk.dawnward.shared.util.IdUtils;
+import com.coco8talk.dawnward.common.util.IdUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -49,7 +49,7 @@ public class QuestionController {
     @Operation(operationId = "adminCreateQuestion",
         summary = "新建题目（管理员）", description = "新建题目（管理员）；返回：新建题目的Id")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Long> adminCreateQuestion(@RequestBody @Valid CreateQuestionDTO createQuestionDTO) {
+    public ApiResponse<Long> adminCreateQuestion(@RequestBody @Valid CreateQuestionDTO createQuestionDTO) {
         log.info("管理员创建题目，参数：{}", createQuestionDTO);
         return questionService.adminCreateQuestion(createQuestionDTO);
     }
@@ -64,7 +64,7 @@ public class QuestionController {
     @Operation(operationId = "adminDeleteQuestion",
         summary = "删除题目（管理员）", description = "删除题目（管理员）；返回：删除结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Void> adminDeleteQuestion(@RequestBody @Valid DeleteQuestionDTO deleteQuestionDTO) {
+    public ApiResponse<Void> adminDeleteQuestion(@RequestBody @Valid DeleteQuestionDTO deleteQuestionDTO) {
         log.info("管理员删除题目，参数：{}", deleteQuestionDTO);
         return questionService.adminDeleteQuestion(deleteQuestionDTO);
     }
@@ -79,7 +79,7 @@ public class QuestionController {
     @Operation(operationId = "adminBatchDeleteQuestion",
         summary = "批量删除（管理员）", description = "管理员批量删除题目；返回：删除结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Void> adminBatchDeleteQuestion(@RequestBody List<Long> questionIds) {
+    public ApiResponse<Void> adminBatchDeleteQuestion(@RequestBody List<Long> questionIds) {
         log.info("管理员批量删除题目，参数：{}", questionIds);
         return questionService.adminBatchDeleteQuestion(questionIds);
     }
@@ -94,7 +94,7 @@ public class QuestionController {
     @Operation(operationId = "adminEditQuestion",
         summary = "编辑题目（管理员）", description = "编辑题目信息（管理员）；返回：编辑结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Boolean> adminEditQuestion(@RequestBody @Valid EditQuestionDTO editQuestionDTO) {
+    public ApiResponse<Boolean> adminEditQuestion(@RequestBody @Valid EditQuestionDTO editQuestionDTO) {
         log.info("管理员编辑题目，参数：{}", editQuestionDTO);
         return questionService.adminEditQuestion(editQuestionDTO);
     }
@@ -109,7 +109,7 @@ public class QuestionController {
     @Operation(operationId = "adminQueryQuestionPage",
         summary = "分页查询（管理员）", description = "分页查询题目（管理员）；返回：查询结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Page<QuestionForAdminVO>> adminQueryQuestionPage(@RequestBody @Valid QueryQuestionDTO queryQuestionDTO) {
+    public ApiResponse<Page<QuestionForAdminVO>> adminQueryQuestionPage(@RequestBody @Valid QueryQuestionDTO queryQuestionDTO) {
         log.info("管理员分页查询题目，参数：{}", queryQuestionDTO);
         return questionService.adminQueryQuestionPage(queryQuestionDTO);
     }
@@ -125,7 +125,7 @@ public class QuestionController {
     @PostMapping("")
     @Operation(operationId = "createQuestion",
         summary = "创建题目", description = "用户创建题目；返回：创建结果")
-    public Result<Long> createQuestion(@RequestBody @Valid CreateQuestionDTO createQuestionDTO) {
+    public ApiResponse<Long> createQuestion(@RequestBody @Valid CreateQuestionDTO createQuestionDTO) {
         log.info("用户创建题目，参数：{}", createQuestionDTO);
         return questionService.createQuestion(createQuestionDTO);
     }
@@ -139,7 +139,7 @@ public class QuestionController {
     @DeleteMapping("")
     @Operation(operationId = "deleteQuestion",
         summary = "删除题目", description = "用户删除自己的题目；返回：删除结果")
-    public Result<Void> deleteQuestion(@RequestBody @Valid DeleteQuestionDTO deleteQuestionDTO) {
+    public ApiResponse<Void> deleteQuestion(@RequestBody @Valid DeleteQuestionDTO deleteQuestionDTO) {
         log.info("用户删除题目，参数：{}", deleteQuestionDTO);
         return questionService.deleteQuestion(deleteQuestionDTO);
     }
@@ -153,7 +153,7 @@ public class QuestionController {
     @PutMapping("")
     @Operation(operationId = "editQuestion",
         summary = "编辑题目", description = "用户编辑自己的题目；返回：编辑结果")
-    public Result<Boolean> editQuestion(@RequestBody @Valid EditQuestionDTO editQuestionDTO) {
+    public ApiResponse<Boolean> editQuestion(@RequestBody @Valid EditQuestionDTO editQuestionDTO) {
         log.info("用户编辑题目，参数：{}", editQuestionDTO);
         return questionService.editQuestion(editQuestionDTO);
     }
@@ -167,7 +167,7 @@ public class QuestionController {
     @GetMapping("/{id}")
     @Operation(operationId = "queryQuestionById",
         summary = "查询题目", description = "根据Id查询题目；返回：脱敏的题目信息")
-    public Result<QuestionVO> queryQuestionById(@Parameter(description = "题目Id（字符串形式，避免大数精度丢失）") @PathVariable("id") String idStr) {
+    public ApiResponse<QuestionVO> queryQuestionById(@Parameter(description = "题目Id（字符串形式，避免大数精度丢失）") @PathVariable("id") String idStr) {
         Long id = IdUtils.parseId(idStr, "题目ID");
         log.info("查询题目，题目ID：{}", id);
         return questionService.queryQuestionById(id);
@@ -182,7 +182,7 @@ public class QuestionController {
     @PostMapping("/search")
     @Operation(operationId = "queryQuestionPage",
         summary = "分页查询题目", description = "分页查询题目（普通用户）；返回：查询结果")
-    public Result<Page<QuestionVO>> queryQuestionPage(@RequestBody @Valid QueryQuestionDTO queryQuestionDTO) {
+    public ApiResponse<Page<QuestionVO>> queryQuestionPage(@RequestBody @Valid QueryQuestionDTO queryQuestionDTO) {
         log.info("分页查询题目，参数：{}", queryQuestionDTO);
         return questionService.queryQuestionPage(queryQuestionDTO);
     }

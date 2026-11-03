@@ -1,10 +1,10 @@
 package com.coco8talk.dawnward.interaction.internal.service;
 
-import com.coco8talk.dawnward.shared.Result;
-import com.coco8talk.dawnward.shared.CommonConstant;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
+import com.coco8talk.dawnward.common.response.ApiResponse;
+import com.coco8talk.dawnward.common.constant.CommonConstant;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
 import com.coco8talk.dawnward.interaction.internal.RedisKeyUtil;
-import com.coco8talk.dawnward.shared.lock.DistributedLock;
+import com.coco8talk.dawnward.common.lock.DistributedLock;
 import com.coco8talk.dawnward.auth.api.CurrentUserProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBitSet;
@@ -44,10 +44,10 @@ public class UserSignInServiceImpl implements UserSignInService {
     /**
      * 用户签到接口
      *
-     * @return Result<Boolean> 签到结果 true-表示今日首次签到成功 false-表示今日已经签过到了
+     * @return ApiResponse<Boolean> 签到结果 true-表示今日首次签到成功 false-表示今日已经签过到了
      */
     @Override
-    public Result<Boolean> signIn() {
+    public ApiResponse<Boolean> signIn() {
         // 1. 获取当前用户今日签到BitSet
         Long currentUserId = currentUserProvider.currentUserId();
         RBitSet bitSet = RedisKeyUtil.getCurrentUserTodayBitSet(currentUserId, redissonClient);
@@ -69,11 +69,11 @@ public class UserSignInServiceImpl implements UserSignInService {
                 bitSet.expire(Duration.ofDays(CommonConstant.SIGN_IN_DATA_RETAIN_MONTHS * 30L));
 
                 log.info("用户 {} 在 {} 完成签到", currentUserId, now);
-                return Result.success(HttpStatusEnum.OK, true);
+                return ApiResponse.success(ErrorCode.OK, true);
             } else {
                 // 今天已经签到
                 log.info("用户 {} 在 {} 重复签到", currentUserId, now);
-                return Result.success(HttpStatusEnum.OK, false);
+                return ApiResponse.success(ErrorCode.OK, false);
             }
         });
     }
@@ -81,10 +81,10 @@ public class UserSignInServiceImpl implements UserSignInService {
     /**
      * 获取连续签到天数（支持跨月查询）
      *
-     * @return Result<Integer> 连续签到天数
+     * @return ApiResponse<Integer> 连续签到天数
      */
     @Override
-    public Result<Integer> getContinuousSignInDays() {
+    public ApiResponse<Integer> getContinuousSignInDays() {
         // 1. 获取当前操作用户的Id
         Long currentUserId = currentUserProvider.currentUserId();
 
@@ -109,16 +109,16 @@ public class UserSignInServiceImpl implements UserSignInService {
         }
 
         log.info("用户 {} 连续签到 {} 天", currentUserId, continuousDays);
-        return Result.success(HttpStatusEnum.OK, continuousDays);
+        return ApiResponse.success(ErrorCode.OK, continuousDays);
     }
 
     /**
      * 检查今天是否已经签到
      *
-     * @return Result<Boolean> true-表示今日已签到 false-表示今日未签到
+     * @return ApiResponse<Boolean> true-表示今日已签到 false-表示今日未签到
      */
     @Override
-    public Result<Boolean> checkTodaySignIn() {
+    public ApiResponse<Boolean> checkTodaySignIn() {
         // 1. 获取当前用户今日签到BitSet
         Long currentUserId = currentUserProvider.currentUserId();
         RBitSet bitSet = RedisKeyUtil.getCurrentUserTodayBitSet(currentUserId, redissonClient);
@@ -129,16 +129,16 @@ public class UserSignInServiceImpl implements UserSignInService {
         boolean isSignedIn = bitSet.get(dayOfMonth - CommonConstant.BITSET_DAY_OFFSET);
 
         log.debug("检查用户 {} 在 {} 的签到状态: {}", currentUserId, now, isSignedIn ? "已签到" : "未签到");
-        return Result.success(HttpStatusEnum.OK, isSignedIn);
+        return ApiResponse.success(ErrorCode.OK, isSignedIn);
     }
 
     /**
      * 获取当前月签到天数
      *
-     * @return Result<Integer> 当前月签到天数
+     * @return ApiResponse<Integer> 当前月签到天数
      */
     @Override
-    public Result<Integer> getCurrentMonthSignInDays() {
+    public ApiResponse<Integer> getCurrentMonthSignInDays() {
         // 1. 获取当前操作用户的Id
         Long currentUserId = currentUserProvider.currentUserId();
 
@@ -160,7 +160,7 @@ public class UserSignInServiceImpl implements UserSignInService {
         }
 
         log.info("用户 {} 在 {}年{}月 共签到 {} 天", currentUserId, today.getYear(), today.getMonthValue(), signInDays);
-        return Result.success(HttpStatusEnum.OK, signInDays);
+        return ApiResponse.success(ErrorCode.OK, signInDays);
     }
 
     /**
@@ -170,7 +170,7 @@ public class UserSignInServiceImpl implements UserSignInService {
      * @return 签到记录列表（月内天数数组，如：[1, 5, 10, 15]）
      */
     @Override
-    public Result<List<Integer>> getUserSignInRecords(Integer year, Integer month) {
+    public ApiResponse<List<Integer>> getUserSignInRecords(Integer year, Integer month) {
         // 1. 获取当前操作用户的ID
         Long currentUserId = currentUserProvider.currentUserId();
 
@@ -203,7 +203,7 @@ public class UserSignInServiceImpl implements UserSignInService {
         }
 
         log.info("用户 {} 在 {}年{}月 共签到 {} 天: {}", currentUserId, year, month, signInDays.size(), signInDays);
-        return Result.success(HttpStatusEnum.OK, signInDays);
+        return ApiResponse.success(ErrorCode.OK, signInDays);
     }
 
 }

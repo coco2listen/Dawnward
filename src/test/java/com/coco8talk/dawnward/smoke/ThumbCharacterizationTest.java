@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * <p>Locks the CURRENT observable behaviour of {@code POST /thumbs/questions/{questionId}}:
  * <ul>
- *   <li>A logged-in user thumbing an approved question gets the success {@code Result}
+ *   <li>A logged-in user thumbing an approved question gets the success {@code ApiResponse}
  *       envelope ({@code code == 200}, {@code data == true}).</li>
  *   <li>The side effect direction holds: {@code question.thumbNum} increases by exactly 1.</li>
  * </ul>
@@ -108,7 +108,7 @@ class ThumbCharacterizationTest extends AbstractIntegrationTest {
     }
 
     /**
-     * Performs one register request for the given account and returns the {@code Result.code}
+     * Performs one register request for the given account and returns the {@code ApiResponse.code}
      * from the JSON body (the HTTP status mirrors the envelope code, so the envelope code is read from the body).
      */
     private int performRegister(String account) throws Exception {

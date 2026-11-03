@@ -5,11 +5,11 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.question.internal.QuestionReviewConstant;
 import com.coco8talk.dawnward.auth.api.AuthConstant;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionReviewMapper;
 import com.coco8talk.dawnward.question.internal.convert.QuestionReviewMapStruct;
@@ -22,10 +22,10 @@ import com.coco8talk.dawnward.question.internal.model.vo.QuestionReviewVO;
 import com.coco8talk.dawnward.question.internal.model.vo.QuestionReviewWithDetailVO;
 import com.coco8talk.dawnward.question.internal.service.QuestionReviewService;
 import com.coco8talk.dawnward.user.api.UserApi;
-import com.coco8talk.dawnward.shared.util.DtoValidationUtil;
+import com.coco8talk.dawnward.common.util.DtoValidationUtil;
 import com.coco8talk.dawnward.auth.api.CurrentUserProvider;
-import com.coco8talk.dawnward.shared.util.QueryWrapperUtil;
-import com.coco8talk.dawnward.shared.cache.MultiLevelCache;
+import com.coco8talk.dawnward.common.util.QueryWrapperUtil;
+import com.coco8talk.dawnward.common.cache.MultiLevelCache;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -79,7 +79,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Boolean> reviewQuestion(ReviewQuestionDTO reviewQuestionDTO) {
+    public ApiResponse<Boolean> reviewQuestion(ReviewQuestionDTO reviewQuestionDTO) {
         // 参数校验（并检查题目是否存在）
         validateReviewQuestionDTO(reviewQuestionDTO);
         
@@ -89,7 +89,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         // 以期望版本条件更新题目当前审核状态；版本已变化（被并发审核或用户编辑）则冲突，不写审核记录
         int updated = questionMapper.updateReviewStatusByVersion(
                 reviewQuestionDTO.getQuestionId(), reviewQuestionDTO.getVersion(), reviewQuestionDTO.getReviewStatus());
-        ThrowUtils.throwIfFalse(updated > 0, HttpStatusEnum.CONFLICT, "题目已被修改或已被审核，请刷新后重试");
+        ThrowUtils.throwIfFalse(updated > 0, ErrorCode.CONFLICT, "题目已被修改或已被审核，请刷新后重试");
 
         // 审核状态变更后,事务提交时失效详情缓存:已缓存的"已通过"VO 若被改判驳回,必须清掉避免读到陈旧数据;回滚则保留
         questionDetailCache.evictAfterCommit("question:detail:" + reviewQuestionDTO.getQuestionId());
@@ -101,8 +101,8 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         review.setReviewStatus(reviewQuestionDTO.getReviewStatus());
         review.setReviewMessage(reviewQuestionDTO.getReviewMessage());
         review.setReviewTime(LocalDateTime.now());
-        ThrowUtils.throwIfFalse(this.save(review), HttpStatusEnum.INTERNAL_SERVER_ERROR, "追加审核记录失败");
-        return Result.success(HttpStatusEnum.OK, true);
+        ThrowUtils.throwIfFalse(this.save(review), ErrorCode.INTERNAL_SERVER_ERROR, "追加审核记录失败");
+        return ApiResponse.success(ErrorCode.OK, true);
     }
     
     /**
@@ -112,7 +112,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
      * @return 审核记录
      */
     @Override
-    public Result<QuestionReviewVO> getReviewByQuestionId(Long questionId) {
+    public ApiResponse<QuestionReviewVO> getReviewByQuestionId(Long questionId) {
         // 参数校验
         DtoValidationUtil.validateIdFormat(questionId, "题目");
         
@@ -125,14 +125,14 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         
         QuestionReview questionReview = this.getOne(wrapper);
         if (questionReview == null) {
-            return Result.fail(HttpStatusEnum.BAD_REQUEST, "该题目暂无审核记录");
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "该题目暂无审核记录");
         }
         
         // 转换为VO并填充额外信息
         QuestionReviewVO reviewVO = QuestionReviewMapStruct.INSTANCE.entityToVo(questionReview);
         fillReviewVoExtraInfo(List.of(reviewVO));
         
-        return Result.success(HttpStatusEnum.OK, reviewVO);
+        return ApiResponse.success(ErrorCode.OK, reviewVO);
     }
     
     /**
@@ -143,7 +143,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
      */
     @Override
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Page<QuestionReviewVO>> adminQueryReviewPage(QueryQuestionReviewDTO queryQuestionReviewDTO) {
+    public ApiResponse<Page<QuestionReviewVO>> adminQueryReviewPage(QueryQuestionReviewDTO queryQuestionReviewDTO) {
         // 参数校验
         validateQueryQuestionReviewDTO(queryQuestionReviewDTO);
         
@@ -160,7 +160,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         Page<QuestionReviewVO> voPage = QuestionReviewMapStruct.INSTANCE.entityPageToVoPage(reviewPage);
         fillReviewVoExtraInfo(voPage.getRecords());
         
-        return Result.success(HttpStatusEnum.OK, voPage);
+        return ApiResponse.success(ErrorCode.OK, voPage);
     }
     
     /**
@@ -169,13 +169,13 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
      * @return 待审核题目数量
      */
     @Override
-    public Result<Long> getPendingReviewCount() {
+    public ApiResponse<Long> getPendingReviewCount() {
         // 直接查询question表中review_status为待审核的题目数量
         LambdaQueryWrapper<Question> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Question::getReviewStatus, QuestionReviewConstant.REVIEW_STATUS_PENDING);
         
         long count = questionMapper.selectCount(wrapper);
-        return Result.success(HttpStatusEnum.OK, count);
+        return ApiResponse.success(ErrorCode.OK, count);
     }
     
     /**
@@ -186,7 +186,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
      * @return 待审核题目分页列表
      */
     @Override
-    public Result<Page<QuestionReviewWithDetailVO>> getPendingReviewList(Integer current, Integer pageSize) {
+    public ApiResponse<Page<QuestionReviewWithDetailVO>> getPendingReviewList(Integer current, Integer pageSize) {
         // 参数校验
         DtoValidationUtil.validatePageCurrentFormat(current);
         DtoValidationUtil.validatePageSizeFormat(pageSize);
@@ -207,7 +207,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
             vo.setReviewStatusDesc(getReviewStatusDesc(question.getReviewStatus()));
             return vo;
         }).collect(Collectors.toList()));
-        return Result.success(HttpStatusEnum.OK, voPage);
+        return ApiResponse.success(ErrorCode.OK, voPage);
     }
 
     private LambdaQueryWrapper<QuestionReview> createQueryWrapper(QueryQuestionReviewDTO queryQuestionReviewDTO) {
@@ -339,7 +339,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         ThrowUtils.throwIfFalse(
                 Objects.equals(reviewQuestionDTO.getReviewStatus(), QuestionReviewConstant.REVIEW_STATUS_APPROVED)
                         || Objects.equals(reviewQuestionDTO.getReviewStatus(), QuestionReviewConstant.REVIEW_STATUS_REJECTED),
-                HttpStatusEnum.BAD_REQUEST,
+                ErrorCode.BAD_REQUEST,
                 "审核动作只能为通过或拒绝");
         validateReviewMessage(reviewQuestionDTO.getReviewMessage());
     }
@@ -367,7 +367,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         ThrowUtils.throwIfTrue(
                 reviewStatus != null && (reviewStatus < QuestionReviewConstant.REVIEW_STATUS_PENDING ||
                         reviewStatus > QuestionReviewConstant.REVIEW_STATUS_REJECTED),
-                HttpStatusEnum.BAD_REQUEST,
+                ErrorCode.BAD_REQUEST,
                 "审核状态不正确");
     }
     
@@ -380,7 +380,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         ThrowUtils.throwIfTrue(
                 StringUtils.isNotBlank(reviewMessage) &&
                         reviewMessage.length() > QuestionReviewConstant.REVIEW_MESSAGE_MAX_LENGTH,
-                HttpStatusEnum.BAD_REQUEST,
+                ErrorCode.BAD_REQUEST,
                 "审核意见长度不能超过" + QuestionReviewConstant.REVIEW_MESSAGE_MAX_LENGTH + "个字符");
     }
 }

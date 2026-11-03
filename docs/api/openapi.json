@@ -2,7 +2,7 @@
   "openapi" : "3.1.0",
   "info" : {
     "title" : "Dawnward API",
-    "description" : "Dawnward 题库平台后端接口文档。所有接口统一返回 Result 封装，HTTP 状态码与 Result.code 一致（成功为 200，失败为对应的 4xx/5xx）。",
+    "description" : "Dawnward 题库平台后端接口文档。所有接口统一返回 ApiResponse 封装，HTTP 状态码与 ApiResponse.code 一致（成功为 200，失败为对应的 4xx/5xx）。",
     "version" : "0.0.1-SNAPSHOT"
   },
   "servers" : [ {
@@ -62,7 +62,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultLoginUserVO"
+                  "$ref" : "#/components/schemas/ApiResponseLoginUserVO"
                 }
               }
             }
@@ -108,7 +108,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultVoid"
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
                 }
               }
             }
@@ -156,7 +156,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultVoid"
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
                 }
               }
             }
@@ -204,7 +204,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultVoid"
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
                 }
               }
             }
@@ -250,7 +250,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultLong"
+                  "$ref" : "#/components/schemas/ApiResponseLong"
                 }
               }
             }
@@ -296,7 +296,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultVoid"
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
                 }
               }
             }
@@ -344,7 +344,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -390,7 +390,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultLong"
+                  "$ref" : "#/components/schemas/ApiResponseLong"
                 }
               }
             }
@@ -436,7 +436,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultVoid"
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
                 }
               }
             }
@@ -484,7 +484,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -530,7 +530,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultLong"
+                  "$ref" : "#/components/schemas/ApiResponseLong"
                 }
               }
             }
@@ -576,7 +576,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultVoid"
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
                 }
               }
             }
@@ -624,7 +624,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -670,7 +670,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultLong"
+                  "$ref" : "#/components/schemas/ApiResponseLong"
                 }
               }
             }
@@ -716,7 +716,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -764,7 +764,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultPageUserVO"
+                  "$ref" : "#/components/schemas/ApiResponsePageUserVO"
                 }
               }
             }
@@ -812,7 +812,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultLong"
+                  "$ref" : "#/components/schemas/ApiResponseLong"
                 }
               }
             }
@@ -850,7 +850,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultVoid"
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
                 }
               }
             }
@@ -898,7 +898,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultLoginUserVO"
+                  "$ref" : "#/components/schemas/ApiResponseLoginUserVO"
                 }
               }
             }
@@ -946,7 +946,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultPageUserForAdminVO"
+                  "$ref" : "#/components/schemas/ApiResponsePageUserForAdminVO"
                 }
               }
             }
@@ -984,7 +984,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -1031,7 +1031,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -1076,7 +1076,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -1124,7 +1124,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultPageQuestionVO"
+                  "$ref" : "#/components/schemas/ApiResponsePageQuestionVO"
                 }
               }
             }
@@ -1172,7 +1172,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultPageQuestionForAdminVO"
+                  "$ref" : "#/components/schemas/ApiResponsePageQuestionForAdminVO"
                 }
               }
             }
@@ -1220,7 +1220,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -1268,7 +1268,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultPageQuestionReviewVO"
+                  "$ref" : "#/components/schemas/ApiResponsePageQuestionReviewVO"
                 }
               }
             }
@@ -1316,7 +1316,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultPageQuestionBankVO"
+                  "$ref" : "#/components/schemas/ApiResponsePageQuestionBankVO"
                 }
               }
             }
@@ -1364,7 +1364,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultPageQuestionBankForAdminVO"
+                  "$ref" : "#/components/schemas/ApiResponsePageQuestionBankForAdminVO"
                 }
               }
             }
@@ -1425,7 +1425,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -1484,7 +1484,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -1531,7 +1531,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -1576,7 +1576,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -1623,7 +1623,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultString"
+                  "$ref" : "#/components/schemas/ApiResponseString"
                 }
               }
             }
@@ -1661,7 +1661,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultInteger"
+                  "$ref" : "#/components/schemas/ApiResponseInteger"
                 }
               }
             }
@@ -1709,7 +1709,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultMembershipOrderCreateVO"
+                  "$ref" : "#/components/schemas/ApiResponseMembershipOrderCreateVO"
                 }
               }
             }
@@ -1794,7 +1794,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultUserVO"
+                  "$ref" : "#/components/schemas/ApiResponseUserVO"
                 }
               }
             }
@@ -1851,7 +1851,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultListInteger"
+                  "$ref" : "#/components/schemas/ApiResponseListInteger"
                 }
               }
             }
@@ -1889,7 +1889,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultInteger"
+                  "$ref" : "#/components/schemas/ApiResponseInteger"
                 }
               }
             }
@@ -1927,7 +1927,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultInteger"
+                  "$ref" : "#/components/schemas/ApiResponseInteger"
                 }
               }
             }
@@ -1965,7 +1965,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -2012,7 +2012,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultUserForAdminVO"
+                  "$ref" : "#/components/schemas/ApiResponseUserForAdminVO"
                 }
               }
             }
@@ -2059,7 +2059,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -2106,7 +2106,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultInteger"
+                  "$ref" : "#/components/schemas/ApiResponseInteger"
                 }
               }
             }
@@ -2153,7 +2153,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultQuestionVO"
+                  "$ref" : "#/components/schemas/ApiResponseQuestionVO"
                 }
               }
             }
@@ -2200,7 +2200,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultQuestionReviewVO"
+                  "$ref" : "#/components/schemas/ApiResponseQuestionReviewVO"
                 }
               }
             }
@@ -2259,7 +2259,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultPageQuestionReviewWithDetailVO"
+                  "$ref" : "#/components/schemas/ApiResponsePageQuestionReviewWithDetailVO"
                 }
               }
             }
@@ -2297,7 +2297,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultLong"
+                  "$ref" : "#/components/schemas/ApiResponseLong"
                 }
               }
             }
@@ -2353,7 +2353,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultQuestionBankDetailVO"
+                  "$ref" : "#/components/schemas/ApiResponseQuestionBankDetailVO"
                 }
               }
             }
@@ -2420,7 +2420,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultPageQuestionForBankVO"
+                  "$ref" : "#/components/schemas/ApiResponsePageQuestionForBankVO"
                 }
               }
             }
@@ -2458,7 +2458,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultListMembershipPriceVO"
+                  "$ref" : "#/components/schemas/ApiResponseListMembershipPriceVO"
                 }
               }
             }
@@ -2517,7 +2517,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultPageMembershipOrderVO"
+                  "$ref" : "#/components/schemas/ApiResponsePageMembershipOrderVO"
                 }
               }
             }
@@ -2564,7 +2564,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultBoolean"
+                  "$ref" : "#/components/schemas/ApiResponseBoolean"
                 }
               }
             }
@@ -2611,7 +2611,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultInteger"
+                  "$ref" : "#/components/schemas/ApiResponseInteger"
                 }
               }
             }
@@ -2670,7 +2670,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultPageQuestionForBankVO"
+                  "$ref" : "#/components/schemas/ApiResponsePageQuestionForBankVO"
                 }
               }
             }
@@ -2717,7 +2717,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultMapStringObject"
+                  "$ref" : "#/components/schemas/ApiResponseMapStringObject"
                 }
               }
             }
@@ -2755,7 +2755,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultString"
+                  "$ref" : "#/components/schemas/ApiResponseString"
                 }
               }
             }
@@ -2892,7 +2892,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ResultVoid"
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
                 }
               }
             }
@@ -2971,7 +2971,7 @@
           }
         }
       },
-      "ResultVoid" : {
+      "ApiResponseVoid" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -3088,7 +3088,7 @@
           }
         }
       },
-      "ResultBoolean" : {
+      "ApiResponseBoolean" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -3200,6 +3200,25 @@
           }
         }
       },
+      "ApiResponsePageUserVO" : {
+        "type" : "object",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageUserVO",
+            "description" : "响应数据，失败或无数据时不返回"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "响应消息，失败时为错误原因"
+          }
+        }
+      },
       "OrderItem" : {
         "type" : "object",
         "description" : "分页排序项",
@@ -3280,25 +3299,6 @@
           }
         }
       },
-      "ResultPageUserVO" : {
-        "type" : "object",
-        "description" : "统一响应封装；code 与 HTTP 状态码一致",
-        "properties" : {
-          "code" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/PageUserVO",
-            "description" : "响应数据，失败或无数据时不返回"
-          },
-          "message" : {
-            "type" : "string",
-            "description" : "响应消息，失败时为错误原因"
-          }
-        }
-      },
       "UserVO" : {
         "type" : "object",
         "description" : "用户脱敏信息返回封装类",
@@ -3356,7 +3356,7 @@
         },
         "required" : [ "checkPassword", "userAccount", "userPassword" ]
       },
-      "ResultLong" : {
+      "ApiResponseLong" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -3394,6 +3394,25 @@
           }
         },
         "required" : [ "userAccount", "userPassword" ]
+      },
+      "ApiResponseLoginUserVO" : {
+        "type" : "object",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/LoginUserVO",
+            "description" : "响应数据，失败或无数据时不返回"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "响应消息，失败时为错误原因"
+          }
+        }
       },
       "LoginUserVO" : {
         "type" : "object",
@@ -3462,25 +3481,6 @@
           }
         }
       },
-      "ResultLoginUserVO" : {
-        "type" : "object",
-        "description" : "统一响应封装；code 与 HTTP 状态码一致",
-        "properties" : {
-          "code" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/LoginUserVO",
-            "description" : "响应数据，失败或无数据时不返回"
-          },
-          "message" : {
-            "type" : "string",
-            "description" : "响应消息，失败时为错误原因"
-          }
-        }
-      },
       "CreateUserDTO" : {
         "type" : "object",
         "description" : "管理员添加用户参数封装类",
@@ -3516,6 +3516,25 @@
           }
         },
         "required" : [ "userAccount", "userName", "userPassword" ]
+      },
+      "ApiResponsePageUserForAdminVO" : {
+        "type" : "object",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageUserForAdminVO",
+            "description" : "响应数据，失败或无数据时不返回"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "响应消息，失败时为错误原因"
+          }
+        }
       },
       "PageUserForAdminVO" : {
         "type" : "object",
@@ -3580,25 +3599,6 @@
             "format" : "int64",
             "deprecated" : true,
             "description" : "总页数"
-          }
-        }
-      },
-      "ResultPageUserForAdminVO" : {
-        "type" : "object",
-        "description" : "统一响应封装；code 与 HTTP 状态码一致",
-        "properties" : {
-          "code" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/PageUserForAdminVO",
-            "description" : "响应数据，失败或无数据时不返回"
-          },
-          "message" : {
-            "type" : "string",
-            "description" : "响应消息，失败时为错误原因"
           }
         }
       },
@@ -3837,6 +3837,25 @@
           }
         }
       },
+      "ApiResponsePageQuestionVO" : {
+        "type" : "object",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageQuestionVO",
+            "description" : "响应数据，失败或无数据时不返回"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "响应消息，失败时为错误原因"
+          }
+        }
+      },
       "PageQuestionVO" : {
         "type" : "object",
         "description" : "分页查询结果",
@@ -3957,7 +3976,7 @@
           }
         }
       },
-      "ResultPageQuestionVO" : {
+      "ApiResponsePageQuestionForAdminVO" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -3967,7 +3986,7 @@
             "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
-            "$ref" : "#/components/schemas/PageQuestionVO",
+            "$ref" : "#/components/schemas/PageQuestionForAdminVO",
             "description" : "响应数据，失败或无数据时不返回"
           },
           "message" : {
@@ -4163,25 +4182,6 @@
           }
         }
       },
-      "ResultPageQuestionForAdminVO" : {
-        "type" : "object",
-        "description" : "统一响应封装；code 与 HTTP 状态码一致",
-        "properties" : {
-          "code" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/PageQuestionForAdminVO",
-            "description" : "响应数据，失败或无数据时不返回"
-          },
-          "message" : {
-            "type" : "string",
-            "description" : "响应消息，失败时为错误原因"
-          }
-        }
-      },
       "UserView" : {
         "type" : "object",
         "description" : "跨模块用户展示视图（公开），镜像 UserVO 的展示字段",
@@ -4309,6 +4309,25 @@
           }
         }
       },
+      "ApiResponsePageQuestionReviewVO" : {
+        "type" : "object",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageQuestionReviewVO",
+            "description" : "响应数据，失败或无数据时不返回"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "响应消息，失败时为错误原因"
+          }
+        }
+      },
       "PageQuestionReviewVO" : {
         "type" : "object",
         "description" : "分页查询结果",
@@ -4372,25 +4391,6 @@
             "format" : "int64",
             "deprecated" : true,
             "description" : "总页数"
-          }
-        }
-      },
-      "ResultPageQuestionReviewVO" : {
-        "type" : "object",
-        "description" : "统一响应封装；code 与 HTTP 状态码一致",
-        "properties" : {
-          "code" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/PageQuestionReviewVO",
-            "description" : "响应数据，失败或无数据时不返回"
-          },
-          "message" : {
-            "type" : "string",
-            "description" : "响应消息，失败时为错误原因"
           }
         }
       },
@@ -4460,6 +4460,25 @@
           "needQueryQuestionList" : {
             "type" : "boolean",
             "description" : "是否需要题目列表（查询时可选）"
+          }
+        }
+      },
+      "ApiResponsePageQuestionBankVO" : {
+        "type" : "object",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageQuestionBankVO",
+            "description" : "响应数据，失败或无数据时不返回"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "响应消息，失败时为错误原因"
           }
         }
       },
@@ -4565,25 +4584,6 @@
           }
         }
       },
-      "ResultPageQuestionBankVO" : {
-        "type" : "object",
-        "description" : "统一响应封装；code 与 HTTP 状态码一致",
-        "properties" : {
-          "code" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/PageQuestionBankVO",
-            "description" : "响应数据，失败或无数据时不返回"
-          },
-          "message" : {
-            "type" : "string",
-            "description" : "响应消息，失败时为错误原因"
-          }
-        }
-      },
       "AddQuestionBankDTO" : {
         "type" : "object",
         "description" : "创建题库信息封装类",
@@ -4606,6 +4606,25 @@
           }
         },
         "required" : [ "title" ]
+      },
+      "ApiResponsePageQuestionBankForAdminVO" : {
+        "type" : "object",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageQuestionBankForAdminVO",
+            "description" : "响应数据，失败或无数据时不返回"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "响应消息，失败时为错误原因"
+          }
+        }
       },
       "PageQuestionBankForAdminVO" : {
         "type" : "object",
@@ -4723,26 +4742,7 @@
           }
         }
       },
-      "ResultPageQuestionBankForAdminVO" : {
-        "type" : "object",
-        "description" : "统一响应封装；code 与 HTTP 状态码一致",
-        "properties" : {
-          "code" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/PageQuestionBankForAdminVO",
-            "description" : "响应数据，失败或无数据时不返回"
-          },
-          "message" : {
-            "type" : "string",
-            "description" : "响应消息，失败时为错误原因"
-          }
-        }
-      },
-      "ResultString" : {
+      "ApiResponseString" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -4761,7 +4761,7 @@
           }
         }
       },
-      "ResultInteger" : {
+      "ApiResponseInteger" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -4805,6 +4805,25 @@
           }
         }
       },
+      "ApiResponseMembershipOrderCreateVO" : {
+        "type" : "object",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/MembershipOrderCreateVO",
+            "description" : "响应数据，失败或无数据时不返回"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "响应消息，失败时为错误原因"
+          }
+        }
+      },
       "MembershipOrderCreateVO" : {
         "type" : "object",
         "description" : "会员订单创建成功响应 VO",
@@ -4836,26 +4855,7 @@
           }
         }
       },
-      "ResultMembershipOrderCreateVO" : {
-        "type" : "object",
-        "description" : "统一响应封装；code 与 HTTP 状态码一致",
-        "properties" : {
-          "code" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/MembershipOrderCreateVO",
-            "description" : "响应数据，失败或无数据时不返回"
-          },
-          "message" : {
-            "type" : "string",
-            "description" : "响应消息，失败时为错误原因"
-          }
-        }
-      },
-      "ResultUserVO" : {
+      "ApiResponseUserVO" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -4874,7 +4874,7 @@
           }
         }
       },
-      "ResultListInteger" : {
+      "ApiResponseListInteger" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -4897,7 +4897,7 @@
           }
         }
       },
-      "ResultUserForAdminVO" : {
+      "ApiResponseUserForAdminVO" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -4916,7 +4916,7 @@
           }
         }
       },
-      "ResultQuestionVO" : {
+      "ApiResponseQuestionVO" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -4935,7 +4935,7 @@
           }
         }
       },
-      "ResultQuestionReviewVO" : {
+      "ApiResponseQuestionReviewVO" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -4946,6 +4946,25 @@
           },
           "data" : {
             "$ref" : "#/components/schemas/QuestionReviewVO",
+            "description" : "响应数据，失败或无数据时不返回"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "响应消息，失败时为错误原因"
+          }
+        }
+      },
+      "ApiResponsePageQuestionReviewWithDetailVO" : {
+        "type" : "object",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageQuestionReviewWithDetailVO",
             "description" : "响应数据，失败或无数据时不返回"
           },
           "message" : {
@@ -5073,7 +5092,7 @@
           }
         }
       },
-      "ResultPageQuestionReviewWithDetailVO" : {
+      "ApiResponseQuestionBankDetailVO" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -5083,7 +5102,7 @@
             "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
-            "$ref" : "#/components/schemas/PageQuestionReviewWithDetailVO",
+            "$ref" : "#/components/schemas/QuestionBankDetailVO",
             "description" : "响应数据，失败或无数据时不返回"
           },
           "message" : {
@@ -5248,26 +5267,7 @@
           }
         }
       },
-      "ResultQuestionBankDetailVO" : {
-        "type" : "object",
-        "description" : "统一响应封装；code 与 HTTP 状态码一致",
-        "properties" : {
-          "code" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/QuestionBankDetailVO",
-            "description" : "响应数据，失败或无数据时不返回"
-          },
-          "message" : {
-            "type" : "string",
-            "description" : "响应消息，失败时为错误原因"
-          }
-        }
-      },
-      "ResultPageQuestionForBankVO" : {
+      "ApiResponsePageQuestionForBankVO" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -5279,6 +5279,28 @@
           "data" : {
             "$ref" : "#/components/schemas/PageQuestionForBankVO",
             "description" : "响应数据，失败或无数据时不返回"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "响应消息，失败时为错误原因"
+          }
+        }
+      },
+      "ApiResponseListMembershipPriceVO" : {
+        "type" : "object",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
+          },
+          "data" : {
+            "type" : "array",
+            "description" : "响应数据，失败或无数据时不返回",
+            "items" : {
+              "$ref" : "#/components/schemas/MembershipPriceVO"
+            }
           },
           "message" : {
             "type" : "string",
@@ -5318,7 +5340,7 @@
           }
         }
       },
-      "ResultListMembershipPriceVO" : {
+      "ApiResponsePageMembershipOrderVO" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -5328,11 +5350,8 @@
             "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
           },
           "data" : {
-            "type" : "array",
-            "description" : "响应数据，失败或无数据时不返回",
-            "items" : {
-              "$ref" : "#/components/schemas/MembershipPriceVO"
-            }
+            "$ref" : "#/components/schemas/PageMembershipOrderVO",
+            "description" : "响应数据，失败或无数据时不返回"
           },
           "message" : {
             "type" : "string",
@@ -5450,26 +5469,7 @@
           }
         }
       },
-      "ResultPageMembershipOrderVO" : {
-        "type" : "object",
-        "description" : "统一响应封装；code 与 HTTP 状态码一致",
-        "properties" : {
-          "code" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/PageMembershipOrderVO",
-            "description" : "响应数据，失败或无数据时不返回"
-          },
-          "message" : {
-            "type" : "string",
-            "description" : "响应消息，失败时为错误原因"
-          }
-        }
-      },
-      "ResultMapStringObject" : {
+      "ApiResponseMapStringObject" : {
         "type" : "object",
         "description" : "统一响应封装；code 与 HTTP 状态码一致",
         "properties" : {
@@ -5525,61 +5525,61 @@
     },
     "responses" : {
       "Error400" : {
-        "description" : "请求参数错误、校验失败或请求体无法解析；HTTP 状态码与 Result.code 一致，均为 400",
+        "description" : "请求参数错误、校验失败或请求体无法解析；HTTP 状态码与 ApiResponse.code 一致，均为 400",
         "content" : {
           "application/json" : {
             "schema" : {
-              "$ref" : "#/components/schemas/ResultVoid"
+              "$ref" : "#/components/schemas/ApiResponseVoid"
             }
           }
         }
       },
       "Error401" : {
-        "description" : "未登录或登录态无效；HTTP 状态码与 Result.code 一致，均为 401",
+        "description" : "未登录或登录态无效；HTTP 状态码与 ApiResponse.code 一致，均为 401",
         "content" : {
           "application/json" : {
             "schema" : {
-              "$ref" : "#/components/schemas/ResultVoid"
+              "$ref" : "#/components/schemas/ApiResponseVoid"
             }
           }
         }
       },
       "Error403" : {
-        "description" : "权限不足；HTTP 状态码与 Result.code 一致，均为 403",
+        "description" : "权限不足；HTTP 状态码与 ApiResponse.code 一致，均为 403",
         "content" : {
           "application/json" : {
             "schema" : {
-              "$ref" : "#/components/schemas/ResultVoid"
+              "$ref" : "#/components/schemas/ApiResponseVoid"
             }
           }
         }
       },
       "Error404" : {
-        "description" : "资源不存在；HTTP 状态码与 Result.code 一致，均为 404",
+        "description" : "资源不存在；HTTP 状态码与 ApiResponse.code 一致，均为 404",
         "content" : {
           "application/json" : {
             "schema" : {
-              "$ref" : "#/components/schemas/ResultVoid"
+              "$ref" : "#/components/schemas/ApiResponseVoid"
             }
           }
         }
       },
       "Error409" : {
-        "description" : "请求与当前状态冲突，如重复点赞、重复收藏；HTTP 状态码与 Result.code 一致，均为 409",
+        "description" : "请求与当前状态冲突，如重复点赞、重复收藏；HTTP 状态码与 ApiResponse.code 一致，均为 409",
         "content" : {
           "application/json" : {
             "schema" : {
-              "$ref" : "#/components/schemas/ResultVoid"
+              "$ref" : "#/components/schemas/ApiResponseVoid"
             }
           }
         }
       },
       "Error500" : {
-        "description" : "服务器内部错误；HTTP 状态码与 Result.code 一致，均为 500",
+        "description" : "服务器内部错误；HTTP 状态码与 ApiResponse.code 一致，均为 500",
         "content" : {
           "application/json" : {
             "schema" : {
-              "$ref" : "#/components/schemas/ResultVoid"
+              "$ref" : "#/components/schemas/ApiResponseVoid"
             }
           }
         }

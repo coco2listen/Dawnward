@@ -1,6 +1,6 @@
 package com.coco8talk.dawnward.interaction.internal.service;
 
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.interaction.internal.persistence.UserThumb;
 import com.baomidou.mybatisplus.extension.service.IService;
 
@@ -19,7 +19,7 @@ public interface UserThumbService extends IService<UserThumb> {
      * @param questionId 题目ID
      * @return 点赞结果
      */
-    Result<Boolean> thumbQuestion(Long questionId);
+    ApiResponse<Boolean> thumbQuestion(Long questionId);
     
     /**
      * 取消点赞题目
@@ -27,7 +27,7 @@ public interface UserThumbService extends IService<UserThumb> {
      * @param questionId 题目ID
      * @return 取消点赞结果
      */
-    Result<Boolean> unThumbQuestion(Long questionId);
+    ApiResponse<Boolean> unThumbQuestion(Long questionId);
     
     /**
      * 检查用户是否已点赞题目
@@ -35,7 +35,7 @@ public interface UserThumbService extends IService<UserThumb> {
      * @param questionId 题目ID
      * @return 是否已点赞
      */
-    Result<Boolean> hasThumbQuestion(Long questionId);
+    ApiResponse<Boolean> hasThumbQuestion(Long questionId);
     
     /**
      * 获取题目的点赞数
@@ -43,7 +43,7 @@ public interface UserThumbService extends IService<UserThumb> {
      * @param questionId 题目ID
      * @return 点赞数
      */
-    Result<Integer> getQuestionThumbCount(Long questionId);
+    ApiResponse<Integer> getQuestionThumbCount(Long questionId);
     
     /**
      * 根据题目ID删除所有点赞记录（用于题目删除时清理）

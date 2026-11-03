@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Critical-path smoke test: a new account can register and then log in.
  *
- * <p>The HTTP status mirrors {@code Result.code} (ADR 0001), so success is asserted on both
+ * <p>The HTTP status mirrors {@code ApiResponse.code} (ADR 0001), so success is asserted on both
  * the HTTP status and {@code $.code == 200}.
  *
  * <p>Paths omit the {@code /api} context-path on purpose: MockMvc dispatches below the

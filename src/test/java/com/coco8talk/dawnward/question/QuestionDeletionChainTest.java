@@ -9,9 +9,9 @@ import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankMap
 import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
 import com.coco8talk.dawnward.question.internal.service.QuestionService;
-import com.coco8talk.dawnward.shared.CommonConstant;
-import com.coco8talk.dawnward.shared.cache.CacheStore;
-import com.coco8talk.dawnward.shared.cache.MultiLevelCache;
+import com.coco8talk.dawnward.common.constant.CommonConstant;
+import com.coco8talk.dawnward.common.cache.CacheStore;
+import com.coco8talk.dawnward.common.cache.MultiLevelCache;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
 import jakarta.servlet.http.Cookie;
@@ -47,7 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 题目删除链路（Issue #17）：批量 / 单题删除与关联清理、提交后失效缓存、中途失败整体回滚且缓存不被提前驱逐。
  *
  * <p>全程走 HTTP，数据库最终状态用 {@link JdbcTemplate} 断言（绕过 {@code @TableLogic} 过滤）。
- * HTTP 状态码与 {@code Result.code} 一致（ADR 0001），两者都断言。
+ * HTTP 状态码与 {@code ApiResponse.code} 一致（ADR 0001），两者都断言。
  */
 @AutoConfigureMockMvc
 class QuestionDeletionChainTest extends AbstractIntegrationTest {

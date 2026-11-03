@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * green after later refactor tasks move the read behind a module API:
  * <ul>
  *   <li>An approved question is reachable by id and returns HTTP 200.</li>
- *   <li>The body is the {@code Result} envelope ({@code code}/{@code data}/{@code message})
+ *   <li>The body is the {@code ApiResponse} envelope ({@code code}/{@code data}/{@code message})
  *       with success {@code code == 200} and the requested id echoed back in {@code data}.</li>
  * </ul>
  *

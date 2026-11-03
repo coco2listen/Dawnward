@@ -1,8 +1,8 @@
 package com.coco8talk.dawnward.filestorage.internal;
 
 import cn.dev33.satoken.stp.StpUtil;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import org.springframework.stereotype.Service;
 
 /**
@@ -19,7 +19,7 @@ public class GetKeyService {
     public String generateAvatarCosKey() {
         
         String userId = StpUtil.getLoginIdAsString();
-        ThrowUtils.throwIfNull(userId, HttpStatusEnum.FORBIDDEN, "用户未登录");
+        ThrowUtils.throwIfNull(userId, ErrorCode.FORBIDDEN, "用户未登录");
         
         //直接使用userid方便后面confirm后写入数据库
         return userId;

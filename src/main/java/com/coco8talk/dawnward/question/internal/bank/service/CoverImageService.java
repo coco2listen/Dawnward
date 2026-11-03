@@ -1,6 +1,6 @@
 package com.coco8talk.dawnward.question.internal.bank.service;
 
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 
 /**
  * 题库封面图片生成与存储服务。
@@ -16,12 +16,12 @@ public interface CoverImageService {
      * @param bankId 题库 ID
      * @return 生成的封面 COS URL
      */
-    Result<String> generateAndSave(Long bankId);
+    ApiResponse<String> generateAndSave(Long bankId);
 
     /**
      * 批量为所有没有封面的题库生成封面图片。
      *
      * @return 处理的题库数量
      */
-    Result<Integer> generateForAllBanks();
+    ApiResponse<Integer> generateForAllBanks();
 }

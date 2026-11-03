@@ -10,7 +10,7 @@ import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionReview;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionReviewMapper;
-import com.coco8talk.dawnward.shared.CommonConstant;
+import com.coco8talk.dawnward.common.constant.CommonConstant;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
 import com.fasterxml.jackson.databind.JsonNode;

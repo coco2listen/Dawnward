@@ -2,9 +2,9 @@ package com.coco8talk.dawnward.question.internal.bank.web;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.auth.api.AuthConstant;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
 import com.coco8talk.dawnward.question.internal.bank.model.dto.AddQuestionBankDTO;
 import com.coco8talk.dawnward.question.internal.bank.model.dto.DeleteQuestionBankDTO;
 import com.coco8talk.dawnward.question.internal.bank.model.dto.EditQuestionBankDTO;
@@ -13,8 +13,8 @@ import com.coco8talk.dawnward.question.internal.bank.model.vo.QuestionBankDetail
 import com.coco8talk.dawnward.question.internal.bank.model.vo.QuestionBankForAdminVO;
 import com.coco8talk.dawnward.question.internal.bank.model.vo.QuestionBankVO;
 import com.coco8talk.dawnward.question.internal.bank.service.QuestionBankService;
-import com.coco8talk.dawnward.shared.util.IdUtils;
-import com.coco8talk.dawnward.shared.util.ObjectMyUtil;
+import com.coco8talk.dawnward.common.util.IdUtils;
+import com.coco8talk.dawnward.common.util.ObjectMyUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -50,7 +50,7 @@ public class QuestionBankController {
     @Operation(operationId = "adminCreateQuestionBank",
         summary = "新建题库（管理员）", description = "管理员新建题库；返回：新建题库的Id")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Long> adminCreateQuestionBank(@RequestBody @Valid AddQuestionBankDTO addQuestionBankDTO) {
+    public ApiResponse<Long> adminCreateQuestionBank(@RequestBody @Valid AddQuestionBankDTO addQuestionBankDTO) {
         log.info("管理员新建题库，参数：{}", addQuestionBankDTO);
         return questionBankService.adminCreateQuestionBank(addQuestionBankDTO);
     }
@@ -65,7 +65,7 @@ public class QuestionBankController {
     @Operation(operationId = "adminDeleteQuestionBank",
         summary = "删除题库（管理员）", description = "管理员删除题库；返回：删除结果，成功-true")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Boolean> adminDeleteQuestionBank(@RequestBody @Valid DeleteQuestionBankDTO deleteQuestionDTO) {
+    public ApiResponse<Boolean> adminDeleteQuestionBank(@RequestBody @Valid DeleteQuestionBankDTO deleteQuestionDTO) {
         log.info("管理员删除题库，参数：{}", deleteQuestionDTO);
         return questionBankService.adminDeleteQuestionBank(deleteQuestionDTO);
     }
@@ -80,9 +80,9 @@ public class QuestionBankController {
     @Operation(operationId = "editQuestionBankOnlyAdmin",
         summary = "编辑题库（管理员）", description = "管理员编辑题库（管理员）；返回：编辑结果 成功-true")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Boolean> editQuestionBankOnlyAdmin(@RequestBody @Valid EditQuestionBankDTO editQuestionBankDTO) {
+    public ApiResponse<Boolean> editQuestionBankOnlyAdmin(@RequestBody @Valid EditQuestionBankDTO editQuestionBankDTO) {
         log.info("管理员编辑题库，参数：{}", editQuestionBankDTO);
-        ObjectMyUtil.throwIfAllFieldsAreEmptyOrBlank(editQuestionBankDTO, HttpStatusEnum.BAD_REQUEST, "请输入需要编辑的信息");
+        ObjectMyUtil.throwIfAllFieldsAreEmptyOrBlank(editQuestionBankDTO, ErrorCode.BAD_REQUEST, "请输入需要编辑的信息");
         return questionBankService.adminEditQuestionBank(editQuestionBankDTO);
     }
     
@@ -96,7 +96,7 @@ public class QuestionBankController {
     @GetMapping("/{questionBankId}")
     @Operation(operationId = "queryQuestionBankById",
         summary = "查询题库", description = "根据Id查询题库；返回：查询结果，题库脱敏信息")
-    public Result<QuestionBankDetailVO> queryQuestionBankById(@Parameter(description = "题库Id（字符串形式，避免大数精度丢失）") @PathVariable("questionBankId") String questionBankIdStr,
+    public ApiResponse<QuestionBankDetailVO> queryQuestionBankById(@Parameter(description = "题库Id（字符串形式，避免大数精度丢失）") @PathVariable("questionBankId") String questionBankIdStr,
                                                               @Parameter(description = "是否需要题目列表") @RequestParam(defaultValue = "false") Boolean needQueryQuestionList) {
         Long questionBankId = IdUtils.parseId(questionBankIdStr, "题库ID");
         log.info("查询题库，参数：questionBankId={}, needQueryQuestionList={}", questionBankId, needQueryQuestionList);
@@ -113,7 +113,7 @@ public class QuestionBankController {
     @Operation(operationId = "queryPageQuestionBank",
         summary = "分页查询（管理员）", description = "管理员 分页查询 题库（管理员）；返回：分页查询结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
-    public Result<Page<QuestionBankForAdminVO>> queryPageQuestionBank(@RequestBody @Valid QueryQuestionBankDTO queryQuestionBankDTO) {
+    public ApiResponse<Page<QuestionBankForAdminVO>> queryPageQuestionBank(@RequestBody @Valid QueryQuestionBankDTO queryQuestionBankDTO) {
         log.info("管理员分页查询题库，参数：{}", queryQuestionBankDTO);
         return questionBankService.adminQueryPageQuestionBank(queryQuestionBankDTO);
     }
@@ -127,7 +127,7 @@ public class QuestionBankController {
     @PostMapping("/search")
     @Operation(operationId = "queryPageQuestionBankForUser",
         summary = "分页查询题库", description = "分页查询题库（普通用户）；返回：分页查询结果")
-    public Result<Page<QuestionBankVO>> queryPageQuestionBankForUser(@RequestBody @Valid QueryQuestionBankDTO queryQuestionBankDTO) {
+    public ApiResponse<Page<QuestionBankVO>> queryPageQuestionBankForUser(@RequestBody @Valid QueryQuestionBankDTO queryQuestionBankDTO) {
         log.info("分页查询题库，参数：{}", queryQuestionBankDTO);
         return questionBankService.queryPageQuestionBank(queryQuestionBankDTO);
     }

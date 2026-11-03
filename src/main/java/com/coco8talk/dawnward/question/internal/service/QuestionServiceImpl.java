@@ -26,12 +26,12 @@ import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionReview;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionReviewMapper;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.Result;
-import com.coco8talk.dawnward.shared.ThrowUtils;
-import com.coco8talk.dawnward.shared.cache.MultiLevelCache;
-import com.coco8talk.dawnward.shared.util.DtoValidationUtil;
-import com.coco8talk.dawnward.shared.util.QueryWrapperUtil;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.response.ApiResponse;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
+import com.coco8talk.dawnward.common.cache.MultiLevelCache;
+import com.coco8talk.dawnward.common.util.DtoValidationUtil;
+import com.coco8talk.dawnward.common.util.QueryWrapperUtil;
 import com.coco8talk.dawnward.user.api.UserApi;
 import com.coco8talk.dawnward.user.api.UserView;
 import lombok.extern.slf4j.Slf4j;
@@ -117,7 +117,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Long> adminCreateQuestion(CreateQuestionDTO createQuestionDTO) {
+    public ApiResponse<Long> adminCreateQuestion(CreateQuestionDTO createQuestionDTO) {
         // 参数校验
         validateTitleFormat(createQuestionDTO.getTitle(), false);
         validateContentFormat(createQuestionDTO.getContent(), false);
@@ -134,12 +134,12 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         questionToDb.setCreateUserId(currentUserId);
         questionToDb.setReviewStatus(QuestionConstant.REVIEW_STATUS_APPROVED);
         boolean saveResult = this.save(questionToDb);
-        ThrowUtils.throwIfFalse(saveResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "写入数据库失败");
+        ThrowUtils.throwIfFalse(saveResult, ErrorCode.INTERNAL_SERVER_ERROR, "写入数据库失败");
 
         // 建立题目与题库关联
         createQuestionBankRelation(createQuestionDTO.getQuestionBankId(), questionToDb.getId(), currentUserId);
 
-        return Result.success(HttpStatusEnum.OK, questionToDb.getId());
+        return ApiResponse.success(ErrorCode.OK, questionToDb.getId());
     }
 
     /**
@@ -147,13 +147,13 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Void> adminDeleteQuestion(DeleteQuestionDTO deleteQuestionDTO) {
+    public ApiResponse<Void> adminDeleteQuestion(DeleteQuestionDTO deleteQuestionDTO) {
         // 检查题目是否存在
         DtoValidationUtil.validateEntityExists(deleteQuestionDTO.getId(), this, "题目");
 
         // 删除题目
         boolean deleteResult = this.removeById(deleteQuestionDTO);
-        ThrowUtils.throwIfFalse(deleteResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "删除失败");
+        ThrowUtils.throwIfFalse(deleteResult, ErrorCode.INTERNAL_SERVER_ERROR, "删除失败");
 
         // 删除相关数据
         questionBankQuestionService.deleteQbqByQuestionId(deleteQuestionDTO.getId());
@@ -163,7 +163,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         // 提交后失效详情缓存（回滚不失效）
         questionDetailCache.evictAfterCommit(detailKey(deleteQuestionDTO.getId()));
 
-        return Result.success(HttpStatusEnum.OK);
+        return ApiResponse.success(ErrorCode.OK);
     }
 
     /**
@@ -174,10 +174,10 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Void> adminBatchDeleteQuestion(List<Long> questionIds) {
+    public ApiResponse<Void> adminBatchDeleteQuestion(List<Long> questionIds) {
         // 参数校验
-        ThrowUtils.throwIfTrue(questionIds.isEmpty(), HttpStatusEnum.BAD_REQUEST, "题目ID列表不能为空");
-        ThrowUtils.throwIfTrue(questionIds.size() > 10, HttpStatusEnum.BAD_REQUEST, "批量移除题目数量不能超过10个");
+        ThrowUtils.throwIfTrue(questionIds.isEmpty(), ErrorCode.BAD_REQUEST, "题目ID列表不能为空");
+        ThrowUtils.throwIfTrue(questionIds.size() > 10, ErrorCode.BAD_REQUEST, "批量移除题目数量不能超过10个");
         //1.去重
         List<Long> uniqueQuestionIds = questionIds.stream()
                                                   .unordered()
@@ -186,7 +186,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
                                                   .toList();
         //2.批量查询题目是否存在
         List<Long> existsQuestionIds = questionMapper.selectExistsIds(uniqueQuestionIds);
-        ThrowUtils.throwIfTrue(existsQuestionIds.isEmpty(), HttpStatusEnum.BAD_REQUEST, "所有题目ID均不存在");
+        ThrowUtils.throwIfTrue(existsQuestionIds.isEmpty(), ErrorCode.BAD_REQUEST, "所有题目ID均不存在");
         if (questionIds.size() != existsQuestionIds.size()) {
             List<Long> notExistsQuestionIds =
                 uniqueQuestionIds.stream()
@@ -197,7 +197,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
 
         //3.批量删除题目
         boolean removeQuestionsResult = this.removeByIds(existsQuestionIds);
-        ThrowUtils.throwIfFalse(removeQuestionsResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目失败");
+        ThrowUtils.throwIfFalse(removeQuestionsResult, ErrorCode.INTERNAL_SERVER_ERROR, "批量删除题目失败");
 
         //4.批量删除题目与题库关联
         List<Long> existsQbqIds = questionBankQuestionMapper.listExistsQbqIdsByQuestionIds(existsQuestionIds);
@@ -205,7 +205,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             log.info("没有找到与题目关联的题库-题目关系，跳过删除关联");
         } else {
             int deleteResult = questionBankQuestionMapper.deleteByIds(existsQbqIds);
-            ThrowUtils.throwIfTrue(deleteResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目与题库关联失败");
+            ThrowUtils.throwIfTrue(deleteResult <= 0, ErrorCode.INTERNAL_SERVER_ERROR, "批量删除题目与题库关联失败");
         }
 
         //5.批量删除题目审核记录
@@ -214,7 +214,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             log.info("没有找到与题目关联的审核记录，跳过删除审核记录");
         } else {
             int deleteQrResult = questionReviewMapper.deleteByIds(existsQrIds);
-            ThrowUtils.throwIfTrue(deleteQrResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目审核记录失败");
+            ThrowUtils.throwIfTrue(deleteQrResult <= 0, ErrorCode.INTERNAL_SERVER_ERROR, "批量删除题目审核记录失败");
         }
 
         //6-7.批量删除题目点赞、收藏记录
@@ -223,14 +223,14 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         //8.提交后批量失效详情缓存（回滚不失效）
         existsQuestionIds.forEach(qid -> questionDetailCache.evictAfterCommit(detailKey(qid)));
 
-        return Result.success(HttpStatusEnum.OK);
+        return ApiResponse.success(ErrorCode.OK);
     }
 
     /**
      * 编辑题目（管理员）
      */
     @Override
-    public Result<Boolean> adminEditQuestion(EditQuestionDTO editQuestionDTO) {
+    public ApiResponse<Boolean> adminEditQuestion(EditQuestionDTO editQuestionDTO) {
         // 检查题目是否存在
         DtoValidationUtil.validateEntityExists(editQuestionDTO.getId(), this, "题目");
 
@@ -242,14 +242,14 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         // 提交后失效详情缓存（无活动事务时立即失效）
         questionDetailCache.evictAfterCommit(detailKey(editQuestionDTO.getId()));
 
-        return Result.success(HttpStatusEnum.OK);
+        return ApiResponse.success(ErrorCode.OK);
     }
 
     /**
      * 分页查询题目（管理员）
      */
     @Override
-    public Result<Page<QuestionForAdminVO>> adminQueryQuestionPage(QueryQuestionDTO queryQuestionDTO) {
+    public ApiResponse<Page<QuestionForAdminVO>> adminQueryQuestionPage(QueryQuestionDTO queryQuestionDTO) {
         validateQueryQuestionDTO(queryQuestionDTO);
         return queryQuestionForAdminPageWithSql(queryQuestionDTO);
     }
@@ -261,7 +261,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Long> createQuestion(CreateQuestionDTO createQuestionDTO) {
+    public ApiResponse<Long> createQuestion(CreateQuestionDTO createQuestionDTO) {
         validateCreateQuestionDTO(createQuestionDTO);
         validateQuestionUnique(createQuestionDTO.getTitle());
 
@@ -271,12 +271,12 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         questionToDb.setCreateUserId(currentUserId);
         questionToDb.setReviewStatus(QuestionConstant.REVIEW_STATUS_PENDING);
         boolean saveResult = this.save(questionToDb);
-        ThrowUtils.throwIfFalse(saveResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "写入数据库失败");
+        ThrowUtils.throwIfFalse(saveResult, ErrorCode.INTERNAL_SERVER_ERROR, "写入数据库失败");
 
         // 建立题目与题库关联
         createQuestionBankRelation(createQuestionDTO.getQuestionBankId(), questionToDb.getId(), currentUserId);
 
-        return Result.success(HttpStatusEnum.OK, questionToDb.getId());
+        return ApiResponse.success(ErrorCode.OK, questionToDb.getId());
     }
 
     /**
@@ -284,13 +284,13 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Void> deleteQuestion(DeleteQuestionDTO deleteQuestionDTO) {
+    public ApiResponse<Void> deleteQuestion(DeleteQuestionDTO deleteQuestionDTO) {
         validateDeleteQuestionDTO(deleteQuestionDTO);
         validateQuestionOwnership(deleteQuestionDTO.getId(), "删除");
 
         // 删除题目及相关数据
         boolean deleteResult = this.removeById(deleteQuestionDTO.getId());
-        ThrowUtils.throwIfFalse(deleteResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "删除失败");
+        ThrowUtils.throwIfFalse(deleteResult, ErrorCode.INTERNAL_SERVER_ERROR, "删除失败");
 
         questionBankQuestionService.deleteQbqByQuestionId(deleteQuestionDTO.getId());
         deleteQuestionReviewByQuestionId(deleteQuestionDTO.getId());
@@ -299,7 +299,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         // 提交后失效详情缓存（回滚不失效）
         questionDetailCache.evictAfterCommit(detailKey(deleteQuestionDTO.getId()));
 
-        return Result.success(HttpStatusEnum.OK);
+        return ApiResponse.success(ErrorCode.OK);
     }
 
     /**
@@ -307,7 +307,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<Boolean> editQuestion(EditQuestionDTO editQuestionDTO) {
+    public ApiResponse<Boolean> editQuestion(EditQuestionDTO editQuestionDTO) {
         validateEditQuestionDTO(editQuestionDTO);
         validateQuestionOwnership(editQuestionDTO.getId(), "编辑");
 
@@ -319,7 +319,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         // 审核状态变为待审核，事务提交后失效详情缓存：已缓存的已通过 VO 不得继续对外可见，回滚则保留
         questionDetailCache.evictAfterCommit(detailKey(editQuestionDTO.getId()));
 
-        return Result.success(HttpStatusEnum.OK);
+        return ApiResponse.success(ErrorCode.OK);
     }
 
     // ========== 查询接口 ==========
@@ -329,18 +329,18 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<QuestionVO> queryQuestionById(Long id) {
+    public ApiResponse<QuestionVO> queryQuestionById(Long id) {
         DtoValidationUtil.validateIdNotNullFormat(id, "题目");
 
         QuestionVO rawVO;
         try {
             rawVO = loadApprovedDetail(id);
         } catch (UnapprovedQuestionException e) {
-            return Result.fail(HttpStatusEnum.FORBIDDEN, "题目未通过审核");
+            return ApiResponse.fail(ErrorCode.FORBIDDEN, "题目未通过审核");
         }
 
         if (rawVO == null) {
-            return Result.fail(HttpStatusEnum.NOT_FOUND, "此题目不存在");
+            return ApiResponse.fail(ErrorCode.NOT_FOUND, "此题目不存在");
         }
 
         incrementViewCount(id);
@@ -349,7 +349,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             rawVO.setAnswer("该题目答案仅VIP用户可见");
         }
 
-        return Result.success(HttpStatusEnum.OK, rawVO);
+        return ApiResponse.success(ErrorCode.OK, rawVO);
     }
 
     /**
@@ -381,7 +381,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
      * 分页查询题目
      */
     @Override
-    public Result<Page<QuestionVO>> queryQuestionPage(QueryQuestionDTO queryQuestionDTO) {
+    public ApiResponse<Page<QuestionVO>> queryQuestionPage(QueryQuestionDTO queryQuestionDTO) {
         validateQueryQuestionDTO(queryQuestionDTO);
         return queryQuestionPageWithSql(queryQuestionDTO);
     }
@@ -391,7 +391,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     /**
      * 使用SQL查询题目（管理员）
      */
-    private Result<Page<QuestionForAdminVO>> queryQuestionForAdminPageWithSql(QueryQuestionDTO queryQuestionDTO) {
+    private ApiResponse<Page<QuestionForAdminVO>> queryQuestionForAdminPageWithSql(QueryQuestionDTO queryQuestionDTO) {
         validateQueryQuestionDTO(queryQuestionDTO);
 
         LambdaQueryWrapper<Question> wrapper = createQueryWrapper(queryQuestionDTO, hasVipAccess());
@@ -401,7 +401,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             Page<QuestionForAdminVO> emptyPage = new Page<>(queryQuestionDTO.getCurrent(),
                 queryQuestionDTO.getPageSize(), 0);
             emptyPage.setRecords(List.of());
-            return Result.success(HttpStatusEnum.OK, emptyPage);
+            return ApiResponse.success(ErrorCode.OK, emptyPage);
         }
 
         // 获取创建者信息
@@ -452,13 +452,13 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             questionPage.getTotal());
         questionForAdminVoPage.setRecords(questionVOList);
 
-        return Result.success(HttpStatusEnum.OK, questionForAdminVoPage);
+        return ApiResponse.success(ErrorCode.OK, questionForAdminVoPage);
     }
 
     /**
      * 使用SQL查询题目（用户）
      */
-    private Result<Page<QuestionVO>> queryQuestionPageWithSql(QueryQuestionDTO queryQuestionDTO) {
+    private ApiResponse<Page<QuestionVO>> queryQuestionPageWithSql(QueryQuestionDTO queryQuestionDTO) {
         validateQueryQuestionDTO(queryQuestionDTO);
 
         // 同一次授权判断同时决定答案字段是否参与搜索与答案是否遮罩
@@ -472,7 +472,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             Page<QuestionVO> emptyPage = new Page<>(queryQuestionDTO.getCurrent(),
                 queryQuestionDTO.getPageSize(), 0);
             emptyPage.setRecords(List.of());
-            return Result.success(HttpStatusEnum.OK, emptyPage);
+            return ApiResponse.success(ErrorCode.OK, emptyPage);
         }
 
         List<QuestionVO> questionVoList = questionPage.getRecords().stream()
@@ -482,7 +482,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         Page<QuestionVO> questionVoPage = new Page<>(questionPage.getCurrent(), questionPage.getSize(), questionPage.getTotal());
         questionVoPage.setRecords(questionVoList);
 
-        return Result.success(HttpStatusEnum.OK, questionVoPage);
+        return ApiResponse.success(ErrorCode.OK, questionVoPage);
     }
 
     /**
@@ -571,7 +571,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             wrapper.set(Question::getReviewStatus, reviewStatus);
         }
         boolean updateResult = this.update(questionToDb, wrapper);
-        ThrowUtils.throwIfFalse(updateResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "修改数据库失败");
+        ThrowUtils.throwIfFalse(updateResult, ErrorCode.INTERNAL_SERVER_ERROR, "修改数据库失败");
     }
 
     /**
@@ -643,66 +643,66 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
 
     private void validateQuestionOwnership(Long questionId, String operation) {
         Question existingQuestion = this.getById(questionId);
-        ThrowUtils.throwIfNull(existingQuestion, HttpStatusEnum.BAD_REQUEST, "题目不存在");
+        ThrowUtils.throwIfNull(existingQuestion, ErrorCode.BAD_REQUEST, "题目不存在");
 
         Long currentUserId = currentUserProvider.currentUserId();
         ThrowUtils.throwIfFalse(existingQuestion.getCreateUserId().equals(currentUserId),
-            HttpStatusEnum.FORBIDDEN,
+            ErrorCode.FORBIDDEN,
             "只能" + operation + "自己创建的题目");
     }
 
     private void validateQuestionUnique(String title) {
-        ThrowUtils.throwIfBlank(title, HttpStatusEnum.BAD_REQUEST, "题目标题不能为空");
+        ThrowUtils.throwIfBlank(title, ErrorCode.BAD_REQUEST, "题目标题不能为空");
 
         LambdaQueryWrapper<Question> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Question::getTitle, title);
         Question questionFromDb = this.getOne(wrapper);
-        ThrowUtils.throwIfNotNull(questionFromDb, HttpStatusEnum.BAD_REQUEST, "该题目标题已存在，请更换后重试");
+        ThrowUtils.throwIfNotNull(questionFromDb, ErrorCode.BAD_REQUEST, "该题目标题已存在，请更换后重试");
     }
 
     private void validateTitleFormat(String title, boolean nullable) {
         if (nullable) {
             ThrowUtils.throwIfTrue(StringUtils.isNotBlank(title) && title.length() > QuestionConstant.TITLE_MAX_LENGTH,
-                HttpStatusEnum.BAD_REQUEST, "题目标题不能超过" + QuestionConstant.TITLE_MAX_LENGTH + "个字符");
+                ErrorCode.BAD_REQUEST, "题目标题不能超过" + QuestionConstant.TITLE_MAX_LENGTH + "个字符");
         } else {
             ThrowUtils.throwIfFalse(StringUtils.isNotBlank(title) && title.length() <= QuestionConstant.TITLE_MAX_LENGTH,
-                HttpStatusEnum.BAD_REQUEST, "题目标题不能为空且不能超过" + QuestionConstant.TITLE_MAX_LENGTH + "个字符");
+                ErrorCode.BAD_REQUEST, "题目标题不能为空且不能超过" + QuestionConstant.TITLE_MAX_LENGTH + "个字符");
         }
     }
 
     private void validateContentFormat(String content, boolean nullable) {
         if (nullable) {
             ThrowUtils.throwIfTrue(StringUtils.isNotBlank(content) && content.length() > QuestionConstant.CONTENT_MAX_LENGTH,
-                HttpStatusEnum.BAD_REQUEST, "题目内容不能超过" + QuestionConstant.CONTENT_MAX_LENGTH + "个字符");
+                ErrorCode.BAD_REQUEST, "题目内容不能超过" + QuestionConstant.CONTENT_MAX_LENGTH + "个字符");
         } else {
             ThrowUtils.throwIfFalse(StringUtils.isNotBlank(content) && content.length() <= QuestionConstant.CONTENT_MAX_LENGTH,
-                HttpStatusEnum.BAD_REQUEST, "题目内容不能为空且不能超过" + QuestionConstant.CONTENT_MAX_LENGTH + "个字符");
+                ErrorCode.BAD_REQUEST, "题目内容不能为空且不能超过" + QuestionConstant.CONTENT_MAX_LENGTH + "个字符");
         }
     }
 
     private void validateAnswerFormat(String answer, boolean nullable) {
         if (nullable) {
             ThrowUtils.throwIfTrue(StringUtils.isNotBlank(answer) && answer.length() > QuestionConstant.ANSWER_MAX_LENGTH,
-                HttpStatusEnum.BAD_REQUEST, "题目答案不能超过" + QuestionConstant.ANSWER_MAX_LENGTH + "个字符");
+                ErrorCode.BAD_REQUEST, "题目答案不能超过" + QuestionConstant.ANSWER_MAX_LENGTH + "个字符");
         } else {
             ThrowUtils.throwIfFalse(StringUtils.isNotBlank(answer) && answer.length() <= QuestionConstant.ANSWER_MAX_LENGTH,
-                HttpStatusEnum.BAD_REQUEST, "题目答案不能为空且不能超过" + QuestionConstant.ANSWER_MAX_LENGTH + "个字符");
+                ErrorCode.BAD_REQUEST, "题目答案不能为空且不能超过" + QuestionConstant.ANSWER_MAX_LENGTH + "个字符");
         }
     }
 
     private void validateTagsFormat(List<String> tags) {
         ThrowUtils.throwIfTrue(!CollectionUtils.isEmpty(tags) && tags.size() > QuestionConstant.TAGS_MAX_COUNT,
-            HttpStatusEnum.BAD_REQUEST, "题目标签不能超过" + QuestionConstant.TAGS_MAX_COUNT + "个");
+            ErrorCode.BAD_REQUEST, "题目标签不能超过" + QuestionConstant.TAGS_MAX_COUNT + "个");
     }
 
     private void validateSearchText(String searchText) {
         ThrowUtils.throwIfTrue(StringUtils.isNotBlank(searchText) && searchText.length() > QuestionConstant.SEARCH_TEXT_MAX_LENGTH,
-            HttpStatusEnum.BAD_REQUEST, "搜索关键词不能超过" + QuestionConstant.SEARCH_TEXT_MAX_LENGTH + "个字符");
+            ErrorCode.BAD_REQUEST, "搜索关键词不能超过" + QuestionConstant.SEARCH_TEXT_MAX_LENGTH + "个字符");
     }
 
     private void validateDifficultyFormat(Integer difficulty) {
         ThrowUtils.throwIfTrue(difficulty != null && (difficulty < QuestionConstant.DIFFICULTY_MIN_VALUE || difficulty > QuestionConstant.DIFFICULTY_MAX_VALUE),
-            HttpStatusEnum.BAD_REQUEST, "题目难度必须在" + QuestionConstant.DIFFICULTY_MIN_VALUE + "-" + QuestionConstant.DIFFICULTY_MAX_VALUE + "之间");
+            ErrorCode.BAD_REQUEST, "题目难度必须在" + QuestionConstant.DIFFICULTY_MIN_VALUE + "-" + QuestionConstant.DIFFICULTY_MAX_VALUE + "之间");
     }
 
     // ========== 工具方法 ==========

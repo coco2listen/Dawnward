@@ -5,7 +5,7 @@ import com.coco8talk.dawnward.AbstractIntegrationTest;
 import com.coco8talk.dawnward.auth.api.UserRoleEnums;
 import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
-import com.coco8talk.dawnward.shared.CommonConstant;
+import com.coco8talk.dawnward.common.constant.CommonConstant;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -219,7 +219,7 @@ class QuestionSearchMembershipTest extends AbstractIntegrationTest {
         return search(cookie, "/questions/search", body);
     }
 
-    /** 请求搜索接口，断言 HTTP 200 与 {@code Result.code=200}，返回 {@code data}。 */
+    /** 请求搜索接口，断言 HTTP 200 与 {@code ApiResponse.code=200}，返回 {@code data}。 */
     private JsonNode search(Cookie cookie, String path, String body) throws Exception {
         var request = post(path).contentType(MediaType.APPLICATION_JSON).content(body);
         if (cookie != null) {

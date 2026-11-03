@@ -29,7 +29,7 @@ public final class ListPageSupport {
     private ListPageSupport() {
     }
 
-    /** 一页分页响应:HTTP 状态码、{@code Result.code}、总数与本页题目标题。 */
+    /** 一页分页响应:HTTP 状态码、{@code ApiResponse.code}、总数与本页题目标题。 */
     public record PageResult(int status, int code, long total, List<String> titles) {
     }
 

@@ -4,8 +4,8 @@ import com.coco8talk.dawnward.user.api.UserApi;
 import com.coco8talk.dawnward.user.api.UserView;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
-import com.coco8talk.dawnward.shared.BizException;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
+import com.coco8talk.dawnward.common.exception.BusinessException;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,7 +63,7 @@ public class UserApiImpl implements UserApi {
         }
         User user = userMapper.selectByIdForUpdate(userId);
         if (user == null) {
-            throw new BizException(HttpStatusEnum.NOT_FOUND.getCode(), "用户不存在，无法延长会员");
+            throw new BusinessException(ErrorCode.NOT_FOUND.getCode(), "用户不存在，无法延长会员");
         }
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDateTime base = (user.getVipExpireTime() != null && user.getVipExpireTime().isAfter(now))

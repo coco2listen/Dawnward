@@ -4,8 +4,8 @@ import com.alipay.api.AlipayApiException;
 import com.alipay.api.AlipayClient;
 import com.alipay.api.AlipayConfig;
 import com.alipay.api.DefaultAlipayClient;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.BizException;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.BusinessException;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -36,7 +36,7 @@ public class MyAlipayClient {
             return new DefaultAlipayClient(alipayConfig);
         } catch (AlipayApiException e) {
             log.error("创建 AlipayClient 失败", e);
-            throw new BizException(HttpStatusEnum.INTERNAL_SERVER_ERROR.getCode(), "创建 AlipayClient 失败");
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR.getCode(), "创建 AlipayClient 失败");
         }
     }
     

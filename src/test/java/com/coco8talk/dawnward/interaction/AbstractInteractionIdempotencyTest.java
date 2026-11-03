@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * 取消以实际删除行数决定是否减计数,事务失败不留下记录与计数不一致的数据。
  *
  * <p>全部走 MockMvc(真实注册 + 登录拿 Sa-Token cookie),每个错误响应同时断言 HTTP 状态码与
- * {@code Result.code}。每个用例用唯一账号与题目自造数据,不清理共享库。
+ * {@code ApiResponse.code}。每个用例用唯一账号与题目自造数据,不清理共享库。
  * {@link QuestionApi} 用 {@link SpyBean} 包装,仅用于注入"插入之后计数失败"。
  */
 @AutoConfigureMockMvc
@@ -215,7 +215,7 @@ abstract class AbstractInteractionIdempotencyTest extends AbstractIntegrationTes
         return question.getId();
     }
 
-    /** 单次请求的结果:HTTP 状态码、{@code Result.code},或请求过程中抛出的异常。 */
+    /** 单次请求的结果:HTTP 状态码、{@code ApiResponse.code},或请求过程中抛出的异常。 */
     record Outcome(int status, int code, Exception error) {
     }
 }

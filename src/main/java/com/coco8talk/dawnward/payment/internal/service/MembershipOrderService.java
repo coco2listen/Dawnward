@@ -1,6 +1,6 @@
 package com.coco8talk.dawnward.payment.internal.service;
 
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.payment.internal.model.dto.MembershipOrderCreateDTO;
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrder;
 import com.baomidou.mybatisplus.extension.service.IService;
@@ -22,7 +22,7 @@ public interface MembershipOrderService extends IService<MembershipOrder> {
      * @param membershipOrderCreateDTO 会员订单创建请求参数
      * @return 会员订单创建响应视图对象
      */
-    Result<MembershipOrderCreateVO> createOrder(MembershipOrderCreateDTO membershipOrderCreateDTO);
+    ApiResponse<MembershipOrderCreateVO> createOrder(MembershipOrderCreateDTO membershipOrderCreateDTO);
 
     /**
      * 支付会员订单
@@ -56,5 +56,5 @@ public interface MembershipOrderService extends IService<MembershipOrder> {
      * @param pageSize 单页条数，1-20
      * @return 订单分页结果
      */
-    Result<Page<MembershipOrderVO>> listMyOrders(Integer current, Integer pageSize);
+    ApiResponse<Page<MembershipOrderVO>> listMyOrders(Integer current, Integer pageSize);
 }

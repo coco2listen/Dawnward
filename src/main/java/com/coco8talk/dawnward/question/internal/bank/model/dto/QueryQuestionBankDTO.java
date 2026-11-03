@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.question.internal.bank.model.dto;
 
 import com.coco8talk.dawnward.question.internal.QuestionConstant;
-import com.coco8talk.dawnward.shared.dto.BaseQueryDTO;
+import com.coco8talk.dawnward.common.dto.BaseQueryDTO;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import lombok.Data;

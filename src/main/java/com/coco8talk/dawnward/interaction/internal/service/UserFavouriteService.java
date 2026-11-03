@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.interaction.internal.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.interaction.internal.persistence.UserFavourite;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.coco8talk.dawnward.question.api.QuestionForBankVO;
@@ -21,7 +21,7 @@ public interface UserFavouriteService extends IService<UserFavourite> {
      * @param questionId 题目ID
      * @return 收藏结果
      */
-    Result<Boolean> favouriteQuestion(Long questionId);
+    ApiResponse<Boolean> favouriteQuestion(Long questionId);
     
     /**
      * 取消收藏题目
@@ -29,7 +29,7 @@ public interface UserFavouriteService extends IService<UserFavourite> {
      * @param questionId 题目ID
      * @return 取消收藏结果
      */
-    Result<Boolean> unFavouriteQuestion(Long questionId);
+    ApiResponse<Boolean> unFavouriteQuestion(Long questionId);
     
     /**
      * 检查用户是否已收藏题目
@@ -37,7 +37,7 @@ public interface UserFavouriteService extends IService<UserFavourite> {
      * @param questionId 题目ID
      * @return 是否已收藏
      */
-    Result<Boolean> hasFavouriteQuestion(Long questionId);
+    ApiResponse<Boolean> hasFavouriteQuestion(Long questionId);
     
     /**
      * 获取题目的收藏数
@@ -45,7 +45,7 @@ public interface UserFavouriteService extends IService<UserFavourite> {
      * @param questionId 题目ID
      * @return 收藏数
      */
-    Result<Integer> getQuestionFavourCount(Long questionId);
+    ApiResponse<Integer> getQuestionFavourCount(Long questionId);
     
     /**
      * 获取用户收藏的题目列表
@@ -54,7 +54,7 @@ public interface UserFavouriteService extends IService<UserFavourite> {
      * @param pageSize 页面大小
      * @return 收藏的题目列表
      */
-    Result<Page<QuestionForBankVO>> getUserFavouriteQuestions(Integer current, Integer pageSize);
+    ApiResponse<Page<QuestionForBankVO>> getUserFavouriteQuestions(Integer current, Integer pageSize);
     
     /**
      * 根据题目ID删除所有收藏记录（用于题目删除时清理）

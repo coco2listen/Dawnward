@@ -3,8 +3,8 @@ package com.coco8talk.dawnward.auth.internal;
 import com.coco8talk.dawnward.auth.api.CurrentUserProvider;
 import com.coco8talk.dawnward.auth.api.SessionUserDTO;
 import com.coco8talk.dawnward.auth.api.UserRoleEnums;
-import com.coco8talk.dawnward.shared.HttpStatusEnum;
-import com.coco8talk.dawnward.shared.ThrowUtils;
+import com.coco8talk.dawnward.common.exception.ErrorCode;
+import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import org.springframework.stereotype.Component;
 
 /**
@@ -52,7 +52,7 @@ public class CurrentUserProviderImpl implements CurrentUserProvider {
                 return roleEnum;
             }
         }
-        ThrowUtils.throwIfTrue(true, HttpStatusEnum.UNAUTHORIZED, "未知的用户角色");
+        ThrowUtils.throwIfTrue(true, ErrorCode.UNAUTHORIZED, "未知的用户角色");
         return null;
     }
 }

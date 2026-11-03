@@ -2,7 +2,7 @@ package com.coco8talk.dawnward.question.internal.bank.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.coco8talk.dawnward.shared.Result;
+import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.question.internal.bank.model.dto.CreateQbqDTO;
 import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankQuestion;
 import com.coco8talk.dawnward.question.api.QuestionForBankVO;
@@ -41,7 +41,7 @@ public interface QuestionBankQuestionService extends IService<QuestionBankQuesti
      * @param pageSize       页面大小
      * @return 题目列表（QuestionForBankVO格式）
      */
-    Result<Page<QuestionForBankVO>> getQuestionsForBankById(Long questionBankId, Integer current, Integer pageSize);
+    ApiResponse<Page<QuestionForBankVO>> getQuestionsForBankById(Long questionBankId, Integer current, Integer pageSize);
     
     /**
      * 批量添加题目到题库
@@ -50,7 +50,7 @@ public interface QuestionBankQuestionService extends IService<QuestionBankQuesti
      * @param questionIds    题目ID列表
      * @return 添加结果
      */
-    Result<Boolean> adminBatchAddQuestionsToBank(Long questionBankId, List<Long> questionIds);
+    ApiResponse<Boolean> adminBatchAddQuestionsToBank(Long questionBankId, List<Long> questionIds);
     
     /**
      * 批量从题库移除题目
@@ -59,5 +59,5 @@ public interface QuestionBankQuestionService extends IService<QuestionBankQuesti
      * @param questionIds    题目ID列表
      * @return 移除结果
      */
-    Result<Boolean> adminBatchRemoveQuestionsFromBank(Long questionBankId, List<Long> questionIds);
+    ApiResponse<Boolean> adminBatchRemoveQuestionsFromBank(Long questionBankId, List<Long> questionIds);
 }
