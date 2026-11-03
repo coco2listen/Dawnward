@@ -1,7 +1,7 @@
-package com.coco8talk.dawnward.interaction.internal.service;
+package com.coco8talk.dawnward.interaction.service;
 
 import com.coco8talk.dawnward.common.response.ApiResponse;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserThumb;
+import com.coco8talk.dawnward.interaction.model.entity.UserThumb;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 /**

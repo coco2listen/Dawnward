@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.interaction.internal.service;
+package com.coco8talk.dawnward.interaction.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -6,8 +6,9 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.common.exception.ErrorCode;
 import com.coco8talk.dawnward.common.exception.ThrowUtils;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserFavouriteMapper;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserFavourite;
+import com.coco8talk.dawnward.interaction.mapper.UserFavouriteMapper;
+import com.coco8talk.dawnward.interaction.model.entity.UserFavourite;
+import com.coco8talk.dawnward.interaction.service.UserFavouriteService;
 import com.coco8talk.dawnward.question.api.QuestionApi;
 import com.coco8talk.dawnward.question.api.QuestionForBankVO;
 import com.coco8talk.dawnward.common.util.DtoValidationUtil;

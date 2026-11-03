@@ -1,7 +1,7 @@
-package com.coco8talk.dawnward.interaction.internal.web;
+package com.coco8talk.dawnward.interaction.controller;
 
 import com.coco8talk.dawnward.common.response.ApiResponse;
-import com.coco8talk.dawnward.interaction.internal.service.UserSignInService;
+import com.coco8talk.dawnward.interaction.service.UserSignInService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

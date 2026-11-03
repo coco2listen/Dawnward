@@ -2,10 +2,10 @@ package com.coco8talk.dawnward.common.exception;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserFavourite;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserFavouriteMapper;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserThumb;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserThumbMapper;
+import com.coco8talk.dawnward.interaction.model.entity.UserFavourite;
+import com.coco8talk.dawnward.interaction.mapper.UserFavouriteMapper;
+import com.coco8talk.dawnward.interaction.model.entity.UserThumb;
+import com.coco8talk.dawnward.interaction.mapper.UserThumbMapper;
 import com.coco8talk.dawnward.question.model.entity.Question;
 import com.coco8talk.dawnward.question.mapper.QuestionMapper;
 import com.coco8talk.dawnward.user.model.entity.User;

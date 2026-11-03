@@ -1,9 +1,9 @@
-package com.coco8talk.dawnward.interaction.internal;
+package com.coco8talk.dawnward.interaction.provider;
 
-import com.coco8talk.dawnward.interaction.internal.persistence.UserFavouriteMapper;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserThumbMapper;
-import com.coco8talk.dawnward.interaction.internal.service.UserFavouriteService;
-import com.coco8talk.dawnward.interaction.internal.service.UserThumbService;
+import com.coco8talk.dawnward.interaction.mapper.UserFavouriteMapper;
+import com.coco8talk.dawnward.interaction.mapper.UserThumbMapper;
+import com.coco8talk.dawnward.interaction.service.UserFavouriteService;
+import com.coco8talk.dawnward.interaction.service.UserThumbService;
 import com.coco8talk.dawnward.question.api.QuestionDeletionCleaner;
 import com.coco8talk.dawnward.common.exception.ErrorCode;
 import com.coco8talk.dawnward.common.exception.ThrowUtils;
@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * {@link QuestionDeletionCleaner} 的 interaction 模块实现。
  * 封装题目删除时对点赞 / 收藏记录的级联清理，由 question 模块通过同步清理端口回调，
- * 避免 question 模块直接依赖 interaction.internal.*。
+ * 避免 question 模块直接依赖 interaction.service.*。
  *
  * @author coco8talk
  */

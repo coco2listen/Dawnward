@@ -1,9 +1,9 @@
-package com.coco8talk.dawnward.interaction.internal.web;
+package com.coco8talk.dawnward.interaction.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.question.api.QuestionForBankVO;
-import com.coco8talk.dawnward.interaction.internal.service.UserFavouriteService;
+import com.coco8talk.dawnward.interaction.service.UserFavouriteService;
 import com.coco8talk.dawnward.common.util.IdUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

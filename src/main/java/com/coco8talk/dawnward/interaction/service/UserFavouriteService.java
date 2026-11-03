@@ -1,8 +1,8 @@
-package com.coco8talk.dawnward.interaction.internal.service;
+package com.coco8talk.dawnward.interaction.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.coco8talk.dawnward.common.response.ApiResponse;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserFavourite;
+import com.coco8talk.dawnward.interaction.model.entity.UserFavourite;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.coco8talk.dawnward.question.api.QuestionForBankVO;
 

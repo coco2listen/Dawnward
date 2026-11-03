@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.interaction.internal.service;
+package com.coco8talk.dawnward.interaction.service;
 
 import com.coco8talk.dawnward.common.response.ApiResponse;
 

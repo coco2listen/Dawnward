@@ -27,7 +27,7 @@
 
 ## 测试命名规则
 
-1. 单类单元测试：类名为「被测类名 + `Test`」，例如被测类 `CurrentUserService` 对应 `UserServiceTest`。一个测试类只对应一个被测类。
+1. 单类单元测试：类名为「被测类名 + `Test`」，例如被测类 `UserService` 对应 `UserServiceTest`。一个测试类只对应一个被测类。
 2. HTTP 集成测试：按行为命名，描述被验证的业务行为或契约，例如 `AdminRoleChangeRevokesSessionTest`、`HttpStatusContractTest`，不以某个 Controller 或 Service 的类名命名。
 3. 测试方法名描述行为与预期结果，不描述实现步骤。
 4. 测试只经由公共接口验证行为，不 mock 内部协作者，不通过直查数据库等旁路验证。

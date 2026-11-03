@@ -175,7 +175,7 @@ logging:
     com.coco8talk.dawnward: INFO
     com.coco8talk.dawnward.user.mapper: DEBUG
     com.coco8talk.dawnward.question.mapper: DEBUG
-    com.coco8talk.dawnward.interaction.internal.persistence: DEBUG
+    com.coco8talk.dawnward.interaction.mapper: DEBUG
     com.coco8talk.dawnward.payment.internal.persistence: DEBUG
     org.springframework.web: INFO
     org.apache.ibatis: DEBUG

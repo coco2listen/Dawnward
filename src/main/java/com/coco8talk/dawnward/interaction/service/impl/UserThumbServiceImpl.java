@@ -1,12 +1,13 @@
-package com.coco8talk.dawnward.interaction.internal.service;
+package com.coco8talk.dawnward.interaction.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.common.exception.ErrorCode;
 import com.coco8talk.dawnward.common.exception.ThrowUtils;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserThumbMapper;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserThumb;
+import com.coco8talk.dawnward.interaction.mapper.UserThumbMapper;
+import com.coco8talk.dawnward.interaction.service.UserThumbService;
+import com.coco8talk.dawnward.interaction.model.entity.UserThumb;
 import com.coco8talk.dawnward.question.api.QuestionApi;
 import com.coco8talk.dawnward.common.util.DtoValidationUtil;
 import com.coco8talk.dawnward.auth.api.CurrentUserProvider;

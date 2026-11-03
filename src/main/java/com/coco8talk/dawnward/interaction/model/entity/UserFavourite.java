@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.interaction.internal.persistence;
+package com.coco8talk.dawnward.interaction.model.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;

@@ -1,6 +1,7 @@
-package com.coco8talk.dawnward.interaction.internal.persistence;
+package com.coco8talk.dawnward.interaction.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.coco8talk.dawnward.interaction.model.entity.UserFavourite;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.coco8talk.dawnward.question.api.QuestionForBankVO;
 import org.apache.ibatis.annotations.Mapper;
@@ -15,7 +16,7 @@ import java.util.List;
  * @author coco8talk
  * @description 针对表【user_favourite(用户收藏表)】的数据库操作Mapper
  * @createDate 2025-06-22 23:21:23
- * @Entity com.coco8talk.dawnward.interaction.internal.persistence.UserFavourite
+ * @Entity com.coco8talk.dawnward.interaction.model.entity.UserFavourite
  */
 @Mapper
 public interface UserFavouriteMapper extends BaseMapper<UserFavourite> {

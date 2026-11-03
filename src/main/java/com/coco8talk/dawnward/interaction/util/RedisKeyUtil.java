@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.interaction.internal;
+package com.coco8talk.dawnward.interaction.util;
 
 import com.coco8talk.dawnward.common.exception.ErrorCode;
 import com.coco8talk.dawnward.common.exception.ThrowUtils;

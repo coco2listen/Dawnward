@@ -1,8 +1,8 @@
 package com.coco8talk.dawnward.interaction;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserFavourite;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserFavouriteMapper;
+import com.coco8talk.dawnward.interaction.model.entity.UserFavourite;
+import com.coco8talk.dawnward.interaction.mapper.UserFavouriteMapper;
 import com.coco8talk.dawnward.question.model.entity.Question;
 import org.springframework.beans.factory.annotation.Autowired;
 

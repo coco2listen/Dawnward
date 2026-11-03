@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.smoke;
+package com.coco8talk.dawnward.interaction;
 
 import com.coco8talk.dawnward.AbstractIntegrationTest;
 import com.coco8talk.dawnward.question.mapper.QuestionMapper;

@@ -3,7 +3,7 @@ package com.coco8talk.dawnward.question;
 import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
 import com.coco8talk.dawnward.auth.api.UserRoleEnums;
-import com.coco8talk.dawnward.interaction.internal.persistence.UserThumbMapper;
+import com.coco8talk.dawnward.interaction.mapper.UserThumbMapper;
 import com.coco8talk.dawnward.question.model.entity.QuestionBank;
 import com.coco8talk.dawnward.question.mapper.QuestionBankMapper;
 import com.coco8talk.dawnward.question.model.entity.Question;

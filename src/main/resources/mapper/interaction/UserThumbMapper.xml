@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.coco8talk.dawnward.interaction.internal.persistence.UserThumbMapper">
+<mapper namespace="com.coco8talk.dawnward.interaction.mapper.UserThumbMapper">
 
-    <resultMap id="BaseResultMap" type="com.coco8talk.dawnward.interaction.internal.persistence.UserThumb">
+    <resultMap id="BaseResultMap" type="com.coco8talk.dawnward.interaction.model.entity.UserThumb">
             <id property="id" column="id" />
             <result property="userId" column="user_id" />
             <result property="questionId" column="question_id" />
