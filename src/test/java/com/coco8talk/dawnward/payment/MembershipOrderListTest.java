@@ -35,6 +35,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -337,7 +338,7 @@ class MembershipOrderListTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void pay_newPendingOrder_sendsTimeoutExpress30m_databaseStaysPending() throws Exception {
+    void pay_newPendingOrder_sendsAbsoluteTimeExpire_databaseStaysPending() throws Exception {
         AlipayTradePagePayResponse response = new AlipayTradePagePayResponse();
         response.setBody("<form>pay</form>");
         when(alipayClient.pageExecute(any(AlipayTradePagePayRequest.class))).thenReturn(response);
@@ -347,34 +348,14 @@ class MembershipOrderListTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/alipay/pay/" + outTradeNo).cookie(user.cookie)).andExpect(status().isOk());
 
         JsonNode biz = capturedBizContent();
-        assertThat(biz.path("timeout_express").asText()).isEqualTo("30m");
+        String expected = FIXED_NOW.plusMinutes(30).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        assertThat(biz.path("time_expire").asText()).isEqualTo(expected);
+        assertThat(biz.has("timeout_express")).isFalse();
         assertThat(biz.path("out_trade_no").asText()).isEqualTo(outTradeNo);
         assertThat(new BigDecimal(biz.path("total_amount").asText())).isEqualByComparingTo(AMOUNT);
         assertThat(biz.path("subject").asText()).isNotBlank();
         assertThat(biz.path("product_code").asText()).isEqualTo("FAST_INSTANT_TRADE_PAY");
         assertThat(orderMapper.selectByOutTradeNo(outTradeNo).getPaymentStatus()).isEqualTo("PENDING");
-    }
-
-    @Test
-    void pay_pendingNearDeadline_roundsRemainingUpToMinutes_minimumOneMinute() throws Exception {
-        AlipayTradePagePayResponse response = new AlipayTradePagePayResponse();
-        response.setBody("<form>pay</form>");
-        when(alipayClient.pageExecute(any(AlipayTradePagePayRequest.class))).thenReturn(response);
-        TestUser user = registerAndLogin();
-        MembershipOrder remaining10m30s = insertOrder(user, "PENDING", FIXED_NOW.minusMinutes(19).minusSeconds(30));
-        MembershipOrder remaining10s = insertOrder(user, "PENDING", FIXED_NOW.minusMinutes(29).minusSeconds(50));
-
-        mockMvc.perform(get("/alipay/pay/" + remaining10m30s.getOutOrderNo()).cookie(user.cookie))
-            .andExpect(status().isOk());
-        mockMvc.perform(get("/alipay/pay/" + remaining10s.getOutOrderNo()).cookie(user.cookie))
-            .andExpect(status().isOk());
-
-        ArgumentCaptor<AlipayTradePagePayRequest> captor = ArgumentCaptor.forClass(AlipayTradePagePayRequest.class);
-        verify(alipayClient, org.mockito.Mockito.times(2)).pageExecute(captor.capture());
-        assertThat(objectMapper.readTree(captor.getAllValues().get(0).getBizContent()).path("timeout_express").asText())
-            .isEqualTo("11m");
-        assertThat(objectMapper.readTree(captor.getAllValues().get(1).getBizContent()).path("timeout_express").asText())
-            .isEqualTo("1m");
     }
 
     private void assertPayRejected(TestUser user, MembershipOrder order) throws Exception {

@@ -41,6 +41,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -48,6 +49,9 @@ import java.util.Map;
 @Log4j2
 public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMapper, MembershipOrder>
     implements MembershipOrderService {
+
+    /** 支付宝 time_expire 的绝对时间格式。 */
+    private static final DateTimeFormatter ALIPAY_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final MembershipPriceMapper membershipPriceMapper;
     private final MembershipOrderMapper membershipOrderMapper;
@@ -131,10 +135,11 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
         ThrowUtils.throwIfTrue(!order.getUserId().equals(currentUserId), HttpStatusEnum.FORBIDDEN, "无权支付该订单");
 
         ThrowUtils.throwIfFalse("PENDING".equals(order.getPaymentStatus()), HttpStatusEnum.BAD_REQUEST, "订单状态不可支付");
-        Duration remaining = Duration.between(LocalDateTime.now(clock), paymentDeadline(order));
+        LocalDateTime deadline = paymentDeadline(order);
+        Duration remaining = Duration.between(LocalDateTime.now(clock), deadline);
         ThrowUtils.throwIfTrue(remaining.isNegative(), HttpStatusEnum.BAD_REQUEST, "订单已失效，不可支付");
 
-        AlipayTradePagePayRequest request = getAlipayTradePagePayRequest(outTradeNo, order.getAmount(), remaining);
+        AlipayTradePagePayRequest request = getAlipayTradePagePayRequest(outTradeNo, order.getAmount(), deadline);
         request.setReturnUrl(returnUrl);
         request.setNotifyUrl(notifyUrl);
         try {
@@ -286,15 +291,16 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
         }
     }
 
-    private AlipayTradePagePayRequest getAlipayTradePagePayRequest(String outTradeNo, BigDecimal amount, Duration remaining) {
+    private AlipayTradePagePayRequest getAlipayTradePagePayRequest(String outTradeNo, BigDecimal amount,
+                                                                   LocalDateTime deadline) {
         AlipayTradePagePayRequest request = new AlipayTradePagePayRequest();
         JSONObject bizContent = new JSONObject();
         bizContent.put("out_trade_no", outTradeNo);
         bizContent.put("total_amount", amount);
         bizContent.put("subject", "Dawnward 会员");
         bizContent.put("product_code", "FAST_INSTANT_TRADE_PAY");
-        long minutes = Math.max(1, (remaining.toSeconds() + 59) / 60);
-        bizContent.put("timeout_express", minutes + "m");
+        // 绝对截止时间，避免用户保存支付表单后重新创建交易绕过本地失效
+        bizContent.put("time_expire", deadline.format(ALIPAY_TIME_FORMAT));
         request.setReturnUrl(returnUrl);
         request.setBizContent(bizContent.toString());
         request.setNotifyUrl(notifyUrl);
