@@ -28,6 +28,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.CollectionUtils;
 
 import java.util.Map;
@@ -182,20 +185,46 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 删除用户（管理员）
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Result<Void> adminDeleteUser(DeleteUserDTO deleteUserDTO) {
         // 检查用户是否存在
-        DtoValidationUtil.validateEntityExists(deleteUserDTO.getId(), this, "用户");
-        
-        // 清除会话信息
-        authSessionApi.logoutById(deleteUserDTO.getId());
-        
-        // 删除用户
-        boolean deleteResult = this.removeById(deleteUserDTO);
         Long userId = deleteUserDTO.getId();
-        deletionCleaners.forEach(c -> c.onUserDeleted(userId));
-        ThrowUtils.throwIfNull(deleteResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "从数据库删除失败");
-        
+        DtoValidationUtil.validateEntityExists(userId, this, "用户");
+
+        // 先确认数据库删除成功，失败则不做任何后续清理
+        boolean deleteResult = this.removeById(userId);
+        ThrowUtils.throwIfFalse(deleteResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "从数据库删除失败");
+
+        // 会话与外部头像不属于数据库事务：提交后各自独立清理，失败只记录日志，不影响删除结果
+        runAfterCommit(() -> {
+            try {
+                authSessionApi.logoutById(userId);
+            } catch (Exception e) {
+                log.error("用户删除后注销会话失败，userId={}", userId, e);
+            }
+            deletionCleaners.forEach(c -> {
+                try {
+                    c.onUserDeleted(userId);
+                } catch (Exception e) {
+                    log.error("用户删除后清理关联数据失败，userId={}，cleaner={}", userId, c.getClass().getSimpleName(), e);
+                }
+            });
+        });
+
         return Result.success(HttpStatusEnum.OK);
+    }
+
+    private static void runAfterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
     }
     
     /**

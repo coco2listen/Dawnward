@@ -160,8 +160,8 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         deleteQuestionReviewByQuestionId(deleteQuestionDTO.getId());
         deletionCleaners.forEach(c -> c.onQuestionDeleted(deleteQuestionDTO.getId()));
 
-        // 失效详情缓存
-        questionDetailCache.evict(detailKey(deleteQuestionDTO.getId()));
+        // 提交后失效详情缓存（回滚不失效）
+        questionDetailCache.evictAfterCommit(detailKey(deleteQuestionDTO.getId()));
 
         return Result.success(HttpStatusEnum.OK);
     }
@@ -203,9 +203,10 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         List<Long> existsQbqIds = questionBankQuestionMapper.listExistsQbqIdsByQuestionIds(existsQuestionIds);
         if (existsQbqIds.isEmpty()) {
             log.info("没有找到与题目关联的题库-题目关系，跳过删除关联");
+        } else {
+            int deleteResult = questionBankQuestionMapper.deleteByIds(existsQbqIds);
+            ThrowUtils.throwIfTrue(deleteResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目与题库关联失败");
         }
-        int deleteResult = questionBankQuestionMapper.deleteByIds(existsQbqIds);
-        ThrowUtils.throwIfTrue(deleteResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目与题库关联失败");
 
         //5.批量删除题目审核记录
         List<Long> existsQrIds = questionReviewMapper.listExistsReviewIdsByQuestionIds(existsQuestionIds);
@@ -219,8 +220,8 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         //6-7.批量删除题目点赞、收藏记录
         deletionCleaners.forEach(c -> c.onQuestionsDeleted(existsQuestionIds));
 
-        //8.批量失效详情缓存
-        existsQuestionIds.forEach(qid -> questionDetailCache.evict(detailKey(qid)));
+        //8.提交后批量失效详情缓存（回滚不失效）
+        existsQuestionIds.forEach(qid -> questionDetailCache.evictAfterCommit(detailKey(qid)));
 
         return Result.success(HttpStatusEnum.OK);
     }
@@ -295,8 +296,8 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         deleteQuestionReviewByQuestionId(deleteQuestionDTO.getId());
         deletionCleaners.forEach(c -> c.onQuestionDeleted(deleteQuestionDTO.getId()));
 
-        // 失效详情缓存
-        questionDetailCache.evict(detailKey(deleteQuestionDTO.getId()));
+        // 提交后失效详情缓存（回滚不失效）
+        questionDetailCache.evictAfterCommit(detailKey(deleteQuestionDTO.getId()));
 
         return Result.success(HttpStatusEnum.OK);
     }
