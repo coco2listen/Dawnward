@@ -160,6 +160,7 @@ class QuestionDetailCacheInvalidationTest extends AbstractIntegrationTest {
         assertThat(stored.getVersion()).isEqualTo(question.getVersion());
         assertThat(reviewRecords(question.getId())).isEmpty();
         assertThat(cacheStore.get(detailKey(question.getId()))).as("远端缓存未被驱逐").isNotNull();
+        assertLocalStillCached(question.getId());
         readDetail(question.getId()).andExpect(status().isOk());
     }
 
@@ -183,6 +184,7 @@ class QuestionDetailCacheInvalidationTest extends AbstractIntegrationTest {
 
         assertThat(questionMapper.selectById(question.getId()).getContent()).isEqualTo(question.getContent());
         assertThat(cacheStore.get(detailKey(question.getId()))).as("远端缓存未被驱逐").isNotNull();
+        assertLocalStillCached(question.getId());
         readDetail(question.getId()).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.content").value(question.getContent()));
     }
@@ -191,6 +193,13 @@ class QuestionDetailCacheInvalidationTest extends AbstractIntegrationTest {
 
     private static String detailKey(Long id) {
         return "question:detail:" + id;
+    }
+
+    /** 删除远端键后再读:若本地仍命中则不回源也不重填远端,远端保持为空。 */
+    private void assertLocalStillCached(Long id) throws Exception {
+        cacheStore.delete(detailKey(id));
+        readDetail(id).andExpect(status().isOk());
+        assertThat(cacheStore.get(detailKey(id))).as("本地命中:未回源、未重填远端").isNull();
     }
 
     private ResultActions readDetail(Long id) throws Exception {

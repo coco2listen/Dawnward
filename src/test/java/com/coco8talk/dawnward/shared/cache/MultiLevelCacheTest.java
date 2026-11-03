@@ -160,17 +160,16 @@ class MultiLevelCacheTest {
     }
 
     @Test
-    void evict_whileRemoteReadInFlight_staleRemoteValueIsNotPromotedToLocal() {
+    void getDuringEvictStuckInRemoteDelete_doesNotRefillLocalWithStaleRemoteValue() throws Exception {
         FakeRedis redis = new FakeRedis();
         redis.set("q:5", "old", 60_000);
-        MultiLevelCache[] holder = new MultiLevelCache[1];
-        // 远端读返回旧值之后、回填本地之前发生驱逐
-        CacheStore racing = new CacheStore() {
+        CountDownLatch deleteEntered = new CountDownLatch(1);
+        CountDownLatch releaseDelete = new CountDownLatch(1);
+        // 驱逐卡在 remote.delete:此时旧远端值尚未删除
+        CacheStore blockingDelete = new CacheStore() {
             @Override
             public String get(String key) {
-                String value = redis.get(key);
-                holder[0].evict(key);
-                return value;
+                return redis.get(key);
             }
 
             @Override
@@ -180,15 +179,24 @@ class MultiLevelCacheTest {
 
             @Override
             public void delete(String key) {
+                deleteEntered.countDown();
+                await(releaseDelete);
                 redis.delete(key);
             }
         };
-        holder[0] = new MultiLevelCache(racing, 100, 60_000, 0.2);
+        MultiLevelCache cache = new MultiLevelCache(blockingDelete, 100, 60_000, 0.2);
 
-        holder[0].get("q:5", () -> "unused", String.class);
+        CompletableFuture<Void> evicting = CompletableFuture.runAsync(() -> cache.evict("q:5"));
+        await(deleteEntered);
+        CompletableFuture<String> reading = CompletableFuture.supplyAsync(
+            () -> cache.get("q:5", () -> "new", String.class));
+        Thread.sleep(200); // 给读者足够时间越过(错误实现下的)代次读取与远端读取
+        releaseDelete.countDown();
+        evicting.get(5, TimeUnit.SECONDS);
 
-        assertNull(redis.get("q:5"));
-        assertEquals("new", holder[0].get("q:5", () -> "new", String.class), "旧的远端值不得回填本地");
+        assertEquals("new", reading.get(5, TimeUnit.SECONDS), "读取不得返回旧值");
+        assertEquals("new", redis.get("q:5"), "远端为新值");
+        assertEquals("new", cache.get("q:5", () -> "guard", String.class), "本地为新值,未被旧值回填");
     }
 
     @Test
