@@ -5,6 +5,8 @@ import com.coco8talk.dawnward.payment.internal.model.dto.MembershipOrderCreateDT
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrder;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.coco8talk.dawnward.payment.internal.model.vo.MembershipOrderCreateVO;
+import com.coco8talk.dawnward.payment.internal.model.vo.MembershipOrderVO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -45,4 +47,14 @@ public interface MembershipOrderService extends IService<MembershipOrder> {
      * @return 处理结果描述
      */
     String handleReturn(HttpServletRequest request);
+
+    /**
+     * 分页查询当前登录用户的会员订单，按创建时间倒序（同时间按 id 倒序）。
+     * 超过支付时限的待支付订单展示为 EXPIRED，数据库状态不变。
+     *
+     * @param current  页码，从 1 开始
+     * @param pageSize 单页条数，1-20
+     * @return 订单分页结果
+     */
+    Result<Page<MembershipOrderVO>> listMyOrders(Integer current, Integer pageSize);
 }

@@ -19,9 +19,9 @@ public class MembershipOrderCreateDTO {
     private Byte levelId;
     
     /**
-     * 时长类型：MONTH/QUARTER/YEAR/TRIAL
+     * 时长类型：MONTH/QUARTER/YEAR（TRIAL 不可下单）
      */
-    @Schema(description = "时长类型：MONTH/QUARTER/YEAR/TRIAL")
+    @Schema(description = "时长类型：MONTH/QUARTER/YEAR（TRIAL 不可下单）")
     private String durationType;
     
     /**

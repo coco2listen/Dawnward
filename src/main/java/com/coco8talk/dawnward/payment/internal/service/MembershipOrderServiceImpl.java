@@ -11,9 +11,12 @@ import com.alipay.api.request.AlipayTradePagePayRequest;
 import com.alipay.api.request.AlipayTradeQueryRequest;
 import com.alipay.api.response.AlipayTradePagePayResponse;
 import com.alipay.api.response.AlipayTradeQueryResponse;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.coco8talk.dawnward.payment.internal.AlipaySignatureVerifier;
 import com.coco8talk.dawnward.payment.internal.MembershipDuration;
+import com.coco8talk.dawnward.payment.internal.MembershipOrderPolicy;
 import com.coco8talk.dawnward.payment.internal.TradeStatusEnum;
 import com.coco8talk.dawnward.shared.Result;
 import com.coco8talk.dawnward.shared.HttpStatusEnum;
@@ -25,6 +28,8 @@ import com.coco8talk.dawnward.payment.internal.convert.MembershipOrderMapStruct;
 import com.coco8talk.dawnward.payment.internal.model.dto.MembershipOrderCreateDTO;
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrder;
 import com.coco8talk.dawnward.payment.internal.model.vo.MembershipOrderCreateVO;
+import com.coco8talk.dawnward.payment.internal.model.vo.MembershipOrderVO;
+import com.coco8talk.dawnward.shared.util.DtoValidationUtil;
 import com.coco8talk.dawnward.shared.util.ObjectMyUtil;
 import com.coco8talk.dawnward.payment.internal.service.MembershipGrantService.Outcome;
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,6 +38,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -47,6 +53,7 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
     private final AlipayClient alipayClient;
     private final MembershipGrantService membershipGrantService;
     private final AlipaySignatureVerifier signatureVerifier;
+    private final Clock clock;
 
     @Value("${coco8talk.snowflake.workId}")
     private long workId;
@@ -62,12 +69,14 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
                                        MembershipOrderMapper membershipOrderMapper,
                                        AlipayClient alipayClient,
                                        MembershipGrantService membershipGrantService,
-                                       AlipaySignatureVerifier signatureVerifier) {
+                                       AlipaySignatureVerifier signatureVerifier,
+                                       Clock clock) {
         this.membershipPriceMapper = membershipPriceMapper;
         this.membershipOrderMapper = membershipOrderMapper;
         this.alipayClient = alipayClient;
         this.membershipGrantService = membershipGrantService;
         this.signatureVerifier = signatureVerifier;
+        this.clock = clock;
     }
 
     @Override
@@ -83,6 +92,9 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
         ThrowUtils.throwIfTrue(StrUtil.isBlankOrUndefined(durationType), HttpStatusEnum.BAD_REQUEST, "会员时长类型不能为空");
         ThrowUtils.throwIfTrue(durationValue == null || durationValue <= 0, HttpStatusEnum.BAD_REQUEST, "会员时长值不能为空");
 
+        ThrowUtils.throwIfFalse(MembershipOrderPolicy.PURCHASABLE_DURATION_TYPES.contains(durationType),
+            HttpStatusEnum.BAD_REQUEST, "不支持的会员时长类型");
+
         BigDecimal amount = membershipPriceMapper.selectPriceByParam(levelId, currency, durationType, durationValue);
         ThrowUtils.throwIfTrue(amount == null || amount.compareTo(BigDecimal.ZERO) <= 0, HttpStatusEnum.BAD_REQUEST, "未找到对应的会员价格信息");
 
@@ -95,7 +107,9 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
         membershipOrder.setAmount(amount);
         membershipOrder.setPaymentStatus("PENDING");
         membershipOrder.setPaymentMethod("ALIPAY");
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
+        membershipOrder.setCreatedAt(now);
+        membershipOrder.setUpdatedAt(now);
         membershipOrder.setStartTime(now);
         membershipOrder.setEndTime(now.plus(
             MembershipDuration.toPeriod(durationType, durationValue)));
@@ -141,6 +155,9 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
             return "failure";
         }
         String tradeStatus = params.get("trade_status");
+        if (TradeStatusEnum.TRADE_CLOSED.getCode().equals(tradeStatus)) {
+            return closeOrder(params.get("out_trade_no"));
+        }
         if (!TradeStatusEnum.TRADE_SUCCESS.getCode().equals(tradeStatus)
             && !TradeStatusEnum.TRADE_FINISHED.getCode().equals(tradeStatus)) {
             return "success";
@@ -220,6 +237,47 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
         } catch (RuntimeException e) {
             log.error("同步返回发放会员失败 outTradeNo={}", outTradeNo, e);
             return "会员开通失败，请稍后重试";
+        }
+    }
+
+    @Override
+    public Result<Page<MembershipOrderVO>> listMyOrders(Integer current, Integer pageSize) {
+        DtoValidationUtil.validatePageCurrentFormat(current);
+        DtoValidationUtil.validatePageSizeFormat(pageSize);
+        ThrowUtils.throwIfTrue(pageSize == null || pageSize < 1, HttpStatusEnum.BAD_REQUEST, "单页条数不能小于1");
+
+        long userId = StpUtil.getLoginIdAsLong();
+        Page<MembershipOrder> page = this.page(new Page<>(current, pageSize),
+            new LambdaQueryWrapper<MembershipOrder>()
+                .eq(MembershipOrder::getUserId, userId)
+                .orderByDesc(MembershipOrder::getCreatedAt)
+                .orderByDesc(MembershipOrder::getId));
+
+        LocalDateTime now = LocalDateTime.now(clock);
+        Page<MembershipOrderVO> voPage = new Page<>(page.getCurrent(), page.getSize(), page.getTotal());
+        voPage.setRecords(page.getRecords().stream().map(order -> {
+            MembershipOrderVO vo = MembershipOrderMapStruct.INSTANCE.entityToOrderVo(order);
+            if ("PENDING".equals(order.getPaymentStatus()) && now.isAfter(paymentDeadline(order))) {
+                vo.setStatus(MembershipOrderPolicy.STATUS_EXPIRED);
+            }
+            return vo;
+        }).toList());
+        return Result.success(HttpStatusEnum.OK, voPage);
+    }
+
+    private static LocalDateTime paymentDeadline(MembershipOrder order) {
+        return order.getCreatedAt().plus(MembershipOrderPolicy.PAYMENT_TIMEOUT);
+    }
+
+    /** 交易关闭：仅把仍为 PENDING 的订单置 FAILED，不发放权益；重复或未知订单同样视为已处理。 */
+    private String closeOrder(String outTradeNo) {
+        try {
+            int updated = membershipOrderMapper.markFailedIfPending(outTradeNo, LocalDateTime.now(clock));
+            log.info("支付宝交易关闭 outTradeNo={} updated={}", outTradeNo, updated);
+            return "success";
+        } catch (RuntimeException e) {
+            log.error("交易关闭处理失败 outTradeNo={}", outTradeNo, e);
+            return "failure";
         }
     }
 

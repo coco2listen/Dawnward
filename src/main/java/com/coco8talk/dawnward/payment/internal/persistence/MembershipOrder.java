@@ -64,7 +64,7 @@ public class MembershipOrder {
     private String currency;
     
     /**
-     * 支付状态：PENDING（待支付）、PAID（已支付）、FAILED（支付失败）、REFUNDED（已退款）
+     * 支付状态：PENDING（待支付）、PAID（已支付）、FAILED（支付失败，含支付宝交易关闭）、REFUNDED（已退款）；待支付超时的失效状态仅在查询时展示，不落库
      */
     private String paymentStatus;
     

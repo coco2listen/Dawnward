@@ -45,4 +45,14 @@ public interface MembershipOrderMapper extends BaseMapper<MembershipOrder> {
     int markPaidIfPending(@Param("outOrderNo") String outOrderNo,
                           @Param("orderNo") String orderNo,
                           @Param("updatedAt") LocalDateTime updatedAt);
+
+    /**
+     * 仅当订单仍为 PENDING 时置为 FAILED（交易关闭）。已支付等其他状态不会被覆盖。
+     *
+     * @return 影响行数
+     */
+    @Update("UPDATE membership_order SET payment_status = 'FAILED', updated_at = #{updatedAt} "
+        + "WHERE out_order_no = #{outOrderNo} AND payment_status = 'PENDING'")
+    int markFailedIfPending(@Param("outOrderNo") String outOrderNo,
+                            @Param("updatedAt") LocalDateTime updatedAt);
 }
