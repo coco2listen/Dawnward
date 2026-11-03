@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.coco8talk.dawnward.auth.CurrentUserProvider;
-import com.coco8talk.dawnward.question.QuestionApi;
 import com.coco8talk.dawnward.question.QuestionForBankVO;
 import com.coco8talk.dawnward.question.internal.bank.convert.QuestionBankQuestionMapStruct;
 import com.coco8talk.dawnward.question.internal.bank.model.dto.CreateQbqDTO;
@@ -43,17 +42,14 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
     private final QuestionBankMapper questionBankMapper;
     private final QuestionMapper questionMapper;
     private final CurrentUserProvider currentUserProvider;
-    private final QuestionApi questionApi;
     private final UserApi userApi;
 
     public QuestionBankQuestionServiceImpl(QuestionBankMapper questionBankMapper,
                                            QuestionMapper questionMapper,
-                                           QuestionApi questionApi,
                                            CurrentUserProvider currentUserProvider, UserApi userApi) {
         this.questionBankMapper = questionBankMapper;
         this.questionMapper = questionMapper;
         this.currentUserProvider = currentUserProvider;
-        this.questionApi = questionApi;
         this.userApi = userApi;
     }
     
@@ -117,26 +113,10 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
         // 检查题库是否存在
         DtoValidationUtil.validateEntityExists(questionBankId, questionBankMapper::selectById, "题库");
         
-        // 查询题库中的题目ID列表
-        LambdaQueryWrapper<QuestionBankQuestion> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(QuestionBankQuestion::getQuestionBankId, questionBankId)
-               .orderByAsc(QuestionBankQuestion::getSortOrder)
-               .orderByDesc(QuestionBankQuestion::getCreateTime);
-        
-        Page<QuestionBankQuestion> qbqPage = this.page(new Page<>(current, pageSize), wrapper);
-        
-        // 获取题目ID列表
-        List<Long> questionIds =
-            qbqPage.getRecords().stream()
-                   .map(QuestionBankQuestion::getQuestionId)
-                   .distinct()
-                   .collect(Collectors.toList());
-        
-        //根据题目Id列表获取题目简要信息
+        // 可见性过滤、排序、计数与分页在同一条 SQL 内完成
         Page<QuestionForBankVO> questionForBankVoPage =
-            questionApi.queryApprovedForBank(
-                questionIds, current, pageSize, qbqPage.getTotal());
-        
+            getBaseMapper().selectVisibleQuestionsByBankId(new Page<>(current, pageSize), questionBankId);
+
         return Result.success(HttpStatusEnum.OK, questionForBankVoPage);
     }
     

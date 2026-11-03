@@ -1,9 +1,5 @@
 package com.coco8talk.dawnward.question;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-
-import java.util.List;
-
 /**
  * 题目模块对外公开 API。
  * 其他模块只能依赖此接口与公开 VO，不能直接访问 question.internal.*。
@@ -46,18 +42,4 @@ public interface QuestionApi {
 
     /** 当前收藏数（题目不存在返回 0）。 */
     int getFavourCount(Long questionId);
-
-    /**
-     * 根据题目ID列表分页查询已审核通过的题目（题库视图）。
-     *
-     * @param questionIds 题目ID列表
-     * @param current     当前页码
-     * @param pageSize    每页大小
-     * @param total       总记录数（用于构建分页对象）
-     * @return 已审核通过的题目分页信息
-     */
-    Page<QuestionForBankVO> queryApprovedForBank(List<Long> questionIds,
-                                                 Integer current,
-                                                 Integer pageSize,
-                                                 Long total);
 }
