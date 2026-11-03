@@ -89,11 +89,11 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- MyBatis -->
+        <!-- MyBatis Plus（Spring Boot 3 starter，传递引入 MyBatis 与 spring-boot-starter-jdbc） -->
         <dependency>
-            <groupId>org.mybatis.spring.boot</groupId>
-            <artifactId>mybatis-spring-boot-starter</artifactId>
-            <version>${mybatis.version}</version>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+            <version>${mybatis-plus.version}</version>
             <exclusions>
                 <!-- 排除默认的 HikariCP，使用 Druid -->
                 <exclusion>
@@ -101,13 +101,6 @@
                     <artifactId>HikariCP</artifactId>
                 </exclusion>
             </exclusions>
-        </dependency>
-
-        <!-- MyBatis Plus -->
-        <dependency>
-            <groupId>com.baomidou</groupId>
-            <artifactId>mybatis-plus-boot-starter</artifactId>
-            <version>${mybatis-plus.version}</version>
         </dependency>
 
         <dependency>
