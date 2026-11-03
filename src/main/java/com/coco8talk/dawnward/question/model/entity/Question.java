@@ -15,7 +15,7 @@ import java.util.List;
  * @author coco8talk
  * @TableName question
  */
-@TableName(value = "question")
+@TableName(value = "question", autoResultMap = true)
 @Data
 public class Question implements Serializable {
     @Serial
