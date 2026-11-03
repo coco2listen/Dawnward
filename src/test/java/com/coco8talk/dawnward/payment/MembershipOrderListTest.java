@@ -1,5 +1,8 @@
 package com.coco8talk.dawnward.payment;
 
+import com.alipay.api.AlipayClient;
+import com.alipay.api.request.AlipayTradePagePayRequest;
+import com.alipay.api.response.AlipayTradePagePayResponse;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
 import com.coco8talk.dawnward.payment.internal.AlipaySignatureVerifier;
@@ -12,6 +15,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -38,6 +42,9 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -72,6 +79,8 @@ class MembershipOrderListTest extends AbstractIntegrationTest {
 
     @MockitoBean
     AlipaySignatureVerifier signatureVerifier;
+    @MockitoBean
+    AlipayClient alipayClient;
 
     @Value("${coco8talk.alipay.app-id}")
     String appId;
@@ -298,6 +307,86 @@ class MembershipOrderListTest extends AbstractIntegrationTest {
         assertNotify(outTradeNo, "TRADE_CLOSED", "failure");
 
         assertThat(orderMapper.selectByOutTradeNo(outTradeNo).getPaymentStatus()).isEqualTo("PENDING");
+    }
+
+    // ========== 支付页 ==========
+
+    @Test
+    void pay_pendingBeyondTimeout_returns400_withoutCallingAlipay() throws Exception {
+        TestUser user = registerAndLogin();
+        MembershipOrder expired = insertOrder(user, "PENDING", FIXED_NOW.minusMinutes(31));
+
+        assertPayRejected(user, expired);
+
+        verify(alipayClient, never()).pageExecute(any(AlipayTradePagePayRequest.class));
+        assertThat(orderMapper.selectById(expired.getId()).getPaymentStatus()).isEqualTo("PENDING");
+    }
+
+    @Test
+    void pay_paidOrFailedOrder_returns400_withoutCallingAlipay() throws Exception {
+        TestUser user = registerAndLogin();
+        MembershipOrder paid = insertOrder(user, "PAID", FIXED_NOW.minusMinutes(1));
+        MembershipOrder failed = insertOrder(user, "FAILED", FIXED_NOW.minusMinutes(1));
+
+        assertPayRejected(user, paid);
+        assertPayRejected(user, failed);
+
+        verify(alipayClient, never()).pageExecute(any(AlipayTradePagePayRequest.class));
+        assertThat(orderMapper.selectById(paid.getId()).getPaymentStatus()).isEqualTo("PAID");
+        assertThat(orderMapper.selectById(failed.getId()).getPaymentStatus()).isEqualTo("FAILED");
+    }
+
+    @Test
+    void pay_newPendingOrder_sendsTimeoutExpress30m_databaseStaysPending() throws Exception {
+        AlipayTradePagePayResponse response = new AlipayTradePagePayResponse();
+        response.setBody("<form>pay</form>");
+        when(alipayClient.pageExecute(any(AlipayTradePagePayRequest.class))).thenReturn(response);
+        TestUser user = registerAndLogin();
+        String outTradeNo = submit(user, "MONTH", 1, insertPrice("MONTH", 1)).outTradeNo;
+
+        mockMvc.perform(get("/alipay/pay/" + outTradeNo).cookie(user.cookie)).andExpect(status().isOk());
+
+        JsonNode biz = capturedBizContent();
+        assertThat(biz.path("timeout_express").asText()).isEqualTo("30m");
+        assertThat(biz.path("out_trade_no").asText()).isEqualTo(outTradeNo);
+        assertThat(new BigDecimal(biz.path("total_amount").asText())).isEqualByComparingTo(AMOUNT);
+        assertThat(biz.path("subject").asText()).isNotBlank();
+        assertThat(biz.path("product_code").asText()).isEqualTo("FAST_INSTANT_TRADE_PAY");
+        assertThat(orderMapper.selectByOutTradeNo(outTradeNo).getPaymentStatus()).isEqualTo("PENDING");
+    }
+
+    @Test
+    void pay_pendingNearDeadline_roundsRemainingUpToMinutes_minimumOneMinute() throws Exception {
+        AlipayTradePagePayResponse response = new AlipayTradePagePayResponse();
+        response.setBody("<form>pay</form>");
+        when(alipayClient.pageExecute(any(AlipayTradePagePayRequest.class))).thenReturn(response);
+        TestUser user = registerAndLogin();
+        MembershipOrder remaining10m30s = insertOrder(user, "PENDING", FIXED_NOW.minusMinutes(19).minusSeconds(30));
+        MembershipOrder remaining10s = insertOrder(user, "PENDING", FIXED_NOW.minusMinutes(29).minusSeconds(50));
+
+        mockMvc.perform(get("/alipay/pay/" + remaining10m30s.getOutOrderNo()).cookie(user.cookie))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/alipay/pay/" + remaining10s.getOutOrderNo()).cookie(user.cookie))
+            .andExpect(status().isOk());
+
+        ArgumentCaptor<AlipayTradePagePayRequest> captor = ArgumentCaptor.forClass(AlipayTradePagePayRequest.class);
+        verify(alipayClient, org.mockito.Mockito.times(2)).pageExecute(captor.capture());
+        assertThat(objectMapper.readTree(captor.getAllValues().get(0).getBizContent()).path("timeout_express").asText())
+            .isEqualTo("11m");
+        assertThat(objectMapper.readTree(captor.getAllValues().get(1).getBizContent()).path("timeout_express").asText())
+            .isEqualTo("1m");
+    }
+
+    private void assertPayRejected(TestUser user, MembershipOrder order) throws Exception {
+        mockMvc.perform(get("/alipay/pay/" + order.getOutOrderNo()).cookie(user.cookie))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value(400));
+    }
+
+    private JsonNode capturedBizContent() throws Exception {
+        ArgumentCaptor<AlipayTradePagePayRequest> captor = ArgumentCaptor.forClass(AlipayTradePagePayRequest.class);
+        verify(alipayClient).pageExecute(captor.capture());
+        return objectMapper.readTree(captor.getValue().getBizContent());
     }
 
     // ========== 试用时长 ==========

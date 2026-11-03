@@ -39,6 +39,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -129,7 +130,11 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
         long currentUserId = StpUtil.getLoginIdAsLong();
         ThrowUtils.throwIfTrue(!order.getUserId().equals(currentUserId), HttpStatusEnum.FORBIDDEN, "无权支付该订单");
 
-        AlipayTradePagePayRequest request = getAlipayTradePagePayRequest(outTradeNo, order.getAmount());
+        ThrowUtils.throwIfFalse("PENDING".equals(order.getPaymentStatus()), HttpStatusEnum.BAD_REQUEST, "订单状态不可支付");
+        Duration remaining = Duration.between(LocalDateTime.now(clock), paymentDeadline(order));
+        ThrowUtils.throwIfTrue(remaining.isNegative(), HttpStatusEnum.BAD_REQUEST, "订单已失效，不可支付");
+
+        AlipayTradePagePayRequest request = getAlipayTradePagePayRequest(outTradeNo, order.getAmount(), remaining);
         request.setReturnUrl(returnUrl);
         request.setNotifyUrl(notifyUrl);
         try {
@@ -281,13 +286,15 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
         }
     }
 
-    private AlipayTradePagePayRequest getAlipayTradePagePayRequest(String outTradeNo, BigDecimal amount) {
+    private AlipayTradePagePayRequest getAlipayTradePagePayRequest(String outTradeNo, BigDecimal amount, Duration remaining) {
         AlipayTradePagePayRequest request = new AlipayTradePagePayRequest();
         JSONObject bizContent = new JSONObject();
         bizContent.put("out_trade_no", outTradeNo);
         bizContent.put("total_amount", amount);
         bizContent.put("subject", "Dawnward 会员");
         bizContent.put("product_code", "FAST_INSTANT_TRADE_PAY");
+        long minutes = Math.max(1, (remaining.toSeconds() + 59) / 60);
+        bizContent.put("timeout_express", minutes + "m");
         request.setReturnUrl(returnUrl);
         request.setBizContent(bizContent.toString());
         request.setNotifyUrl(notifyUrl);
