@@ -91,8 +91,10 @@ public class CoverImageServiceImpl implements CoverImageService {
 
     @Override
     public Result<Integer> generateForAllBanks() {
-        // 查询所有题库（含已删除）
-        List<QuestionBank> banks = questionBankService.lambdaQuery().list();
+        // 仅查询没有封面（null 或空串）的题库，已有封面不覆盖；逻辑删除由 MyBatis-Plus 过滤
+        List<QuestionBank> banks = questionBankService.lambdaQuery()
+            .and(w -> w.isNull(QuestionBank::getPicture).or().eq(QuestionBank::getPicture, ""))
+            .list();
         int count = 0;
         for (QuestionBank bank : banks) {
             try {

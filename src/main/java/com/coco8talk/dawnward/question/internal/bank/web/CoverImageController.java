@@ -42,13 +42,13 @@ public class CoverImageController {
     }
 
     /**
-     * 批量为所有题库生成封面图片。
+     * 批量为没有封面的题库生成封面图片。
      */
     @PostMapping("/question-bank/batch")
-    @Operation(summary = "批量为所有题库生成封面图片", description = "为所有题库批量生成封面图片；返回：处理的题库数量")
+    @Operation(summary = "批量为没有封面的题库生成封面图片", description = "仅为没有封面的题库批量生成封面图片，不覆盖已有封面；返回：处理的题库数量")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Integer> generateAllBankCovers() {
-        log.info("请求批量为所有题库生成封面图片");
+        log.info("请求批量为没有封面的题库生成封面图片");
         return coverImageService.generateForAllBanks();
     }
 }

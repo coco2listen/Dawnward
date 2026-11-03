@@ -1652,8 +1652,8 @@
     "/covers/question-bank/batch" : {
       "post" : {
         "tags" : [ "题库封面图片生成接口" ],
-        "summary" : "批量为所有题库生成封面图片",
-        "description" : "为所有题库批量生成封面图片；返回：处理的题库数量",
+        "summary" : "批量为没有封面的题库生成封面图片",
+        "description" : "仅为没有封面的题库批量生成封面图片，不覆盖已有封面；返回：处理的题库数量",
         "operationId" : "generateAllBankCovers",
         "responses" : {
           "200" : {
