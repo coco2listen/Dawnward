@@ -5,10 +5,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -326,6 +330,101 @@ class MultiLevelCacheTest {
         assertEquals(0, cache.generationRecordCount(), "加载结束后回收代次记录");
         assertEquals("new", cache.get("q:12", () -> "new", String.class));
         assertEquals(0, cache.generationRecordCount(), "正常加载结束也回收");
+    }
+
+    @Test
+    void concurrentMissOnSameKey_loadsOnce_andAllCallersGetSameResult() throws Exception {
+        MultiLevelCache cache = new MultiLevelCache(new FakeRedis(), 100, 60_000, 0.2);
+        int threads = 16;
+        AtomicInteger loaderCalls = new AtomicInteger();
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List<Future<String>> futures = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                futures.add(pool.submit(() -> {
+                    await(start);
+                    return cache.get("q:same", () -> {
+                        loaderCalls.incrementAndGet();
+                        sleepBriefly();
+                        return "v";
+                    }, String.class);
+                }));
+            }
+            start.countDown();
+            for (Future<String> f : futures) {
+                assertEquals("v", f.get(10, TimeUnit.SECONDS));
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals(1, loaderCalls.get(), "同 key 并发未命中只回源一次");
+        assertEquals(0, cache.coordinationCount());
+    }
+
+    @Test
+    void slowLoadOfOneKey_doesNotBlockOtherKeys() throws Exception {
+        MultiLevelCache cache = new MultiLevelCache(new FakeRedis(), 100, 60_000, 0.2);
+        CountDownLatch slowStarted = new CountDownLatch(1);
+        CountDownLatch releaseSlow = new CountDownLatch(1);
+        CompletableFuture<String> slow = CompletableFuture.supplyAsync(() -> cache.get("q:slow", () -> {
+            slowStarted.countDown();
+            await(releaseSlow);
+            return "slow";
+        }, String.class));
+        try {
+            assertTrue(slowStarted.await(5, TimeUnit.SECONDS));
+
+            String other = CompletableFuture.supplyAsync(() -> cache.get("q:fast", () -> "fast", String.class))
+                .get(2, TimeUnit.SECONDS);
+            assertEquals("fast", other, "慢 key 加载期间其它 key 应能回源");
+            assertEquals("fast", CompletableFuture.supplyAsync(() -> cache.get("q:fast", () -> "x", String.class))
+                .get(2, TimeUnit.SECONDS));
+            assertFalse(slow.isDone());
+        } finally {
+            releaseSlow.countDown();
+        }
+        assertEquals("slow", slow.get(5, TimeUnit.SECONDS));
+    }
+
+    @Test
+    void coordination_manyDistinctKeysAfterLoadAndEvict_areNotRetained() {
+        MultiLevelCache cache = new MultiLevelCache(new FakeRedis(), 100, 60_000, 0.2);
+        for (int i = 0; i < 10_000; i++) {
+            cache.get("q:coord:" + i, () -> "v", String.class);
+            cache.evict("q:coord:" + i);
+        }
+        assertEquals(0, cache.coordinationCount());
+    }
+
+    @Test
+    void coordination_inFlightLoadKeepsOneObjectUntilFinished() throws Exception {
+        MultiLevelCache cache = new MultiLevelCache(new FakeRedis(), 100, 60_000, 0.2);
+        CountDownLatch loaderStarted = new CountDownLatch(1);
+        CountDownLatch releaseLoader = new CountDownLatch(1);
+        CompletableFuture<String> load = CompletableFuture.supplyAsync(() -> cache.get("q:13", () -> {
+            loaderStarted.countDown();
+            await(releaseLoader);
+            return "v";
+        }, String.class));
+        assertTrue(loaderStarted.await(5, TimeUnit.SECONDS));
+
+        cache.evict("q:13");
+        cache.get("q:14", () -> "other", String.class);
+        assertEquals(1, cache.coordinationCount(), "仅在途 key 保留协调对象");
+        releaseLoader.countDown();
+        load.get(5, TimeUnit.SECONDS);
+
+        assertEquals(0, cache.coordinationCount());
+    }
+
+    private static void sleepBriefly() {
+        try {
+            Thread.sleep(50);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void await(CountDownLatch latch) {
