@@ -348,7 +348,11 @@ class MembershipOrderListTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/alipay/pay/" + outTradeNo).cookie(user.cookie)).andExpect(status().isOk());
 
         JsonNode biz = capturedBizContent();
-        String expected = FIXED_NOW.plusMinutes(30).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        // 固定 Clock 使用 UTC；支付宝按 GMT+8 解释 time_expire，因此期望值为转换后的北京时间。
+        String expected = FIXED_NOW.plusMinutes(30)
+            .atZone(ZoneOffset.UTC)
+            .withZoneSameInstant(ZoneOffset.ofHours(8))
+            .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
         assertThat(biz.path("time_expire").asText()).isEqualTo(expected);
         assertThat(biz.has("timeout_express")).isFalse();
         assertThat(biz.path("out_trade_no").asText()).isEqualTo(outTradeNo);

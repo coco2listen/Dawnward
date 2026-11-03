@@ -41,6 +41,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
@@ -52,6 +53,9 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
 
     /** 支付宝 time_expire 的绝对时间格式。 */
     private static final DateTimeFormatter ALIPAY_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    /** 支付宝按 GMT+8 解释不带时区的 time_expire。 */
+    private static final ZoneOffset ALIPAY_ZONE = ZoneOffset.ofHours(8);
 
     private final MembershipPriceMapper membershipPriceMapper;
     private final MembershipOrderMapper membershipOrderMapper;
@@ -299,8 +303,12 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
         bizContent.put("total_amount", amount);
         bizContent.put("subject", "Dawnward 会员");
         bizContent.put("product_code", "FAST_INSTANT_TRADE_PAY");
-        // 绝对截止时间，避免用户保存支付表单后重新创建交易绕过本地失效
-        bizContent.put("time_expire", deadline.format(ALIPAY_TIME_FORMAT));
+        // 绝对截止时间，避免用户保存支付表单后重新创建交易绕过本地失效；
+        // deadline 是应用时钟时区下的本地时间，先还原为具体时刻再转换为支付宝的 GMT+8。
+        String timeExpire = deadline.atZone(clock.getZone())
+            .withZoneSameInstant(ALIPAY_ZONE)
+            .format(ALIPAY_TIME_FORMAT);
+        bizContent.put("time_expire", timeExpire);
         request.setReturnUrl(returnUrl);
         request.setBizContent(bizContent.toString());
         request.setNotifyUrl(notifyUrl);
