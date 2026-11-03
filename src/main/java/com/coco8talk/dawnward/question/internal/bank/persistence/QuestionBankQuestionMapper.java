@@ -1,8 +1,10 @@
 package com.coco8talk.dawnward.question.internal.bank.persistence;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankQuestion;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.coco8talk.dawnward.question.QuestionForBankVO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
@@ -31,6 +33,16 @@ public interface QuestionBankQuestionMapper extends BaseMapper<QuestionBankQuest
             "</foreach>" +
             "</script>")
     List<Long> listExistsQbqIdsByQuestionIds(List<Long> existsQuestionIds);
+
+    /**
+     * 分页查询题库内的可见题目(已通过且未删除),按关联顺序升序、关联ID升序决胜。
+     *
+     * @param page           分页参数;总数与记录来自同一过滤结果
+     * @param questionBankId 题库ID
+     * @return 分页结果
+     */
+    Page<QuestionForBankVO> selectVisibleQuestionsByBankId(Page<QuestionForBankVO> page,
+                                                           @Param("questionBankId") Long questionBankId);
 }
 
 

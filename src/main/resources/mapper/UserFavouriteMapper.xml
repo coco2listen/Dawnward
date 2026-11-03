@@ -14,4 +14,26 @@
     <sql id="Base_Column_List">
         id,user_id,question_id,create_time
     </sql>
+    <resultMap id="QuestionForBankVoMap" type="com.coco8talk.dawnward.question.QuestionForBankVO">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="tags" column="tags"
+                typeHandler="com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="viewNum" column="view_num"/>
+        <result property="thumbNum" column="thumb_num"/>
+        <result property="favourNum" column="favour_num"/>
+        <result property="needVip" column="need_vip"/>
+    </resultMap>
+
+    <!-- 可见性(已通过且未删除)、排序、计数与分页在同一查询边界内完成;收藏时间相同以收藏ID决胜 -->
+    <select id="selectVisibleFavouriteQuestions" resultMap="QuestionForBankVoMap">
+        SELECT q.id, q.title, q.tags, q.difficulty, q.view_num, q.thumb_num, q.favour_num, q.need_vip
+        FROM user_favourite uf
+                 JOIN question q ON q.id = uf.question_id
+        WHERE uf.user_id = #{userId}
+          AND q.review_status = 1
+          AND q.deleted = 0
+        ORDER BY uf.create_time DESC, uf.id DESC
+    </select>
 </mapper>

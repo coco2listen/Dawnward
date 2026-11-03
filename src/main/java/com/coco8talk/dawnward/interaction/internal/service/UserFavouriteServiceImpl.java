@@ -20,7 +20,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * 题目收藏service层实现类
@@ -174,22 +173,9 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
         // 获取当前用户
         Long currentUserId = currentUserProvider.currentUserId();
 
-        // 查询用户收藏的题目ID列表
-        LambdaQueryWrapper<UserFavourite> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(UserFavourite::getUserId, currentUserId)
-               .orderByDesc(UserFavourite::getCreateTime);
-
-        Page<UserFavourite> favouritePage = this.page(new Page<>(current, pageSize), wrapper);
-
-        // 获取题目ID列表
-        List<Long> questionIds = favouritePage.getRecords().stream()
-                                              .map(UserFavourite::getQuestionId)
-                                              .collect(Collectors.toList());
-
-        //根据题目Id列表获取题目简要信息
+        // 可见性过滤、排序、计数与分页在同一条 SQL 内完成
         Page<QuestionForBankVO> questionForBankVoPage =
-            questionApi.queryApprovedForBank(
-                questionIds, current, pageSize, favouritePage.getTotal());
+            getBaseMapper().selectVisibleFavouriteQuestions(new Page<>(current, pageSize), currentUserId);
 
         return Result.success(HttpStatusEnum.OK, questionForBankVoPage);
     }
