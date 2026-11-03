@@ -9,11 +9,12 @@ import com.coco8talk.dawnward.interaction.internal.persistence.UserThumbMapper;
 import com.coco8talk.dawnward.interaction.internal.persistence.UserThumb;
 import com.coco8talk.dawnward.question.QuestionApi;
 import com.coco8talk.dawnward.shared.util.DtoValidationUtil;
-import com.coco8talk.dawnward.shared.lock.DistributedLock;
 import com.coco8talk.dawnward.auth.CurrentUserProvider;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -32,17 +33,14 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
 
     private final CurrentUserProvider currentUserProvider;
     private final QuestionApi questionApi;
-    private final DistributedLock distributedLock;
-
-    /** 防重锁租约:5 秒,足够覆盖一次"查重 + 写入"临界区。 */
-    private static final long THUMB_LOCK_LEASE_MILLIS = 5_000L;
+    private final TransactionTemplate transactionTemplate;
 
     public UserThumbServiceImpl(QuestionApi questionApi,
                                CurrentUserProvider currentUserProvider,
-                               DistributedLock distributedLock) {
+                               TransactionTemplate transactionTemplate) {
         this.currentUserProvider = currentUserProvider;
         this.questionApi = questionApi;
-        this.distributedLock = distributedLock;
+        this.transactionTemplate = transactionTemplate;
     }
 
     /**
@@ -52,7 +50,6 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
      * @return 点赞结果
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public Result<Boolean> thumbQuestion(Long questionId) {
         // 验证题目是否存在
         DtoValidationUtil.validateIdNotNullFormat(questionId, "题目");
@@ -66,30 +63,24 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
         // 获取当前用户
         Long currentUserId = currentUserProvider.currentUserId();
 
-        // 分布式锁串行化"同一用户对同一题目"的点赞,拿不到锁即快速失败(防重复提交)。
-        // DB 侧 uk_user_question 唯一键是兜底,锁则把并发重复提交挡在写库之前,避免唯一键冲突churn。
-        String lockKey = "lock:thumb:" + currentUserId + ":" + questionId;
-        return distributedLock.runExclusive(lockKey, 0, THUMB_LOCK_LEASE_MILLIS, () -> {
-            // 幂等校验:已点赞直接返回
-            if (getUserThumbRecord(currentUserId, questionId) != null) {
-                return Result.fail(HttpStatusEnum.CONFLICT, "已经点赞过该题目");
-            }
+        // 唯一键 uk_user_question 决定新增是否成功:插入与计数 +1 在同一事务内,
+        // 唯一键冲突在事务回滚之后、事务边界之外映射为 409。
+        UserThumb record = new UserThumb();
+        record.setUserId(currentUserId);
+        record.setQuestionId(questionId);
+        record.setCreateTime(LocalDateTime.now());
+        try {
+            transactionTemplate.executeWithoutResult(status -> {
+                int inserted = getBaseMapper().insert(record);
+                ThrowUtils.throwIfFalse(inserted == 1, HttpStatusEnum.INTERNAL_SERVER_ERROR, "点赞失败");
+                questionApi.incrementThumbCount(questionId, 1);
+            });
+        } catch (DuplicateKeyException e) {
+            return Result.fail(HttpStatusEnum.CONFLICT, "已经点赞过该题目");
+        }
 
-            // 创建点赞记录
-            UserThumb userThumb = new UserThumb();
-            userThumb.setUserId(currentUserId);
-            userThumb.setQuestionId(questionId);
-            userThumb.setCreateTime(LocalDateTime.now());
-
-            boolean saveResult = this.save(userThumb);
-            ThrowUtils.throwIfFalse(saveResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "点赞失败");
-
-            // 更新题目点赞数
-            questionApi.incrementThumbCount(questionId, 1);
-
-            log.info("用户 {} 点赞题目 {}", currentUserId, questionId);
-            return Result.success(HttpStatusEnum.OK, true);
-        });
+        log.info("用户 {} 点赞题目 {}", currentUserId, questionId);
+        return Result.success(HttpStatusEnum.OK, true);
     }
 
     /**
@@ -108,18 +99,14 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
         // 获取当前用户
         Long currentUserId = currentUserProvider.currentUserId();
 
-        // 检查是否已经点赞
-        Result<Boolean> hasThumbResult = hasThumbQuestion(questionId);
-        if (!hasThumbResult.getData()) {
+        // 以实际删除行数决定是否减计数:0 行说明已被取消或从未点赞
+        LambdaQueryWrapper<UserThumb> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(UserThumb::getUserId, currentUserId)
+                .eq(UserThumb::getQuestionId, questionId);
+        int deleted = getBaseMapper().delete(wrapper);
+        if (deleted == 0) {
             return Result.fail(HttpStatusEnum.BAD_REQUEST, "尚未点赞该题目");
         }
-
-        // 获取点赞记录
-        UserThumb existingThumb = getUserThumbRecord(currentUserId, questionId);
-
-        // 删除点赞记录
-        boolean removeResult = this.removeById(existingThumb.getId());
-        ThrowUtils.throwIfFalse(removeResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "取消点赞失败");
 
         // 更新题目点赞数
         questionApi.incrementThumbCount(questionId, -1);

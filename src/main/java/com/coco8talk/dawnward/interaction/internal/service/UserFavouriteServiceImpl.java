@@ -11,11 +11,12 @@ import com.coco8talk.dawnward.interaction.internal.persistence.UserFavourite;
 import com.coco8talk.dawnward.question.QuestionApi;
 import com.coco8talk.dawnward.question.QuestionForBankVO;
 import com.coco8talk.dawnward.shared.util.DtoValidationUtil;
-import com.coco8talk.dawnward.shared.lock.DistributedLock;
 import com.coco8talk.dawnward.auth.CurrentUserProvider;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -35,17 +36,14 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
 
     private final CurrentUserProvider currentUserProvider;
     private final QuestionApi questionApi;
-    private final DistributedLock distributedLock;
-
-    /** 防重锁租约:5 秒,足够覆盖一次"查重 + 写入"临界区。 */
-    private static final long FAVOUR_LOCK_LEASE_MILLIS = 5_000L;
+    private final TransactionTemplate transactionTemplate;
 
     public UserFavouriteServiceImpl(QuestionApi questionApi,
                                     CurrentUserProvider currentUserProvider,
-                                    DistributedLock distributedLock) {
+                                    TransactionTemplate transactionTemplate) {
         this.currentUserProvider = currentUserProvider;
         this.questionApi = questionApi;
-        this.distributedLock = distributedLock;
+        this.transactionTemplate = transactionTemplate;
     }
 
     /**
@@ -55,7 +53,6 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
      * @return 收藏结果
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public Result<Boolean> favouriteQuestion(Long questionId) {
         // 验证题目是否存在
         DtoValidationUtil.validateIdNotNullFormat(questionId, "题目");
@@ -69,29 +66,24 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
         // 获取当前用户
         Long currentUserId = currentUserProvider.currentUserId();
 
-        // 分布式锁串行化"同一用户对同一题目"的收藏,拿不到锁即快速失败(防重复提交)。
-        String lockKey = "lock:favour:" + currentUserId + ":" + questionId;
-        return distributedLock.runExclusive(lockKey, 0, FAVOUR_LOCK_LEASE_MILLIS, () -> {
-            // 幂等校验:已收藏直接返回
-            if (getUserFavouriteRecord(currentUserId, questionId) != null) {
-                return Result.fail(HttpStatusEnum.CONFLICT, "已经收藏过该题目");
-            }
+        // 唯一键 uk_user_question 决定新增是否成功:插入与计数 +1 在同一事务内,
+        // 唯一键冲突在事务回滚之后、事务边界之外映射为 409。
+        UserFavourite record = new UserFavourite();
+        record.setUserId(currentUserId);
+        record.setQuestionId(questionId);
+        record.setCreateTime(LocalDateTime.now());
+        try {
+            transactionTemplate.executeWithoutResult(status -> {
+                int inserted = getBaseMapper().insert(record);
+                ThrowUtils.throwIfFalse(inserted == 1, HttpStatusEnum.INTERNAL_SERVER_ERROR, "收藏失败");
+                questionApi.incrementFavourCount(questionId, 1);
+            });
+        } catch (DuplicateKeyException e) {
+            return Result.fail(HttpStatusEnum.CONFLICT, "已经收藏过该题目");
+        }
 
-            // 创建收藏记录
-            UserFavourite userFavourite = new UserFavourite();
-            userFavourite.setUserId(currentUserId);
-            userFavourite.setQuestionId(questionId);
-            userFavourite.setCreateTime(LocalDateTime.now());
-
-            boolean saveResult = this.save(userFavourite);
-            ThrowUtils.throwIfFalse(saveResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "收藏失败");
-
-            // 更新题目收藏数
-            questionApi.incrementFavourCount(questionId, 1);
-
-            log.info("用户 {} 收藏题目 {}", currentUserId, questionId);
-            return Result.success(HttpStatusEnum.OK, true);
-        });
+        log.info("用户 {} 收藏题目 {}", currentUserId, questionId);
+        return Result.success(HttpStatusEnum.OK, true);
     }
 
     /**
@@ -110,18 +102,14 @@ public class UserFavouriteServiceImpl extends ServiceImpl<UserFavouriteMapper, U
         // 获取当前用户
         Long currentUserId = currentUserProvider.currentUserId();
 
-        // 检查是否已经收藏（复用现有方法）
-        Result<Boolean> hasFavouriteResult = hasFavouriteQuestion(questionId);
-        if (!hasFavouriteResult.getData()) {
+        // 以实际删除行数决定是否减计数:0 行说明已被取消或从未收藏
+        LambdaQueryWrapper<UserFavourite> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(UserFavourite::getUserId, currentUserId)
+                .eq(UserFavourite::getQuestionId, questionId);
+        int deleted = getBaseMapper().delete(wrapper);
+        if (deleted == 0) {
             return Result.fail(HttpStatusEnum.BAD_REQUEST, "尚未收藏该题目");
         }
-
-        // 获取收藏记录
-        UserFavourite existingFavourite = getUserFavouriteRecord(currentUserId, questionId);
-
-        // 删除收藏记录
-        boolean removeResult = this.removeById(existingFavourite.getId());
-        ThrowUtils.throwIfFalse(removeResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "取消收藏失败");
 
         // 更新题目收藏数
         questionApi.incrementFavourCount(questionId, -1);
