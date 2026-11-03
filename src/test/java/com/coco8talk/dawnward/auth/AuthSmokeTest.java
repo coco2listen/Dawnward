@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.smoke;
+package com.coco8talk.dawnward.auth;
 
 import com.coco8talk.dawnward.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
