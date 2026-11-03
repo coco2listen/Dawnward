@@ -1,57 +1,58 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
         <version>3.4.7</version>
-        <relativePath/> <!-- lookup parent from repository -->
+        <relativePath /> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.coco8talk</groupId>
     <artifactId>dawnward</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>Dawnward</name>
     <description>Dawnward interview preparation platform</description>
-    <url/>
+    <url />
     <licenses>
-        <license/>
+        <license />
     </licenses>
     <developers>
-        <developer/>
+        <developer />
     </developers>
     <scm>
-        <connection/>
-        <developerConnection/>
-        <tag/>
-        <url/>
+        <connection />
+        <developerConnection />
+        <tag />
+        <url />
     </scm>
-    
+
     <properties>
         <java.version>17</java.version>
         <!-- 数据库相关版本 -->
         <mybatis.version>3.0.4</mybatis.version>
         <mybatis-plus.version>3.5.12</mybatis-plus.version>
         <druid.version>1.2.24</druid.version>
-        
+
         <!-- Redis 相关版本 -->
         <redisson.version>3.49.0</redisson.version>
-        
+
         <!-- 工具类版本 -->
         <commons-lang3.version>3.18.0</commons-lang3.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <bcrypt.version>0.10.2</bcrypt.version>
-        
+
         <!-- 文档相关版本 -->
         <springdoc.version>2.8.8</springdoc.version>
-        
+
         <!-- 模块化相关版本 -->
         <spring-modulith.version>1.3.4</spring-modulith.version>
 
         <!-- so-token相关版本 -->
         <sa-token.version>1.43.0</sa-token.version>
     </properties>
-    
+
     <dependencies>
         <!-- ================================== -->
         <!--           Spring Boot 核心         -->
@@ -60,12 +61,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
-        
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-aop</artifactId>
         </dependency>
-        
+
         <!-- ================================== -->
         <!--            数据库相关              -->
         <!-- ================================== -->
@@ -75,7 +76,7 @@
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
         </dependency>
-        
+
         <!-- MyBatis -->
         <dependency>
             <groupId>org.mybatis.spring.boot</groupId>
@@ -89,27 +90,27 @@
                 </exclusion>
             </exclusions>
         </dependency>
-        
+
         <!-- MyBatis Plus -->
         <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-boot-starter</artifactId>
             <version>${mybatis-plus.version}</version>
         </dependency>
-        
+
         <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-jsqlparser</artifactId>
             <version>${mybatis-plus.version}</version>
         </dependency>
-        
+
         <!-- Druid 数据库连接池 -->
         <dependency>
             <groupId>com.alibaba</groupId>
             <artifactId>druid-spring-boot-3-starter</artifactId>
             <version>${druid.version}</version>
         </dependency>
-        
+
         <!-- ================================== -->
         <!--             Redis 相关             -->
         <!-- ================================== -->
@@ -134,7 +135,7 @@
             <groupId>org.springframework.session</groupId>
             <artifactId>spring-session-data-redis</artifactId>
         </dependency>
-        
+
         <!-- Redisson 分布式锁 -->
         <dependency>
             <groupId>org.redisson</groupId>
@@ -147,38 +148,38 @@
                 </exclusion>
             </exclusions>
         </dependency>
-        
+
         <!-- 与 Spring Data Redis 3.4 匹配的唯一 Redisson 适配器 -->
         <dependency>
             <groupId>org.redisson</groupId>
             <artifactId>redisson-spring-data-34</artifactId>
             <version>${redisson.version}</version>
         </dependency>
-        
+
         <!-- ================================== -->
         <!--              sa token              -->
         <!-- ================================== -->
-        
+
         <dependency>
             <groupId>cn.dev33</groupId>
             <artifactId>sa-token-spring-boot3-starter</artifactId>
             <version>${sa-token.version}</version>
         </dependency>
-        
+
         <!-- Sa-Token 整合 RedisTemplate -->
         <dependency>
             <groupId>cn.dev33</groupId>
             <artifactId>sa-token-redis-template</artifactId>
             <version>${sa-token.version}</version>
         </dependency>
-        
+
         <!-- 提供 Redis 连接池 -->
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-pool2</artifactId>
         </dependency>
-        
-        
+
+
         <!-- ================================== -->
         <!--             JSON 处理              -->
         <!-- ================================== -->
@@ -186,13 +187,13 @@
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
-        
+
         <!-- Jackson JSR310 时间类型支持 -->
         <dependency>
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jsr310</artifactId>
         </dependency>
-        
+
         <!-- ================================== -->
         <!--             工具类库               -->
         <!-- ================================== -->
@@ -202,34 +203,34 @@
             <artifactId>commons-lang3</artifactId>
             <version>${commons-lang3.version}</version>
         </dependency>
-        
+
         <dependency>
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-all</artifactId>
             <version>5.8.39</version>
         </dependency>
-        
+
         <!-- Lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
         </dependency>
-        
+
         <!-- MapStruct 对象映射 -->
         <dependency>
             <groupId>org.mapstruct</groupId>
             <artifactId>mapstruct</artifactId>
             <version>${mapstruct.version}</version>
         </dependency>
-        
+
         <!-- BCrypt 密码加密 -->
         <dependency>
             <groupId>at.favre.lib</groupId>
             <artifactId>bcrypt</artifactId>
             <version>${bcrypt.version}</version>
         </dependency>
-        
+
         <!-- ================================== -->
         <!--             API 文档               -->
         <!-- ================================== -->
@@ -239,28 +240,28 @@
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
         </dependency>
-        
+
         <!-- 腾讯OSS -->
         <dependency>
             <groupId>com.qcloud</groupId>
             <artifactId>cos_api</artifactId>
             <version>5.6.227</version>
         </dependency>
-        
+
         <!-- 腾讯云 STS -->
         <dependency>
             <groupId>com.qcloud</groupId>
             <artifactId>cos-sts_api</artifactId>
             <version>3.1.1</version>
         </dependency>
-        
+
         <!-- 阿里支付SDK -->
         <dependency>
             <groupId>com.alipay.sdk</groupId>
             <artifactId>alipay-sdk-java</artifactId>
             <version>4.40.476.ALL</version>
         </dependency>
-        
+
         <!-- ================================== -->
         <!--             测试依赖               -->
         <!-- ================================== -->
@@ -269,7 +270,7 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
-        
+
         <dependency>
             <groupId>org.mybatis.spring.boot</groupId>
             <artifactId>mybatis-spring-boot-starter-test</artifactId>
@@ -319,7 +320,7 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
-    
+
     <build>
         <plugins>
             <plugin>
