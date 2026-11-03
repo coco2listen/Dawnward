@@ -170,6 +170,18 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
             return "参数错误";
         }
 
+        // 本地已支付直接成功，不依赖支付宝二次查询；非 PENDING 的其他状态不查询、不发放
+        MembershipOrder localOrder = membershipOrderMapper.selectByOutTradeNo(outTradeNo);
+        if (localOrder != null) {
+            if ("PAID".equals(localOrder.getPaymentStatus())) {
+                return "success";
+            }
+            if (!"PENDING".equals(localOrder.getPaymentStatus())) {
+                log.warn("同步返回订单状态不可支付 outTradeNo={} status={}", outTradeNo, localOrder.getPaymentStatus());
+                return "订单状态异常：" + localOrder.getPaymentStatus();
+            }
+        }
+
         // 主动查询支付宝确认支付状态（在数据库事务之外）
         AlipayTradeQueryRequest queryRequest = new AlipayTradeQueryRequest();
         JSONObject queryBiz = new JSONObject();
