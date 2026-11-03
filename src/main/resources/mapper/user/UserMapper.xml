@@ -32,7 +32,8 @@
     </sql>
     <update id="updateAvatarById">
         update user u
-        set u.user_avatar = #{avatarUrl}
+        set u.user_avatar = #{avatarUrl},
+            u.edit_time = #{editTime}
         where u.id = #{avatarCosKey}
           and u.deleted = 0
     </update>

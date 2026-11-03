@@ -39,6 +39,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.CollectionUtils;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
@@ -273,6 +274,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
 
         // 更新用户
         User userToDb = UserConverter.INSTANCE.adminEditDtoToEntity(adminEditUserDTO);
+        // 编辑时间只记录资料字段（名称、头像、简介）的人工修改；仅改角色不刷新
+        boolean profileChanged = adminEditUserDTO.getUserName() != null
+            || adminEditUserDTO.getUserProfile() != null
+            || adminEditUserDTO.getUserAvatar() != null;
+        if (profileChanged) {
+            userToDb.setEditTime(LocalDateTime.now());
+        }
         boolean updateResult = this.updateById(userToDb);
         ThrowUtils.throwIfFalse(updateResult, ErrorCode.INTERNAL_SERVER_ERROR, "更新数据库失败");
 
@@ -310,6 +318,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         User userToDb = UserConverter.INSTANCE.editDtoToEntity(editSelfDTO);
         Long currentUserId = authSessionApi.currentSession().getId();
         userToDb.setId(currentUserId);
+        userToDb.setEditTime(LocalDateTime.now());
         boolean updateResult = this.updateById(userToDb);
         ThrowUtils.throwIfFalse(updateResult, ErrorCode.INTERNAL_SERVER_ERROR, "更新数据库失败");
         

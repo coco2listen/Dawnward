@@ -22,9 +22,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -66,6 +68,8 @@ class QuestionReviewModelTest extends AbstractIntegrationTest {
     QuestionReviewMapper questionReviewMapper;
     @Autowired
     QuestionBankMapper questionBankMapper;
+    @Autowired
+    JdbcTemplate jdbc;
 
     private final String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
     private User author;
@@ -317,6 +321,66 @@ class QuestionReviewModelTest extends AbstractIntegrationTest {
         assertThat(questionMapper.selectById(id)).isNull();
     }
 
+    // ========== 编辑时间：只在用户或管理员编辑内容时刷新 ==========
+
+    @Test
+    void userEditingContent_refreshesEditTime() throws Exception {
+        Cookie authorCookie = login(author);
+        long id = createQuestion(authorCookie, "etUser");
+        LocalDateTime longAgo = resetEditTime(id);
+
+        edit(authorCookie, id, "edited " + suffix).andExpectOk();
+
+        assertThat(editTime(id)).isAfter(longAgo);
+    }
+
+    @Test
+    void adminEditingContent_refreshesEditTime() throws Exception {
+        Cookie adminCookie = login(admin);
+        long id = createQuestion(login(author), "etAdmin");
+        LocalDateTime longAgo = resetEditTime(id);
+
+        mockMvc.perform(put("/questions/admin")
+            .cookie(adminCookie).header(HttpHeaders.USER_AGENT, USER_AGENT)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"id\":\"%d\",\"content\":\"admin edited\"}".formatted(id))).andReturn();
+
+        assertThat(editTime(id)).isAfter(longAgo);
+    }
+
+    @Test
+    void reviewing_keepsEditTime() throws Exception {
+        Cookie adminCookie = login(admin);
+        long id = createQuestion(login(author), "etReview");
+        LocalDateTime longAgo = resetEditTime(id);
+
+        review(adminCookie, id, adminVersion(adminCookie, id), APPROVED, "ok").andExpectOk();
+
+        assertThat(questionMapper.selectById(id).getReviewStatus()).isEqualTo(APPROVED);
+        assertThat(editTime(id)).isEqualTo(longAgo);
+    }
+
+    @Test
+    void thumbAndFavouriteCountChanges_keepEditTime() throws Exception {
+        Cookie authorCookie = login(author);
+        Cookie adminCookie = login(admin);
+        long id = createQuestion(authorCookie, "etCount");
+        review(adminCookie, id, adminVersion(adminCookie, id), APPROVED, "ok").andExpectOk();
+        LocalDateTime longAgo = resetEditTime(id);
+
+        mockMvc.perform(post("/thumbs/questions/{id}", String.valueOf(id))
+                .cookie(authorCookie).header(HttpHeaders.USER_AGENT, USER_AGENT))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        mockMvc.perform(post("/favourites/questions/{id}", String.valueOf(id))
+                .cookie(authorCookie).header(HttpHeaders.USER_AGENT, USER_AGENT))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+
+        Question question = questionMapper.selectById(id);
+        assertThat(question.getThumbNum()).isEqualTo(1);
+        assertThat(question.getFavourNum()).isEqualTo(1);
+        assertThat(editTime(id)).isEqualTo(longAgo);
+    }
+
     // ========== helpers ==========
 
     private record Outcome(MvcResult result) {
@@ -325,6 +389,17 @@ class QuestionReviewModelTest extends AbstractIntegrationTest {
             assertThat(new ObjectMapper().readTree(result.getResponse().getContentAsString()).get("code").asInt())
                 .isEqualTo(200);
         }
+    }
+
+    /** 把 edit_time 置为一天前并返回该值，便于区分“刷新”与“未刷新”。 */
+    private LocalDateTime resetEditTime(long id) {
+        LocalDateTime longAgo = LocalDateTime.now().minusDays(1).withNano(0);
+        jdbc.update("update question set edit_time = ? where id = ?", longAgo, id);
+        return longAgo;
+    }
+
+    private LocalDateTime editTime(long id) {
+        return jdbc.queryForObject("select edit_time from question where id = ?", LocalDateTime.class, id);
     }
 
     private Outcome review(Cookie cookie, long questionId, int version, int status, String message) throws Exception {

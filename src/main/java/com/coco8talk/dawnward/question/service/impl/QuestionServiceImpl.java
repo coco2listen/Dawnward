@@ -565,6 +565,8 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         if (reviewStatus != null) {
             wrapper.set(Question::getReviewStatus, reviewStatus);
         }
+        // 内容编辑才刷新编辑时间；审核与计数变化走各自的更新语句，不经过这里
+        questionToDb.setEditTime(LocalDateTime.now());
         boolean updateResult = this.update(questionToDb, wrapper);
         ThrowUtils.throwIfFalse(updateResult, ErrorCode.INTERNAL_SERVER_ERROR, "修改数据库失败");
     }

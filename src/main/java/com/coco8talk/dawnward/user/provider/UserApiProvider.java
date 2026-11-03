@@ -52,7 +52,7 @@ public class UserApiProvider implements UserApi {
 
     @Override
     public void updateAvatar(Long userId, String avatarUrl) {
-        userMapper.updateAvatarById(avatarUrl, String.valueOf(userId));
+        userMapper.updateAvatarById(avatarUrl, String.valueOf(userId), LocalDateTime.now(clock));
     }
 
     /** 加入调用方事务并对用户行加锁，使同一用户的并发续期串行累计；仅保证数据库事务内原子。 */
