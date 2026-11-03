@@ -26,7 +26,8 @@ import com.coco8talk.dawnward.common.util.DtoValidationUtil;
 import com.coco8talk.dawnward.auth.api.CurrentUserProvider;
 import com.coco8talk.dawnward.common.util.QueryWrapperUtil;
 import com.coco8talk.dawnward.common.cache.MultiLevelCache;
-import org.apache.commons.lang3.StringUtils;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -239,7 +240,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         // 排序
         String sortField = queryQuestionReviewDTO.getSortField();
         String sortOrder = queryQuestionReviewDTO.getSortOrder();
-        if (StringUtils.isAllBlank(sortField, sortOrder)) {
+        if (StrUtil.isAllBlank(sortField, sortOrder)) {
             // 默认按审核时间倒序
             wrapper.orderByDesc(QuestionReview::getReviewTime).orderByDesc(QuestionReview::getId);
         } else {
@@ -255,7 +256,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
      * @param reviewVOList 审核VO列表
      */
     private void fillReviewVoExtraInfo(List<QuestionReviewVO> reviewVOList) {
-        if (reviewVOList == null || reviewVOList.isEmpty()) {
+        if (CollUtil.isEmpty(reviewVOList)) {
             return;
         }
         
@@ -378,7 +379,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
      */
     private void validateReviewMessage(String reviewMessage) {
         ThrowUtils.throwIfTrue(
-                StringUtils.isNotBlank(reviewMessage) &&
+                StrUtil.isNotBlank(reviewMessage) &&
                         reviewMessage.length() > QuestionReviewConstant.REVIEW_MESSAGE_MAX_LENGTH,
                 ErrorCode.BAD_REQUEST,
                 "审核意见长度不能超过" + QuestionReviewConstant.REVIEW_MESSAGE_MAX_LENGTH + "个字符");

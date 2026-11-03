@@ -10,7 +10,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  *
  * <p>全部走 MockMvc(真实注册 + 登录拿 Sa-Token cookie),每个错误响应同时断言 HTTP 状态码与
  * {@code ApiResponse.code}。每个用例用唯一账号与题目自造数据,不清理共享库。
- * {@link QuestionApi} 用 {@link SpyBean} 包装,仅用于注入"插入之后计数失败"。
+ * {@link QuestionApi} 用 {@link MockitoSpyBean} 包装,仅用于注入"插入之后计数失败"。
  */
 @AutoConfigureMockMvc
 abstract class AbstractInteractionIdempotencyTest extends AbstractIntegrationTest {
@@ -58,7 +58,7 @@ abstract class AbstractInteractionIdempotencyTest extends AbstractIntegrationTes
     @Autowired
     QuestionMapper questionMapper;
 
-    @SpyBean
+    @MockitoSpyBean
     QuestionApi questionApi;
 
     private ExecutorService pool;

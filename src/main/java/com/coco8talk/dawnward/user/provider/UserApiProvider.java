@@ -1,5 +1,6 @@
 package com.coco8talk.dawnward.user.provider;
 
+import cn.hutool.core.collection.CollUtil;
 import com.coco8talk.dawnward.user.api.UserApi;
 import com.coco8talk.dawnward.user.api.UserView;
 import com.coco8talk.dawnward.user.model.entity.User;
@@ -31,10 +32,10 @@ public class UserApiProvider implements UserApi {
 
     @Override
     public List<UserView> getByIds(Collection<Long> userIds) {
-        if (userIds == null || userIds.isEmpty()) {
+        if (CollUtil.isEmpty(userIds)) {
             return Collections.emptyList();
         }
-        return userMapper.selectBatchIds(userIds).stream()
+        return userMapper.selectByIds(userIds).stream()
                 .filter(Objects::nonNull)
                 .map(UserApiProvider::toView)
                 .toList();

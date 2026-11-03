@@ -5,7 +5,7 @@ import org.redisson.api.RBucket;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 
 /**
  * {@link CacheStore} 的生产实现:基于 Redisson {@link RBucket} 的远端 String 存储。
@@ -31,7 +31,7 @@ public class RedisCacheStore implements CacheStore {
     @Override
     public void set(String key, String value, long ttlMillis) {
         RBucket<String> bucket = redissonClient.getBucket(key);
-        bucket.set(value, ttlMillis, TimeUnit.MILLISECONDS);
+        bucket.set(value, Duration.ofMillis(ttlMillis));
     }
 
     @Override

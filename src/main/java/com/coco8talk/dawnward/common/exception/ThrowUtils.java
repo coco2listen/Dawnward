@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.common.exception;
 
 import com.coco8talk.dawnward.common.exception.ErrorCode;
-import org.apache.commons.lang3.StringUtils;
+import cn.hutool.core.util.StrUtil;
 
 /**
  * 异常快捷抛出工具类
@@ -69,7 +69,7 @@ public class ThrowUtils {
      * @param trace          错误信息
      */
     public static void throwIfBlank(String str, ErrorCode errorCode, String trace) {
-        if (StringUtils.isBlank(str)) {
+        if (StrUtil.isBlank(str)) {
             throw new BusinessException(errorCode.getCode(), trace);
         }
     }

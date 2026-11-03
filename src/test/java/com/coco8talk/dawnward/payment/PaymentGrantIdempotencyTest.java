@@ -21,7 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpHeaders;
@@ -66,7 +66,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 支付完成唯一发放与并发续费：异步通知与同步返回共用同一个支付完成操作。
  *
  * <p>全程走 HTTP，用 mapper 断言数据库最终状态。验签与支付宝客户端用替换 Bean 控制，
- * {@link UserApi} 用 {@link SpyBean} 仅为注入“发放失败”。只保证数据库事务内原子，不涉及 Redis 会话与外部支付系统。
+ * {@link UserApi} 用 {@link MockitoSpyBean} 仅为注入“发放失败”。只保证数据库事务内原子，不涉及 Redis 会话与外部支付系统。
  */
 @AutoConfigureMockMvc
 class PaymentGrantIdempotencyTest extends AbstractIntegrationTest {
@@ -93,7 +93,7 @@ class PaymentGrantIdempotencyTest extends AbstractIntegrationTest {
     AlipaySignatureVerifier signatureVerifier;
     @MockitoBean
     AlipayClient alipayClient;
-    @SpyBean
+    @MockitoSpyBean
     UserApi userApi;
 
     @Value("${coco8talk.alipay.app-id}")

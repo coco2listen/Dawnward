@@ -45,6 +45,7 @@ public interface QuestionReviewConverter {
      * @param entityPage 待转换的实体分页
      * @return 转换结果
      */
+    @Mapping(target = "pages", ignore = true)
     Page<QuestionReviewVO> entityPageToVoPage(Page<QuestionReview> entityPage);
     
     /**
