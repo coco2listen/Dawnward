@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.filestorage.internal;
+package com.coco8talk.dawnward.filestorage.config;
 
 import com.qcloud.cos.COSClient;
 import com.qcloud.cos.ClientConfig;

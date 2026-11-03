@@ -4,7 +4,7 @@ import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
 import com.coco8talk.dawnward.auth.api.AuthSessionApi;
 import com.coco8talk.dawnward.auth.api.UserRoleEnums;
-import com.coco8talk.dawnward.filestorage.internal.service.AvatarServiceImpl;
+import com.coco8talk.dawnward.filestorage.service.impl.AvatarServiceImpl;
 import com.coco8talk.dawnward.common.constant.CommonConstant;
 import com.coco8talk.dawnward.user.model.entity.User;
 import com.coco8talk.dawnward.user.mapper.UserMapper;

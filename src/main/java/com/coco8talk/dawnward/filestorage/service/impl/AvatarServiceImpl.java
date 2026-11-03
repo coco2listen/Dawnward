@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.filestorage.internal.service;
+package com.coco8talk.dawnward.filestorage.service.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.coco8talk.dawnward.common.response.ApiResponse;
@@ -7,10 +7,10 @@ import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import com.coco8talk.dawnward.user.api.UserApi;
 import com.coco8talk.dawnward.user.api.UserView;
 import com.coco8talk.dawnward.user.api.UserDeletionCleaner;
-import com.coco8talk.dawnward.filestorage.internal.service.AvatarService;
-import com.coco8talk.dawnward.filestorage.internal.AvatarCredentials;
-import com.coco8talk.dawnward.filestorage.internal.GetCredentialsConfigService;
-import com.coco8talk.dawnward.filestorage.internal.GetKeyService;
+import com.coco8talk.dawnward.filestorage.service.AvatarService;
+import com.coco8talk.dawnward.filestorage.integration.AvatarCredentials;
+import com.coco8talk.dawnward.filestorage.integration.GetCredentialsConfigService;
+import com.coco8talk.dawnward.filestorage.integration.GetKeyService;
 import com.qcloud.cos.COSClient;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;

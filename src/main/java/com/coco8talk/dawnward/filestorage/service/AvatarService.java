@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.filestorage.internal.service;
+package com.coco8talk.dawnward.filestorage.service;
 
 import com.coco8talk.dawnward.common.response.ApiResponse;
 

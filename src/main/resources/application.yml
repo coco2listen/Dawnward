@@ -43,8 +43,8 @@ spring:
       # 连接保活配置
       keep-alive: true                                # 连接保活
 
-      # 监控配置（模块化重构后：service 在各模块 internal.service / internal.bank.service，mapper 在 internal.persistence）
-      aop-patterns: "com.coco8talk.dawnward..service.*,com.coco8talk.dawnward..persistence.*"
+      # 监控配置（service 在各模块 service/service.impl，mapper 在各模块 mapper）
+      aop-patterns: "com.coco8talk.dawnward..service.*,com.coco8talk.dawnward..mapper.*"
       filters: stat,wall,slf4j                        # 启用监控、防火墙、日志过滤器
 
       # 过滤器详细配置
@@ -164,7 +164,7 @@ mybatis-plus:
       insert-strategy: NOT_NULL                     # 插入策略
       update-strategy: NOT_NULL                     # 更新策略
   mapper-locations: classpath:mapper/**/*.xml          # Mapper XML文件位置
-  # 模块化重构后实体分散在各模块 internal.persistence；扫描基础包(递归)即可覆盖全部实体
+  # 实体分散在各模块 model.entity；扫描基础包(递归)即可覆盖全部实体
   type-aliases-package: com.coco8talk.dawnward
 
 # ====================================

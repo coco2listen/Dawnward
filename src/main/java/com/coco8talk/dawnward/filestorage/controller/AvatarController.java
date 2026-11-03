@@ -1,7 +1,7 @@
-package com.coco8talk.dawnward.filestorage.internal.web;
+package com.coco8talk.dawnward.filestorage.controller;
 
 import com.coco8talk.dawnward.common.response.ApiResponse;
-import com.coco8talk.dawnward.filestorage.internal.service.AvatarService;
+import com.coco8talk.dawnward.filestorage.service.AvatarService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.filestorage.internal;
+package com.coco8talk.dawnward.filestorage.integration;
 
 import cn.hutool.core.util.StrUtil;
 import com.tencent.cloud.cos.util.Jackson;

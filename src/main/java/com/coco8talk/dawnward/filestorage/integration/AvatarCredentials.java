@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.filestorage.internal;
+package com.coco8talk.dawnward.filestorage.integration;
 
 import com.coco8talk.dawnward.common.exception.ErrorCode;
 import com.coco8talk.dawnward.common.exception.ThrowUtils;

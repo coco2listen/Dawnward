@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.filestorage.internal;
+package com.coco8talk.dawnward.filestorage.integration;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.coco8talk.dawnward.common.exception.ErrorCode;
