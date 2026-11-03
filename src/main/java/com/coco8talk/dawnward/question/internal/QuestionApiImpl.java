@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.coco8talk.dawnward.question.QuestionApi;
 import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
+import com.coco8talk.dawnward.shared.cache.MultiLevelCache;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 /**
@@ -15,10 +17,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class QuestionApiImpl implements QuestionApi {
 
-    private final QuestionMapper questionMapper;
+    private static final String DETAIL_KEY_PREFIX = "question:detail:";
 
-    public QuestionApiImpl(QuestionMapper questionMapper) {
+    private final QuestionMapper questionMapper;
+    private final MultiLevelCache questionDetailCache;
+
+    public QuestionApiImpl(QuestionMapper questionMapper,
+                           @Qualifier("questionDetailCache") MultiLevelCache questionDetailCache) {
         this.questionMapper = questionMapper;
+        this.questionDetailCache = questionDetailCache;
     }
 
     @Override
@@ -47,6 +54,8 @@ public class QuestionApiImpl implements QuestionApi {
             return;
         }
         questionMapper.incrementThumbNum(questionId, delta);
+        // 计数随调用方事务提交后失效详情缓存,回滚则保留
+        questionDetailCache.evictAfterCommit(DETAIL_KEY_PREFIX + questionId);
     }
 
     @Override
@@ -55,6 +64,7 @@ public class QuestionApiImpl implements QuestionApi {
             return;
         }
         questionMapper.incrementFavourNum(questionId, delta);
+        questionDetailCache.evictAfterCommit(DETAIL_KEY_PREFIX + questionId);
     }
 
     @Override
