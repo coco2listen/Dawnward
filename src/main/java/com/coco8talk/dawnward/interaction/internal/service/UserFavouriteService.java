@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.coco8talk.dawnward.shared.Result;
 import com.coco8talk.dawnward.interaction.internal.persistence.UserFavourite;
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.coco8talk.dawnward.question.QuestionForBankVO;
+import com.coco8talk.dawnward.question.api.QuestionForBankVO;
 
 /**
  * 题目收藏service层

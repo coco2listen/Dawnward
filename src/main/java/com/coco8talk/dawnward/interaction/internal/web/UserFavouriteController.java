@@ -2,7 +2,7 @@ package com.coco8talk.dawnward.interaction.internal.web;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.coco8talk.dawnward.shared.Result;
-import com.coco8talk.dawnward.question.QuestionForBankVO;
+import com.coco8talk.dawnward.question.api.QuestionForBankVO;
 import com.coco8talk.dawnward.interaction.internal.service.UserFavouriteService;
 import com.coco8talk.dawnward.shared.util.IdUtils;
 import io.swagger.v3.oas.annotations.Operation;

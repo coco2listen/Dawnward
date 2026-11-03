@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.coco8talk.dawnward.user.internal.model.dto.AdminEditUserDTO;
 import com.coco8talk.dawnward.user.internal.model.dto.CreateUserDTO;
 import com.coco8talk.dawnward.user.internal.model.dto.EditSelfDTO;
-import com.coco8talk.dawnward.auth.SessionUserDTO;
+import com.coco8talk.dawnward.auth.api.SessionUserDTO;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.model.vo.LoginUserVO;
 import com.coco8talk.dawnward.user.internal.model.vo.UserForAdminVO;

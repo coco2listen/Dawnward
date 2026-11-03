@@ -4,7 +4,7 @@ import com.coco8talk.dawnward.interaction.internal.persistence.UserFavouriteMapp
 import com.coco8talk.dawnward.interaction.internal.persistence.UserThumbMapper;
 import com.coco8talk.dawnward.interaction.internal.service.UserFavouriteService;
 import com.coco8talk.dawnward.interaction.internal.service.UserThumbService;
-import com.coco8talk.dawnward.question.QuestionDeletionCleaner;
+import com.coco8talk.dawnward.question.api.QuestionDeletionCleaner;
 import com.coco8talk.dawnward.shared.HttpStatusEnum;
 import com.coco8talk.dawnward.shared.ThrowUtils;
 import lombok.extern.slf4j.Slf4j;

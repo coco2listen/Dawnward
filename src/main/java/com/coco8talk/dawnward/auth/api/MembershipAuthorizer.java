@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.auth;
+package com.coco8talk.dawnward.auth.api;
 
 /**
  * 查看仅会员可见答案的唯一授权入口。

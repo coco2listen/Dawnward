@@ -1,6 +1,6 @@
 package com.coco8talk.dawnward.user;
 
-import com.coco8talk.dawnward.auth.UserRoleEnums;
+import com.coco8talk.dawnward.auth.api.UserRoleEnums;
 import com.coco8talk.dawnward.shared.BizException;
 import com.coco8talk.dawnward.user.internal.UserApiImpl;
 import com.coco8talk.dawnward.user.internal.persistence.User;

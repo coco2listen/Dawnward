@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.auth;
+package com.coco8talk.dawnward.auth.api;
 
 /** 其它模块获取"当前登录用户"的唯一入口，屏蔽 Sa-Token / session 细节。 */
 public interface CurrentUserProvider {

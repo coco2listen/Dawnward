@@ -4,7 +4,7 @@ import com.coco8talk.dawnward.question.internal.model.dto.CreateQuestionDTO;
 import com.coco8talk.dawnward.question.internal.model.dto.EditQuestionDTO;
 import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.model.vo.QuestionForAdminVO;
-import com.coco8talk.dawnward.question.QuestionForBankVO;
+import com.coco8talk.dawnward.question.api.QuestionForBankVO;
 import com.coco8talk.dawnward.question.internal.model.vo.QuestionVO;
 import org.mapstruct.Mapper;
 import org.mapstruct.ReportingPolicy;

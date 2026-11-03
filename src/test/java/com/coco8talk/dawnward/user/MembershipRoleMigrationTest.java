@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.user;
 
 import com.coco8talk.dawnward.AbstractIntegrationTest;
-import com.coco8talk.dawnward.auth.UserRoleEnums;
+import com.coco8talk.dawnward.auth.api.UserRoleEnums;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
 import org.junit.jupiter.api.Test;

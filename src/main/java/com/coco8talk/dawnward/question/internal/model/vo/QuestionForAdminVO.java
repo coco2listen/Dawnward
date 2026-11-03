@@ -3,7 +3,7 @@ package com.coco8talk.dawnward.question.internal.model.vo;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.coco8talk.dawnward.question.internal.model.vo.QuestionReviewVO;
-import com.coco8talk.dawnward.user.UserView;
+import com.coco8talk.dawnward.user.api.UserView;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;

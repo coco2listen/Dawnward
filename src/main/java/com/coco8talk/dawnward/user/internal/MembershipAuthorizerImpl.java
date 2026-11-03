@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.user.internal;
 
-import com.coco8talk.dawnward.auth.MembershipAuthorizer;
-import com.coco8talk.dawnward.auth.UserRoleEnums;
+import com.coco8talk.dawnward.auth.api.MembershipAuthorizer;
+import com.coco8talk.dawnward.auth.api.UserRoleEnums;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
 import org.springframework.stereotype.Component;

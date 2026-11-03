@@ -5,7 +5,7 @@ import com.coco8talk.dawnward.shared.CommonConstant;
 import com.coco8talk.dawnward.shared.HttpStatusEnum;
 import com.coco8talk.dawnward.interaction.internal.RedisKeyUtil;
 import com.coco8talk.dawnward.shared.lock.DistributedLock;
-import com.coco8talk.dawnward.auth.CurrentUserProvider;
+import com.coco8talk.dawnward.auth.api.CurrentUserProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBitSet;
 import org.redisson.api.RedissonClient;

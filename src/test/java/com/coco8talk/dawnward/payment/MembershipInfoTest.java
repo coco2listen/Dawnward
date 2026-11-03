@@ -2,7 +2,7 @@ package com.coco8talk.dawnward.payment;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
-import com.coco8talk.dawnward.auth.UserRoleEnums;
+import com.coco8talk.dawnward.auth.api.UserRoleEnums;
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipPrice;
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipPriceMapper;
 import com.coco8talk.dawnward.user.internal.persistence.User;

@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.interaction;
 
 import com.coco8talk.dawnward.AbstractIntegrationTest;
-import com.coco8talk.dawnward.question.QuestionApi;
+import com.coco8talk.dawnward.question.api.QuestionApi;
 import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
 import com.jayway.jsonpath.JsonPath;

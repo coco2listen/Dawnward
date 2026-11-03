@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.auth;
+package com.coco8talk.dawnward.auth.api;
 
 /**
  * 认证模块常量字段

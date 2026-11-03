@@ -2,7 +2,7 @@ package com.coco8talk.dawnward.question;
 
 import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
-import com.coco8talk.dawnward.auth.UserRoleEnums;
+import com.coco8talk.dawnward.auth.api.UserRoleEnums;
 import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
 import com.coco8talk.dawnward.shared.CommonConstant;

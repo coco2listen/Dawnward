@@ -2,7 +2,7 @@ package com.coco8talk.dawnward.interaction.internal.persistence;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.coco8talk.dawnward.question.QuestionForBankVO;
+import com.coco8talk.dawnward.question.api.QuestionForBankVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;

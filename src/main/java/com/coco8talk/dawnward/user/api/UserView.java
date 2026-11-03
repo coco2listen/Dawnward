@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.user;
+package com.coco8talk.dawnward.user.api;
 
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;

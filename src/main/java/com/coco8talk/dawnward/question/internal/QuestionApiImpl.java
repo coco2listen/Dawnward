@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.question.internal;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.coco8talk.dawnward.question.QuestionApi;
+import com.coco8talk.dawnward.question.api.QuestionApi;
 import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
 import com.coco8talk.dawnward.shared.cache.MultiLevelCache;

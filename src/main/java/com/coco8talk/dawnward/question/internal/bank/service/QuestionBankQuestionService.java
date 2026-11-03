@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.coco8talk.dawnward.shared.Result;
 import com.coco8talk.dawnward.question.internal.bank.model.dto.CreateQbqDTO;
 import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankQuestion;
-import com.coco8talk.dawnward.question.QuestionForBankVO;
+import com.coco8talk.dawnward.question.api.QuestionForBankVO;
 import jakarta.validation.constraints.Positive;
 
 import java.util.List;

@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.question;
+package com.coco8talk.dawnward.question.api;
 
 /**
  * 题目模块对外公开 API。

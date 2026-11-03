@@ -3,7 +3,7 @@ package com.coco8talk.dawnward.payment.internal.service;
 import com.coco8talk.dawnward.payment.internal.MembershipDuration;
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrder;
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrderMapper;
-import com.coco8talk.dawnward.user.UserApi;
+import com.coco8talk.dawnward.user.api.UserApi;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,6 +1,6 @@
 package com.coco8talk.dawnward.question.internal.bank.model.vo;
 
-import com.coco8talk.dawnward.user.UserView;
+import com.coco8talk.dawnward.user.api.UserView;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;

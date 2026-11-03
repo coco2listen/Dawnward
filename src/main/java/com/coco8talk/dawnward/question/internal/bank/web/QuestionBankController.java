@@ -3,7 +3,7 @@ package com.coco8talk.dawnward.question.internal.bank.web;
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.coco8talk.dawnward.shared.Result;
-import com.coco8talk.dawnward.auth.AuthConstant;
+import com.coco8talk.dawnward.auth.api.AuthConstant;
 import com.coco8talk.dawnward.shared.HttpStatusEnum;
 import com.coco8talk.dawnward.question.internal.bank.model.dto.AddQuestionBankDTO;
 import com.coco8talk.dawnward.question.internal.bank.model.dto.DeleteQuestionBankDTO;

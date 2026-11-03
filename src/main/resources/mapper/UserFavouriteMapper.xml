@@ -14,7 +14,7 @@
     <sql id="Base_Column_List">
         id,user_id,question_id,create_time
     </sql>
-    <resultMap id="QuestionForBankVoMap" type="com.coco8talk.dawnward.question.QuestionForBankVO">
+    <resultMap id="QuestionForBankVoMap" type="com.coco8talk.dawnward.question.api.QuestionForBankVO">
         <id property="id" column="id"/>
         <result property="title" column="title"/>
         <result property="tags" column="tags"

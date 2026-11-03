@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.user.internal;
 
-import com.coco8talk.dawnward.user.UserApi;
-import com.coco8talk.dawnward.user.UserView;
+import com.coco8talk.dawnward.user.api.UserApi;
+import com.coco8talk.dawnward.user.api.UserView;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
 import com.coco8talk.dawnward.shared.BizException;

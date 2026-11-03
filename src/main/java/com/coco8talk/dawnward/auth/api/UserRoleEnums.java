@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.auth;
+package com.coco8talk.dawnward.auth.api;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

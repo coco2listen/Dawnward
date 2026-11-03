@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.user;
+package com.coco8talk.dawnward.user.api;
 
 /**
  * 用户删除时的同步清理端口（依赖倒置）。user 模块删除用户时回调所有实现，

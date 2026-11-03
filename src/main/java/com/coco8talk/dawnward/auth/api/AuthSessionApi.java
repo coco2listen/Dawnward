@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.auth;
+package com.coco8talk.dawnward.auth.api;
 
 public interface AuthSessionApi {
     void login(SessionUserDTO principal);

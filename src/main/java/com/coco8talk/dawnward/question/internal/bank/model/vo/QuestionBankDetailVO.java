@@ -1,8 +1,8 @@
 package com.coco8talk.dawnward.question.internal.bank.model.vo;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.coco8talk.dawnward.question.QuestionForBankVO;
-import com.coco8talk.dawnward.user.UserView;
+import com.coco8talk.dawnward.question.api.QuestionForBankVO;
+import com.coco8talk.dawnward.user.api.UserView;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;

@@ -1,8 +1,8 @@
 package com.coco8talk.dawnward.auth.internal;
 
 import cn.dev33.satoken.stp.StpUtil;
-import com.coco8talk.dawnward.auth.AuthConstant;
-import com.coco8talk.dawnward.auth.SessionUserDTO;
+import com.coco8talk.dawnward.auth.api.AuthConstant;
+import com.coco8talk.dawnward.auth.api.SessionUserDTO;
 import com.coco8talk.dawnward.shared.HttpStatusEnum;
 import com.coco8talk.dawnward.shared.BizException;
 import com.coco8talk.dawnward.shared.ThrowUtils;

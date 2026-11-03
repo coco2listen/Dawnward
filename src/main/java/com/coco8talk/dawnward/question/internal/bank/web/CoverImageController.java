@@ -4,7 +4,7 @@ import com.coco8talk.dawnward.shared.Result;
 import com.coco8talk.dawnward.question.internal.bank.service.CoverImageService;
 import com.coco8talk.dawnward.shared.util.IdUtils;
 import cn.dev33.satoken.annotation.SaCheckRole;
-import com.coco8talk.dawnward.auth.AuthConstant;
+import com.coco8talk.dawnward.auth.api.AuthConstant;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

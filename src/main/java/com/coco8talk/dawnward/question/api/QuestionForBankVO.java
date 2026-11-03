@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.question;
+package com.coco8talk.dawnward.question.api;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;

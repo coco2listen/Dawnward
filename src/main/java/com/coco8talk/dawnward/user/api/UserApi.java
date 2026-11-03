@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.user;
+package com.coco8talk.dawnward.user.api;
 
 import java.time.Period;
 import java.util.Collection;

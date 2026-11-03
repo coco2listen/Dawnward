@@ -18,7 +18,7 @@
         id,question_bank_id,question_id,user_id,sort_order,create_time,
         update_time
     </sql>
-    <resultMap id="QuestionForBankVoMap" type="com.coco8talk.dawnward.question.QuestionForBankVO">
+    <resultMap id="QuestionForBankVoMap" type="com.coco8talk.dawnward.question.api.QuestionForBankVO">
         <id property="id" column="id"/>
         <result property="title" column="title"/>
         <result property="tags" column="tags"

@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.auth.internal;
 
-import com.coco8talk.dawnward.auth.AuthSessionApi;
-import com.coco8talk.dawnward.auth.SessionUserDTO;
+import com.coco8talk.dawnward.auth.api.AuthSessionApi;
+import com.coco8talk.dawnward.auth.api.SessionUserDTO;
 import org.springframework.stereotype.Component;
 
 /**
