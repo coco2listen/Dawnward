@@ -2,6 +2,7 @@ package com.coco8talk.dawnward.user;
 
 import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
+import com.coco8talk.dawnward.auth.AuthSessionApi;
 import com.coco8talk.dawnward.auth.UserRoleEnums;
 import com.coco8talk.dawnward.filestorage.internal.service.AvatarServiceImpl;
 import com.coco8talk.dawnward.shared.CommonConstant;
@@ -60,6 +61,8 @@ class UserDeletionChainTest extends AbstractIntegrationTest {
     UserMapper userMapper;
     @SpyBean
     AvatarServiceImpl avatarService;
+    @SpyBean
+    AuthSessionApi authSessionApi;
 
     @Test
     void deleteUser_success_marksDeletedAndCleansAvatarWithUserId() throws Exception {
@@ -99,6 +102,22 @@ class UserDeletionChainTest extends AbstractIntegrationTest {
         User target = insertUser("tgt", UserRoleEnums.NORMAL);
         Cookie targetCookie = login(target);
         doThrow(new IllegalStateException("boom")).when(userMapper).deleteById(anyLong());
+
+        deleteUser(adminCookie, target.getId())
+            .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value(500));
+
+        assertThat(deletedOf(target.getId())).isZero();
+        verify(avatarService, never()).onUserDeleted(anyLong());
+        mockMvc.perform(get("/user/me").cookie(targetCookie).header(HttpHeaders.USER_AGENT, USER_AGENT))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+    }
+
+    @Test
+    void deleteUser_sessionLogoutThrows_rollsBackWithoutAvatarCleanup() throws Exception {
+        Cookie adminCookie = login(insertUser("adm", UserRoleEnums.ADMIN));
+        User target = insertUser("tgt", UserRoleEnums.NORMAL);
+        Cookie targetCookie = login(target);
+        doThrow(new IllegalStateException("redis down")).when(authSessionApi).logoutById(target.getId());
 
         deleteUser(adminCookie, target.getId())
             .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value(500));

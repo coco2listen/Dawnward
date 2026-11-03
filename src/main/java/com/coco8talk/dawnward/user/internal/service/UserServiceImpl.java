@@ -195,21 +195,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         boolean deleteResult = this.removeById(userId);
         ThrowUtils.throwIfFalse(deleteResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "从数据库删除失败");
 
-        // 会话与外部头像不属于数据库事务：提交后各自独立清理，失败只记录日志，不影响删除结果
-        runAfterCommit(() -> {
+        // 会话注销失败必须让删除整体回滚，避免出现“用户已删除但旧令牌仍有效”的状态
+        authSessionApi.logoutById(userId);
+
+        // 外部头像不属于数据库事务：提交后独立清理，失败只记录日志，不影响删除结果
+        runAfterCommit(() -> deletionCleaners.forEach(c -> {
             try {
-                authSessionApi.logoutById(userId);
+                c.onUserDeleted(userId);
             } catch (Exception e) {
-                log.error("用户删除后注销会话失败，userId={}", userId, e);
+                log.error("用户删除后清理关联数据失败，userId={}，cleaner={}", userId, c.getClass().getSimpleName(), e);
             }
-            deletionCleaners.forEach(c -> {
-                try {
-                    c.onUserDeleted(userId);
-                } catch (Exception e) {
-                    log.error("用户删除后清理关联数据失败，userId={}，cleaner={}", userId, c.getClass().getSimpleName(), e);
-                }
-            });
-        });
+        }));
 
         return Result.success(HttpStatusEnum.OK);
     }
