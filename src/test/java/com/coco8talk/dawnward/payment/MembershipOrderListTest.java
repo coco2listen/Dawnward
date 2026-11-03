@@ -236,7 +236,7 @@ class MembershipOrderListTest extends AbstractIntegrationTest {
         String outTradeNo = submit(user, "MONTH", 1, insertPrice("MONTH", 1)).outTradeNo;
 
         MembershipOrder stored = orderMapper.selectByOutTradeNo(outTradeNo);
-        assertThat(stored.getCreatedAt()).isEqualTo(FIXED_NOW);
+        assertThat(stored.getCreateTime()).isEqualTo(FIXED_NOW);
         assertThat(stored.getStartTime()).isEqualTo(FIXED_NOW);
         assertThat(stored.getEndTime()).isEqualTo(FIXED_NOW.plusMonths(1));
         JsonNode item = list(user, "1", "10").path("records").get(0);
@@ -506,7 +506,7 @@ class MembershipOrderListTest extends AbstractIntegrationTest {
     }
 
     /** 直接写库造订单，用于构造指定状态与创建时间。 */
-    private MembershipOrder insertOrder(TestUser user, String paymentStatus, LocalDateTime createdAt) {
+    private MembershipOrder insertOrder(TestUser user, String paymentStatus, LocalDateTime createTime) {
         MembershipOrder order = new MembershipOrder();
         order.setUserId(user.id);
         order.setOutOrderNo("t" + UUID.randomUUID().toString().replace("-", ""));
@@ -517,10 +517,10 @@ class MembershipOrderListTest extends AbstractIntegrationTest {
         order.setCurrency("CNY");
         order.setPaymentStatus(paymentStatus);
         order.setPaymentMethod("ALIPAY");
-        order.setStartTime(createdAt);
-        order.setEndTime(createdAt.plusMonths(1));
-        order.setCreatedAt(createdAt);
-        order.setUpdatedAt(createdAt);
+        order.setStartTime(createTime);
+        order.setEndTime(createTime.plusMonths(1));
+        order.setCreateTime(createTime);
+        order.setUpdateTime(createTime);
         assertThat(orderMapper.insert(order)).isEqualTo(1);
         return order;
     }

@@ -86,10 +86,10 @@ public class MembershipOrder {
     /**
      * 记录创建时间
      */
-    private LocalDateTime createdAt;
+    private LocalDateTime createTime;
     
     /**
      * 记录最后更新时间
      */
-    private LocalDateTime updatedAt;
+    private LocalDateTime updateTime;
 }

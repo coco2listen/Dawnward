@@ -33,7 +33,6 @@ public interface MembershipOrderConverter {
      */
     @Mapping(target = "outTradeNo", source = "outOrderNo")
     @Mapping(target = "status", source = "paymentStatus")
-    @Mapping(target = "createTime", source = "createdAt")
     MembershipOrderCreateVO entityToCreateVo(MembershipOrder membershipOrder);
 
     /**
@@ -44,6 +43,5 @@ public interface MembershipOrderConverter {
      */
     @Mapping(target = "outTradeNo", source = "outOrderNo")
     @Mapping(target = "status", source = "paymentStatus")
-    @Mapping(target = "createTime", source = "createdAt")
     MembershipOrderVO entityToOrderVo(MembershipOrder membershipOrder);
 }
