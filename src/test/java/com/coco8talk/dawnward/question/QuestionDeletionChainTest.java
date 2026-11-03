@@ -219,6 +219,16 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
         readDetail(q.getId()).andExpect(status().isOk());
     }
 
+    @Test
+    void batchDelete_onlyAlreadySoftDeletedQuestions_treatedAsNonexistent() throws Exception {
+        User admin = insertUser("adm", UserRoleEnums.ADMIN);
+        Question q = seedQuestion(admin.getId());
+        jdbcTemplate.update("update question set deleted = id where id = ?", q.getId());
+
+        batchDelete(login(admin), q.getId())
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(400));
+    }
+
     // ========== helpers ==========
 
     private static String detailKey(Long id) {

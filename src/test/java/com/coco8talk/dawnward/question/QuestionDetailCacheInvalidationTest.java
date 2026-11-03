@@ -35,6 +35,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -61,6 +63,8 @@ class QuestionDetailCacheInvalidationTest extends AbstractIntegrationTest {
     private static final int REJECTED = 2;
 
     @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    @Autowired
     MockMvc mockMvc;
     @Autowired
     UserMapper userMapper;
@@ -69,20 +73,37 @@ class QuestionDetailCacheInvalidationTest extends AbstractIntegrationTest {
     @Autowired
     QuestionService questionService;
     @Autowired
-    MultiLevelCache questionDetailCache;
-    @Autowired
     CacheStore cacheStore;
     @Autowired
     TransactionTemplate transactionTemplate;
 
     @MockitoSpyBean
     QuestionReviewMapper questionReviewMapper;
+    @MockitoSpyBean(name = "questionDetailCache")
+    MultiLevelCache questionDetailCache;
 
     private final List<Long> seededQuestionIds = new ArrayList<>();
 
     @AfterEach
     void evictSeededKeys() {
         seededQuestionIds.forEach(id -> questionDetailCache.evict(detailKey(id)));
+    }
+
+    @Test
+    void readDetail_questionSoftDeletedBeforeViewCounterUpdate_viewNumUnchanged() throws Exception {
+        User owner = insertUser("own", UserRoleEnums.NORMAL);
+        Question question = seedQuestion(owner.getId(), APPROVED);
+        doAnswer(invocation -> {
+            Object detail = invocation.callRealMethod();
+            jdbcTemplate.update("update question set deleted = id where id = ?", question.getId());
+            return detail;
+        }).when(questionDetailCache).get(anyString(), any(), any());
+
+        readDetail(question.getId());
+
+        Long viewNum = jdbcTemplate.queryForObject(
+            "select view_num from question where id = ?", Long.class, question.getId());
+        assertThat(viewNum).isZero();
     }
 
     @Test

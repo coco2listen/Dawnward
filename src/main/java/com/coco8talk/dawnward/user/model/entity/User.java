@@ -107,6 +107,6 @@ public class User implements Serializable {
     /**
      * 逻辑删除 0-正常 其余为被删行id
      */
-    @TableLogic
+    @TableLogic(delval = "id")
     private Long deleted;
 }

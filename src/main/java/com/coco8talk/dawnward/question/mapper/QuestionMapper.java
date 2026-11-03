@@ -27,7 +27,7 @@ public interface QuestionMapper extends BaseMapper<Question> {
      * @return 存在的题目Id列表
     */
     @Select("<script>" +
-            "select id from question where id in " +
+            "select q.id from question q where q.deleted = 0 and q.id in " +
             "<foreach collection='uniqueQuestionIds' item='id' open='(' separator=',' close=')'>" +
             "#{id}" +
             "</foreach>" +
@@ -41,7 +41,7 @@ public interface QuestionMapper extends BaseMapper<Question> {
      * @param delta      增量（可正可负）
      * @return 受影响行数
      */
-    @Update("update question set thumb_num = greatest(thumb_num + #{delta}, 0) where id = #{questionId}")
+    @Update("update question q set q.thumb_num = greatest(q.thumb_num + #{delta}, 0) where q.id = #{questionId} and q.deleted = 0")
     int incrementThumbNum(@Param("questionId") Long questionId, @Param("delta") int delta);
 
     /**
@@ -51,7 +51,7 @@ public interface QuestionMapper extends BaseMapper<Question> {
      * @param delta      增量（可正可负）
      * @return 受影响行数
      */
-    @Update("update question set favour_num = greatest(favour_num + #{delta}, 0) where id = #{questionId}")
+    @Update("update question q set q.favour_num = greatest(q.favour_num + #{delta}, 0) where q.id = #{questionId} and q.deleted = 0")
     int incrementFavourNum(@Param("questionId") Long questionId, @Param("delta") int delta);
 
     /**
@@ -72,7 +72,7 @@ public interface QuestionMapper extends BaseMapper<Question> {
      * @param questionId 题目ID
      * @return 受影响行数
      */
-    @Update("update question set view_num = ifnull(view_num, 0) + 1 where id = #{questionId}")
+    @Update("update question q set q.view_num = ifnull(q.view_num, 0) + 1 where q.id = #{questionId} and q.deleted = 0")
     int incrementViewNum(@Param("questionId") Long questionId);
 }
 

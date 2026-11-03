@@ -13,6 +13,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -57,6 +58,9 @@ abstract class AbstractInteractionIdempotencyTest extends AbstractIntegrationTes
 
     @Autowired
     QuestionMapper questionMapper;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
 
     @MockitoSpyBean
     QuestionApi questionApi;
@@ -128,6 +132,16 @@ abstract class AbstractInteractionIdempotencyTest extends AbstractIntegrationTes
         assertThat(counter(questionMapper.selectById(questionId))).isZero();
     }
 
+    /** 题目被软删除（deleted 写入行 ID）。 */
+    void softDeleteQuestion(Long questionId) {
+        jdbcTemplate.update("update question set deleted = id where id = ?", questionId);
+    }
+
+    /** 绕过 {@code @TableLogic} 读取题目计数列，已删除题目也能读到。 */
+    long rawCounter(String column, Long questionId) {
+        return jdbcTemplate.queryForObject("select " + column + " from question where id = ?", Long.class, questionId);
+    }
+
     private List<Outcome> fireConcurrently(java.util.function.Supplier<MockHttpServletRequestBuilder> request,
                                            Cookie cookie) throws Exception {
         pool = Executors.newFixedThreadPool(CONCURRENCY);
@@ -159,7 +173,7 @@ abstract class AbstractInteractionIdempotencyTest extends AbstractIntegrationTes
     }
 
     /** 发送一次请求,把结果(含异常)收集为 {@link Outcome},不吞异常。 */
-    private Outcome send(MockHttpServletRequestBuilder request, Cookie cookie) {
+    Outcome send(MockHttpServletRequestBuilder request, Cookie cookie) {
         try {
             MvcResult result = mockMvc.perform(request.cookie(cookie).header(HttpHeaders.USER_AGENT, USER_AGENT))
                 .andReturn();
@@ -174,7 +188,7 @@ abstract class AbstractInteractionIdempotencyTest extends AbstractIntegrationTes
         return outcomes.stream().filter(o -> o.status() == status && o.code() == status).count();
     }
 
-    private Cookie registerAndLogin() throws Exception {
+    Cookie registerAndLogin() throws Exception {
         String account = "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
         String register = """
             {"userAccount":"%s","userPassword":"Passw0rd!","checkPassword":"Passw0rd!"}
@@ -198,7 +212,7 @@ abstract class AbstractInteractionIdempotencyTest extends AbstractIntegrationTes
         return cookie;
     }
 
-    private Long seedApprovedQuestion() {
+    Long seedApprovedQuestion() {
         Question question = new Question();
         question.setTitle("interaction-idem-" + UUID.randomUUID());
         question.setContent("content");

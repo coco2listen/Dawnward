@@ -31,8 +31,9 @@
         vip_expire_time,create_time,edit_time,update_time,deleted
     </sql>
     <update id="updateAvatarById">
-        update user
-        set user_avatar = #{avatarUrl}
-        where id = #{avatarCosKey}
+        update user u
+        set u.user_avatar = #{avatarUrl}
+        where u.id = #{avatarCosKey}
+          and u.deleted = 0
     </update>
 </mapper>

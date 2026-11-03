@@ -6,6 +6,7 @@ import com.coco8talk.dawnward.auth.api.AuthSessionApi;
 import com.coco8talk.dawnward.auth.api.UserRoleEnums;
 import com.coco8talk.dawnward.filestorage.service.impl.AvatarServiceImpl;
 import com.coco8talk.dawnward.common.constant.CommonConstant;
+import com.coco8talk.dawnward.user.api.UserApi;
 import com.coco8talk.dawnward.user.model.entity.User;
 import com.coco8talk.dawnward.user.mapper.UserMapper;
 import jakarta.servlet.http.Cookie;
@@ -27,6 +28,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -63,6 +65,8 @@ class UserDeletionChainTest extends AbstractIntegrationTest {
     AvatarServiceImpl avatarService;
     @MockitoSpyBean
     AuthSessionApi authSessionApi;
+    @MockitoSpyBean
+    UserApi userApi;
 
     @Test
     void deleteUser_success_marksDeletedAndCleansAvatarWithUserId() throws Exception {
@@ -144,7 +148,53 @@ class UserDeletionChainTest extends AbstractIntegrationTest {
             .contains("java.lang.IllegalStateException: cos down");
     }
 
+    @Test
+    void deleteUser_sameAccountRegisteredAndDeletedTwice_secondDeleteSucceeds() throws Exception {
+        Cookie adminCookie = login(insertUser("adm", UserRoleEnums.ADMIN));
+        String account = "tw" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+
+        long firstId = register(account);
+        deleteUser(adminCookie, firstId).andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        long secondId = register(account);
+        assertThat(secondId).isNotEqualTo(firstId);
+        deleteUser(adminCookie, secondId).andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+
+        assertThat(deletedOf(firstId)).isEqualTo(firstId);
+        assertThat(deletedOf(secondId)).isEqualTo(secondId);
+    }
+
+    @Test
+    void confirmAvatarUpload_userSoftDeletedAfterExistenceCheck_avatarNotUpdated() throws Exception {
+        User user = insertUser("avt", UserRoleEnums.NORMAL);
+        Cookie cookie = login(user);
+        doAnswer(invocation -> {
+            Object view = invocation.callRealMethod();
+            jdbcTemplate.update("update user set deleted = id where id = ?", user.getId());
+            return view;
+        }).when(userApi).getById(anyLong());
+
+        mockMvc.perform(get("/avatar/confirmAvatarUpload").cookie(cookie).header(HttpHeaders.USER_AGENT, USER_AGENT));
+
+        String avatar = jdbcTemplate.queryForObject(
+            "select user_avatar from user where id = ?", String.class, user.getId());
+        assertThat(avatar).isNull();
+    }
+
     // ========== helpers ==========
+
+    private long register(String account) throws Exception {
+        MvcResult result = mockMvc.perform(post("/user/register")
+                .header(HttpHeaders.USER_AGENT, USER_AGENT)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"userAccount":"%s","userPassword":"Passw0rd!","checkPassword":"Passw0rd!"}
+                    """.formatted(account)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andReturn();
+        return Long.parseLong(com.jayway.jsonpath.JsonPath
+            .read(result.getResponse().getContentAsString(), "$.data").toString());
+    }
 
     private ResultActions deleteUser(Cookie admin, Long userId) throws Exception {
         return mockMvc.perform(delete("/user/admin").cookie(admin).header(HttpHeaders.USER_AGENT, USER_AGENT)
