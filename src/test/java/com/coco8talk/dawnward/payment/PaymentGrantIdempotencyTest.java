@@ -53,6 +53,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -229,6 +231,25 @@ class PaymentGrantIdempotencyTest extends AbstractIntegrationTest {
         } finally {
             reset(userApi);
         }
+    }
+
+    @Test
+    void syncReturn_whenAlreadyPaid_returnsSuccessWithoutQueryingAlipay() throws Exception {
+        TestUser user = registerAndLogin();
+        String outTradeNo = createOrder(user, "MONTH", 1);
+        when(signatureVerifier.verify(anyMap())).thenReturn(true);
+        assertNotify(outTradeNo, AMOUNT, "TRADE_SUCCESS", "success");
+        LocalDateTime afterGrant = expire(user);
+        assertThat(afterGrant).isEqualTo(FIXED_NOW.plusMonths(1));
+
+        reset(alipayClient);
+        when(alipayClient.execute(any(AlipayTradeQueryRequest.class)))
+            .thenThrow(new AlipayApiException("query timeout"));
+        assertReturn(outTradeNo, "支付成功");
+
+        verify(alipayClient, never()).execute(any(AlipayTradeQueryRequest.class));
+        assertPaid(outTradeNo);
+        assertThat(expire(user)).isEqualTo(afterGrant);
     }
 
     @Test
