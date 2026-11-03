@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.auth.internal;
+package com.coco8talk.dawnward.auth.config;
 
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import org.springframework.context.annotation.Configuration;

@@ -1,8 +1,9 @@
-package com.coco8talk.dawnward.auth.internal;
+package com.coco8talk.dawnward.auth.provider;
 
 import com.coco8talk.dawnward.auth.api.CurrentUserProvider;
 import com.coco8talk.dawnward.auth.api.SessionUserDTO;
 import com.coco8talk.dawnward.auth.api.UserRoleEnums;
+import com.coco8talk.dawnward.auth.util.SessionManagerUtil;
 import com.coco8talk.dawnward.common.exception.ErrorCode;
 import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import org.springframework.stereotype.Component;

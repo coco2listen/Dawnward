@@ -1,4 +1,4 @@
-package com.coco8talk.dawnward.auth.internal;
+package com.coco8talk.dawnward.auth.service.impl;
 
 import cn.dev33.satoken.stp.StpInterface;
 import cn.dev33.satoken.stp.StpUtil;
