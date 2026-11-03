@@ -45,7 +45,8 @@ public class UserController {
      * @return 用户 id
      */
     @PostMapping("/register")
-    @Operation(summary = "用户注册", description = "用户注册功能；返回：用户 id")
+    @Operation(operationId = "userRegister",
+        summary = "用户注册", description = "用户注册功能；返回：用户 id")
     public Result<Long> userRegister(@RequestBody @Valid RegisterUserDTO registerUserDTO) {
         log.info("用户注册请求: {}", registerUserDTO);
         return userService.userRegister(registerUserDTO);
@@ -58,7 +59,8 @@ public class UserController {
      * @return 脱敏用户信息（LoginUserVO）
      */
     @PostMapping("/login")
-    @Operation(summary = "用户登录", description = "用户登录功能；返回：脱敏用户信息（LoginUserVO）")
+    @Operation(operationId = "userLogin",
+        summary = "用户登录", description = "用户登录功能；返回：脱敏用户信息（LoginUserVO）")
     public Result<LoginUserVO> userLogin(@RequestBody @Valid LoginUserDTO loginUserDTO) {
         log.info("用户登录请求: {}", loginUserDTO);
         return userService.userLogin(loginUserDTO);
@@ -70,7 +72,8 @@ public class UserController {
      * @return 处理结果
      */
     @PostMapping("/logout")
-    @Operation(summary = "注销用户", description = "用户退出登录态；返回：处理结果")
+    @Operation(operationId = "userLogout",
+        summary = "注销用户", description = "用户退出登录态；返回：处理结果")
     public Result<Void> userLogout() {
         log.info("用户注销请求");
         return userService.userLogout();
@@ -83,7 +86,8 @@ public class UserController {
      * @return 携带用户 id 的响应结果
      */
     @PostMapping("/admin")
-    @Operation(summary = "添加用户（管理员）", description = "管理员创建用户（管理员）；返回：携带用户 id 的响应结果")
+    @Operation(operationId = "adminCreateUser",
+        summary = "添加用户（管理员）", description = "管理员创建用户（管理员）；返回：携带用户 id 的响应结果")
     @SaCheckRole(UserConstant.ADMIN_USER_ROLE)
     public Result<Long> adminCreateUser(@RequestBody @Valid CreateUserDTO createUserDTO) {
         log.info("管理员创建用户请求: {}", createUserDTO);
@@ -97,7 +101,8 @@ public class UserController {
      * @return 删除结果 成功-true
      */
     @DeleteMapping("/admin")
-    @Operation(summary = "删除用户（管理员）", description = "管理员根据用户id删除用户（管理员）；返回：删除结果 成功-true")
+    @Operation(operationId = "adminDeleteUser",
+        summary = "删除用户（管理员）", description = "管理员根据用户id删除用户（管理员）；返回：删除结果 成功-true")
     @SaCheckRole(UserConstant.ADMIN_USER_ROLE)
     public Result<Void> adminDeleteUser(@RequestBody @Valid DeleteUserDTO deleteUserDTO) {
         log.info("管理员删除用户请求: {}", deleteUserDTO);
@@ -111,7 +116,8 @@ public class UserController {
      * @return 更新结果
      */
     @PutMapping("/admin")
-    @Operation(summary = "更新用户（管理员）", description = "管理员更新用户信息（管理员）；返回：更新结果")
+    @Operation(operationId = "adminEditUser",
+        summary = "更新用户（管理员）", description = "管理员更新用户信息（管理员）；返回：更新结果")
     @SaCheckRole(UserConstant.ADMIN_USER_ROLE)
     public Result<Void> adminEditUser(@RequestBody @Valid AdminEditUserDTO adminEditUserDTO) {
         log.info("管理员编辑用户请求: {}", adminEditUserDTO);
@@ -126,7 +132,8 @@ public class UserController {
      * @return 编辑结果 true-成功
      */
     @PutMapping("/me")
-    @Operation(summary = "编辑用户", description = "编辑用户自己的信息；返回：编辑结果 true-成功")
+    @Operation(operationId = "userEditSelf",
+        summary = "编辑用户", description = "编辑用户自己的信息；返回：编辑结果 true-成功")
     @SaCheckLogin
     public Result<Void> userEditSelf(@RequestBody @Valid EditSelfDTO editSelfDTO) {
         log.info("用户编辑自己的信息请求: {}", editSelfDTO);
@@ -141,7 +148,8 @@ public class UserController {
      * @return 如有错误抛出异常
      */
     @PutMapping("/me/password")
-    @Operation(summary = "修改密码", description = "用户编辑自己的用户密码；返回：如有错误抛出异常")
+    @Operation(operationId = "userEditOwnPassword",
+        summary = "修改密码", description = "用户编辑自己的用户密码；返回：如有错误抛出异常")
     @SaCheckLogin
     public Result<Void> userEditOwnPassword(@RequestBody @Valid EditOwnPasswordDTO editOwnPasswordDTO) {
         log.info("用户编辑自己的密码请求: {}", editOwnPasswordDTO);
@@ -155,7 +163,8 @@ public class UserController {
      * @return 用户详细信息
      */
     @GetMapping("/admin/{userId}")
-    @Operation(summary = "获取用户（管理员）", description = "根据用户id查询用户详细信息（仅管理员）；返回：用户详细信息")
+    @Operation(operationId = "adminQueryUserById",
+        summary = "获取用户（管理员）", description = "根据用户id查询用户详细信息（仅管理员）；返回：用户详细信息")
     @SaCheckRole(UserConstant.ADMIN_USER_ROLE)
     public Result<UserForAdminVO> adminQueryUserById(@Parameter(description = "查询用户的Id（字符串形式，避免大数精度丢失）") @PathVariable("userId") String userIdStr) {
         Long userId = IdUtils.parseId(userIdStr, "用户ID");
@@ -170,7 +179,8 @@ public class UserController {
      * @return 查询结果
      */
     @PostMapping("/admin/search")
-    @Operation(summary = "分页查询（管理员）", description = "根据条件分页查询用户（仅管理员）；返回：查询结果")
+    @Operation(operationId = "adminQueryUserPage",
+        summary = "分页查询（管理员）", description = "根据条件分页查询用户（仅管理员）；返回：查询结果")
     @SaCheckRole(UserConstant.ADMIN_USER_ROLE)
     public Result<Page<UserForAdminVO>> adminQueryUserPage(@RequestBody @Valid QueryUserDTO queryUserDTO) {
         log.info("管理员分页查询用户请求: {}", queryUserDTO);
@@ -184,7 +194,8 @@ public class UserController {
      * @return 当前登录用户 LoginUserVO
      */
     @GetMapping("/me")
-    @Operation(summary = "获取当前登录用户", description = "获取当前登录用户的脱敏信息；返回：当前登录用户 LoginUserVO")
+    @Operation(operationId = "currentUser",
+        summary = "获取当前登录用户", description = "获取当前登录用户的脱敏信息；返回：当前登录用户 LoginUserVO")
     @SaCheckLogin
     public Result<LoginUserVO> currentUser() {
         return userService.getCurrentLoginUser();
@@ -197,7 +208,8 @@ public class UserController {
      * @return 用户脱敏信息
      */
     @GetMapping("/{userId}")
-    @Operation(summary = "获取用户", description = "根据用户id查询用户脱敏信息；返回：用户脱敏信息")
+    @Operation(operationId = "queryUserById",
+        summary = "获取用户", description = "根据用户id查询用户脱敏信息；返回：用户脱敏信息")
     public Result<UserVO> queryUserById(@Parameter(description = "查询用户的Id（字符串形式，避免大数精度丢失）") @PathVariable("userId") String userIdStr) {
         Long userId = IdUtils.parseId(userIdStr, "用户ID");
         log.info("查询用户信息请求: userId={}", userId);
@@ -211,7 +223,8 @@ public class UserController {
      * @return 查询结果
      */
     @PostMapping("/search")
-    @Operation(summary = "分页查询", description = "根据条件分页查询用户脱敏信息；返回：查询结果")
+    @Operation(operationId = "queryUserPage",
+        summary = "分页查询", description = "根据条件分页查询用户脱敏信息；返回：查询结果")
     public Result<Page<UserVO>> queryUserPage(@RequestBody QueryUserDTO queryUserDTO) {
         log.info("分页查询用户请求: {}", queryUserDTO);
         ObjectMyUtil.throwIfAllFieldsAreEmptyOrBlank(queryUserDTO, HttpStatusEnum.BAD_REQUEST, "请输入合法的查询条件");

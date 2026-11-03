@@ -53,6 +53,19 @@ The `com.coco8talk` group and `coco8talk.*` configuration keys retain the author
 - Running the application locally is different: it uses `application.properties` and the real MySQL/Redis instances from steps 1–2.
 - The packaged application is `target/dawnward-0.0.1-SNAPSHOT.jar`.
 
+## API contract
+
+OpenAPI metadata and API descriptions are maintained in Java annotations. `OpenApiConfig` registers shared error responses and applies the annotated descriptions in `OpenApiDocumentation` to third-party pagination schemas; these documentation types do not change HTTP payloads.
+
+`docs/api/openapi.json` is the reviewed contract used for Apifox imports. `OpenApiDocsExportTest` compares the complete `/v3/api-docs` response with that contract and checks all local references. Test runs export the runtime document to `target/openapi/openapi.json` without overwriting the reviewed contract.
+
+When an API contract intentionally changes:
+
+1. Run `mvn -Dtest=OpenApiDocsExportTest test`. A contract difference fails the test and reports its JSON Pointer; the runtime export is still available.
+2. Review `git diff --no-index -- docs/api/openapi.json target/openapi/openapi.json`.
+3. After reviewing the change, copy the export with `cp target/openapi/openapi.json docs/api/openapi.json`.
+4. Run the test again and commit the annotation changes together with the updated contract.
+
 ## Updating an existing deployment
 
 The rename updates source code, configuration templates, and SQL scripts; it does not migrate an existing database. Set `coco8talk.datasource.database` in your local or deployment configuration to the database that contains your data. To adopt the new database name, back up and migrate the existing data before switching the connection. The initialization scripts are intended for new databases.

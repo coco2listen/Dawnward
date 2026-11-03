@@ -29,11 +29,10 @@ import java.util.TreeSet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * OpenAPI 契约集成测试：校验 {@code /v3/api-docs} 覆盖全部控制器，并把运行时文档导出到 {@code docs/api/openapi.json}。
+ * OpenAPI 契约集成测试：通过 HTTP 比较运行时文档与已提交的契约，并校验全部控制器。
  *
- * <p>导出文件是每次接口变更的人工审核依据（在 Apifox 中导入）。导出策略：每次运行都用运行时文档覆盖该文件，
- * 因此接口变化会直接体现为 {@code git diff}；写入后立即读回并与运行时文档逐字段比较，证明“内容与运行时一致”。
- * 文档只来自同一次 HTTP 响应，不依赖测试执行顺序，可重复运行。
+ * <p>{@code docs/api/openapi.json} 是只读基线，运行时文档导出到 {@code target/openapi/openapi.json}。
+ * 契约变化时先报告 JSON Pointer 差异，再由开发者审查并显式更新基线，避免测试覆盖后掩盖信息丢失。
  *
  * <p>通过 HTTP 访问真实端口：{@link TestRestTemplate} 会自动带上 {@code server.servlet.context-path}（{@code /api}）。
  */
@@ -41,8 +40,9 @@ class OpenApiDocsExportTest extends AbstractIntegrationTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /** 导出文件位置，相对仓库根目录（Maven 在仓库根目录运行测试）。 */
-    private static final Path EXPORT_FILE = Path.of("docs", "api", "openapi.json");
+    private static final Path CONTRACT_FILE = Path.of("docs", "api", "openapi.json");
+
+    private static final Path EXPORT_FILE = Path.of("target", "openapi", "openapi.json");
 
     /** 全部控制器的 {@code @RequestMapping} 基路径（{@code /user} 由 UserController 与 UserSignInController 共用）。 */
     private static final List<String> CONTROLLER_BASE_PATHS = List.of(
@@ -57,18 +57,49 @@ class OpenApiDocsExportTest extends AbstractIntegrationTest {
 
     @Test
     void apiDocs_returns200_coversAllControllers_andExportsContract() throws IOException {
+        JsonNode baseline = MAPPER.readTree(Files.readString(CONTRACT_FILE, StandardCharsets.UTF_8));
         ResponseEntity<String> response = restTemplate.getForEntity("/v3/api-docs", String.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode runtimeDoc = MAPPER.readTree(response.getBody());
+        exportAndVerify(runtimeDoc);
+        List<String> differences = new ArrayList<>();
+        collectDifferences("", baseline, runtimeDoc, differences);
+        assertThat(differences).as("运行时文档与契约基线的 JSON Pointer 差异").isEmpty();
         assertThat(runtimeDoc.path("openapi").asText()).startsWith("3.");
+        for (JsonNode ref : runtimeDoc.findValues("$ref")) {
+            assertThat(ref.asText()).startsWith("#/");
+            assertThat(runtimeDoc.at(ref.asText().substring(1)).isMissingNode())
+                .as("引用 %s 应存在", ref.asText()).isFalse();
+        }
 
         assertMetadata(runtimeDoc);
         assertCoversAllControllers(runtimeDoc);
         assertEveryOperationAndSchemaIsDocumented(runtimeDoc);
         assertEveryOperationDescribesErrorResponses(runtimeDoc);
+    }
 
-        exportAndVerify(runtimeDoc);
+    /** 对象忽略键顺序；数组保留顺序，缺失、类型和值的差异均报告到具体路径。 */
+    private static void collectDifferences(String pointer, JsonNode expected, JsonNode actual,
+                                           List<String> differences) {
+        if (expected.equals(actual)) {
+            return;
+        }
+        if (expected.isObject() && actual.isObject()) {
+            Set<String> fields = new TreeSet<>();
+            expected.fieldNames().forEachRemaining(fields::add);
+            actual.fieldNames().forEachRemaining(fields::add);
+            for (String field : fields) {
+                String escaped = field.replace("~", "~0").replace("/", "~1");
+                collectDifferences(pointer + "/" + escaped, expected.path(field), actual.path(field), differences);
+            }
+        } else if (expected.isArray() && actual.isArray()) {
+            for (int i = 0; i < Math.max(expected.size(), actual.size()); i++) {
+                collectDifferences(pointer + "/" + i, expected.path(i), actual.path(i), differences);
+            }
+        } else {
+            differences.add(pointer + ": expected=" + expected + ", actual=" + actual);
+        }
     }
 
     private static void assertMetadata(JsonNode doc) {
@@ -194,7 +225,7 @@ class OpenApiDocsExportTest extends AbstractIntegrationTest {
         Files.writeString(EXPORT_FILE, pretty, StandardCharsets.UTF_8);
 
         JsonNode exported = MAPPER.readTree(Files.readString(EXPORT_FILE, StandardCharsets.UTF_8));
-        assertThat(exported).as("导出的 docs/api/openapi.json 应与运行时文档一致").isEqualTo(runtimeDoc);
+        assertThat(exported).as("导出的 target/openapi/openapi.json 应与运行时文档一致").isEqualTo(runtimeDoc);
         Set<String> exportedPaths = new TreeSet<>();
         exported.path("paths").fieldNames().forEachRemaining(exportedPaths::add);
         assertThat(exportedPaths).isNotEmpty();

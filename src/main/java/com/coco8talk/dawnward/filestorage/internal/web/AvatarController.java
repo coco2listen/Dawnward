@@ -30,13 +30,15 @@ public class AvatarController {
     }
     
     @GetMapping("/getAvatarCredentials")
-    @Operation(summary = "获取头像上传凭证", description = "根据文件名获取头像上传到腾讯云 COS 所需的临时凭证")
+    @Operation(operationId = "getAvatarCredentials",
+        summary = "获取头像上传凭证", description = "根据文件名获取头像上传到腾讯云 COS 所需的临时凭证")
     public Result<Map<String, Object>> getAvatarCredentials(@Parameter(description = "待上传的头像文件名") @RequestParam String filename) {
         return avatarService.getAvatarCredentials(filename);
     }
     
     @GetMapping("/confirmAvatarUpload")
-    @Operation(summary = "确认头像上传", description = "确认头像上传完成，将头像地址保存到用户信息；返回：头像地址")
+    @Operation(operationId = "confirmAvatarUpload",
+        summary = "确认头像上传", description = "确认头像上传完成，将头像地址保存到用户信息；返回：头像地址")
     public Result<String> confirmAvatarUpload() {
         return avatarService.confirmAvatarUpload();
     }

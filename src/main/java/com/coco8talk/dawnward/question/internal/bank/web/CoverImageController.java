@@ -33,7 +33,8 @@ public class CoverImageController {
      * 为指定题库生成封面图片。
      */
     @PostMapping("/question-bank/{id}")
-    @Operation(summary = "为指定题库生成封面图片", description = "为指定题库生成封面图片并上传至腾讯云 COS；返回：封面图片结果")
+    @Operation(operationId = "generateBankCover",
+        summary = "为指定题库生成封面图片", description = "为指定题库生成封面图片并上传至腾讯云 COS；返回：封面图片结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<String> generateBankCover(@Parameter(description = "题库ID（字符串形式，避免大数精度丢失）") @PathVariable("id") String idStr) {
         Long id = IdUtils.parseId(idStr, "题库ID");
@@ -45,7 +46,8 @@ public class CoverImageController {
      * 批量为没有封面的题库生成封面图片。
      */
     @PostMapping("/question-bank/batch")
-    @Operation(summary = "批量为没有封面的题库生成封面图片", description = "仅为没有封面的题库批量生成封面图片，不覆盖已有封面；返回：处理的题库数量")
+    @Operation(operationId = "generateAllBankCovers",
+        summary = "批量为没有封面的题库生成封面图片", description = "仅为没有封面的题库批量生成封面图片，不覆盖已有封面；返回：处理的题库数量")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Integer> generateAllBankCovers() {
         log.info("请求批量为没有封面的题库生成封面图片");
