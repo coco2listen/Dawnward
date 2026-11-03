@@ -1,7 +1,7 @@
 package com.coco8talk.dawnward.question.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.coco8talk.dawnward.common.response.ApiResponse;
@@ -57,13 +57,22 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
     /**
      * 题库查询允许的排序字段：外部字段名 → 固定列
      */
-    private static final Map<String, SFunction<QuestionBank, ?>> SORT_WHITELIST = Map.of(
-        "id", QuestionBank::getId,
-        "title", QuestionBank::getTitle,
-        "questionCount", QuestionBank::getQuestionCount,
-        "createTime", QuestionBank::getCreateTime,
-        "editTime", QuestionBank::getEditTime,
-        "updateTime", QuestionBank::getUpdateTime);
+    private static final Map<String, String> SORT_WHITELIST = Map.of(
+        "id", "id",
+        "title", "title",
+        "questionCount", "question_count",
+        "createTime", "create_time",
+        "editTime", "edit_time",
+        "updateTime", "update_time");
+
+    /**
+     * 题库查询的完整投影：实体全部列，加按题库统计关联行数的子查询别名 question_count。
+     * 题目数不再存储，始终等于关联表中该题库的行数。
+     */
+    private static final String BANK_PROJECTION =
+        "id, title, picture, create_user_id, description, create_time, edit_time, update_time, deleted, "
+            + "(SELECT COUNT(*) FROM question_bank_question qbq WHERE qbq.question_bank_id = question_bank.id) "
+            + "AS question_count";
 
     private final UserApi userApi;
     private final QuestionBankQuestionService questionBankQuestionService;
@@ -202,7 +211,8 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
      */
     private QuestionBankDetailVO loadBankBaseDetail(Long questionBankId) {
         return questionBankDetailCache.get(detailKey(questionBankId), () -> {
-            QuestionBank questionBankById = this.getById(questionBankId);
+            QuestionBank questionBankById = this.getOne(
+                new QueryWrapper<QuestionBank>().select(BANK_PROJECTION).eq("id", questionBankId));
             if (questionBankById == null) {
                 return null; // 不存在:缓存空值哨兵防穿透
             }
@@ -220,7 +230,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         validateQueryQuestionBankDTO(queryQuestionBankDTO);
         
         // 创建查询条件
-        LambdaQueryWrapper<QuestionBank> wrapper = createQueryPageQuestionBankWrapper(queryQuestionBankDTO);
+        QueryWrapper<QuestionBank> wrapper = createQueryPageQuestionBankWrapper(queryQuestionBankDTO);
         Page<QuestionBank> questionBankPage = this.page(
             new Page<>(queryQuestionBankDTO.getCurrent(), queryQuestionBankDTO.getPageSize()),
             wrapper
@@ -274,7 +284,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         validateQueryQuestionBankDTO(queryQuestionBankDTO);
         
         // 创建查询条件
-        LambdaQueryWrapper<QuestionBank> wrapper = createQueryPageQuestionBankWrapper(queryQuestionBankDTO);
+        QueryWrapper<QuestionBank> wrapper = createQueryPageQuestionBankWrapper(queryQuestionBankDTO);
         Page<QuestionBank> questionBankPage = this.page(new Page<>(queryQuestionBankDTO.getCurrent(), queryQuestionBankDTO.getPageSize()), wrapper);
         List<QuestionBank> qbFromDb = questionBankPage.getRecords();
         if (CollectionUtils.isEmpty(qbFromDb)) {
@@ -377,43 +387,43 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
     /**
      * 创建查询条件
      */
-    private LambdaQueryWrapper<QuestionBank> createQueryPageQuestionBankWrapper(QueryQuestionBankDTO queryQuestionBankDTO) {
-        LambdaQueryWrapper<QuestionBank> wrapper = new LambdaQueryWrapper<>();
+    private QueryWrapper<QuestionBank> createQueryPageQuestionBankWrapper(QueryQuestionBankDTO queryQuestionBankDTO) {
+        QueryWrapper<QuestionBank> wrapper = new QueryWrapper<QuestionBank>().select(BANK_PROJECTION);
         
         // 根据题库ID查询
         Long questionBankId = queryQuestionBankDTO.getId();
         if (questionBankId != null) {
-            wrapper.eq(QuestionBank::getId, questionBankId);
+            wrapper.eq("id", questionBankId);
         }
         
         // 根据题库标题查询
         String title = queryQuestionBankDTO.getTitle();
         if (StrUtil.isNotBlank(title)) {
-            wrapper.like(QuestionBank::getTitle, title);
+            wrapper.like("title", title);
         }
         
         // 根据题库描述查询
         String description = queryQuestionBankDTO.getDescription();
         if (StrUtil.isNotBlank(description)) {
-            wrapper.like(QuestionBank::getDescription, description);
+            wrapper.like("description", description);
         }
         
         // 根据搜索关键词查询
         String searchText = queryQuestionBankDTO.getSearchText();
         if (StrUtil.isNotBlank(searchText)) {
-            wrapper.nested(i -> i.like(QuestionBank::getTitle, searchText)
+            wrapper.nested(i -> i.like("title", searchText)
                                  .or()
-                                 .like(QuestionBank::getDescription, searchText));
+                                 .like("description", searchText));
         }
         
         // 根据创建用户ID查询
         Long createUserId = queryQuestionBankDTO.getUserId();
         if (createUserId != null) {
-            wrapper.eq(QuestionBank::getCreateUserId, createUserId);
+            wrapper.eq("create_user_id", createUserId);
         }
         
         // 应用排序条件
-        return QueryWrapperUtil.applySorting(wrapper, queryQuestionBankDTO.getSortField(), queryQuestionBankDTO.getSortOrder(), SORT_WHITELIST);
+        return QueryWrapperUtil.applyColumnSorting(wrapper, queryQuestionBankDTO.getSortField(), queryQuestionBankDTO.getSortOrder(), SORT_WHITELIST);
     }
     
     /**

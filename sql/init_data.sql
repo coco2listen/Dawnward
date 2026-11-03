@@ -11,42 +11,42 @@ USE dawnward;
 -- ============================================================
 -- 1. 题库表 question_bank
 -- ============================================================
-INSERT INTO question_bank (id, title, picture, create_user_id, description, question_count, create_time, edit_time, update_time, deleted)
+INSERT INTO question_bank (id, title, picture, create_user_id, description, create_time, edit_time, update_time, deleted)
 VALUES (10001, 'Java 基础',
         'https://cdn.jsdelivr.net/gh/coco8talk/interview-assets@main/bank/java-basic.png',
         1,
         '涵盖 Java 语言核心知识点：面向对象、集合框架、JVM、并发编程、异常机制等。适用于 Java 后端岗位面试准备。',
-        7, '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0),
+        '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0),
        (10002, 'Spring 框架',
         'https://cdn.jsdelivr.net/gh/coco8talk/interview-assets@main/bank/spring.png',
         1,
         'Spring / Spring Boot / Spring Cloud 框架面试题，涵盖 IoC、AOP、自动配置、事务管理、微服务等。',
-        2, '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0),
+        '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0),
        (10003, '数据结构与算法',
         'https://cdn.jsdelivr.net/gh/coco8talk/interview-assets@main/bank/algorithm.png',
         1,
         '常见面试算法题与数据结构：数组、链表、树、图、动态规划、排序、LRU 缓存等。',
-        2, '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0),
+        '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0),
        (10004, '数据库',
         'https://cdn.jsdelivr.net/gh/coco8talk/interview-assets@main/bank/database.png',
         1,
         '关系型数据库（MySQL）与 NoSQL（Redis）面试题：索引、事务、锁、持久化、集群等。',
-        2, '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0),
+        '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0),
        (10005, '系统设计',
         'https://cdn.jsdelivr.net/gh/coco8talk/interview-assets@main/bank/system-design.png',
         1,
         '高并发、分布式、微服务架构等系统设计题，考察架构思维与工程落地能力。',
-        1, '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0),
+        '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0),
        (10006, '计算机网络',
         'https://cdn.jsdelivr.net/gh/coco8talk/interview-assets@main/bank/network.png',
         1,
         'HTTP/HTTPS、TCP/IP、DNS、WebSocket 等网络协议面试题，侧重高频考点。',
-        2, '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0),
+        '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0),
        (10007, '操作系统',
         'https://cdn.jsdelivr.net/gh/coco8talk/interview-assets@main/bank/os.png',
         1,
         '进程与线程管理、内存管理、IO 模型等操作系统核心概念，覆盖后端面试高频题。',
-        2, '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0);
+        '2026-06-20 10:00:00', '2026-06-20 10:00:00', '2026-06-20 10:00:00', 0);
 
 
 -- ============================================================

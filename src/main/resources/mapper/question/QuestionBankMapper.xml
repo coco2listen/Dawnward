@@ -10,7 +10,6 @@
         <result property="picture" column="picture"/>
         <result property="createUserId" column="create_user_id"/>
         <result property="description" column="description"/>
-        <result property="questionCount" column="question_count"/>
         <result property="createTime" column="create_time"/>
         <result property="editTime" column="edit_time"/>
         <result property="updateTime" column="update_time"/>

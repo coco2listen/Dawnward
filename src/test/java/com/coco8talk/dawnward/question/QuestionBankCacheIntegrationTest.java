@@ -11,7 +11,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -20,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * 验证 {@code GET /question-banks/{id}} 详情读经过多级缓存:第二次读应命中缓存,
- * 不再回库({@code QuestionBankMapper.selectById} 仅被调用一次)。
+ * 不再回库({@code QuestionBankMapper.selectOne}(详情带关联计数子查询的加载查询)仅被调用一次)。
  *
  * <p>用 {@link MockitoSpyBean} 包裹 {@link QuestionBankMapper} 统计回库次数。缓存键在测试前
  * 主动 evict,保证用例隔离。题目列表({@code questionPageVO})为每请求填充、不入缓存,
@@ -57,8 +58,8 @@ class QuestionBankCacheIntegrationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.code").value(200))
             .andExpect(jsonPath("$.data.id").value(bankId.toString()));
 
-        // selectById 只应被调用一次(第二次走缓存)
-        verify(questionBankMapper, times(1)).selectById(eq(bankId));
+        // 详情加载查询只应被调用一次(第二次走缓存)
+        verify(questionBankMapper, times(1)).selectOne(any(), anyBoolean());
     }
 
     /**
@@ -71,7 +72,6 @@ class QuestionBankCacheIntegrationTest extends AbstractIntegrationTest {
         bank.setTitle("cache-bank-" + System.nanoTime());
         bank.setDescription("cache bank desc");
         bank.setCreateUserId(1L);
-        bank.setQuestionCount(0);
         questionBankMapper.insert(bank);
         return bank.getId();
     }

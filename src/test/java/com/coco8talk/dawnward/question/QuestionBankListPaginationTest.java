@@ -183,7 +183,6 @@ class QuestionBankListPaginationTest extends AbstractIntegrationTest {
         QuestionBank bank = new QuestionBank();
         bank.setTitle("bank-page-" + UUID.randomUUID());
         bank.setCreateUserId(1L);
-        bank.setQuestionCount(0);
         questionBankMapper.insert(bank);
         return bank.getId();
     }

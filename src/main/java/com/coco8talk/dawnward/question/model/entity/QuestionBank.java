@@ -1,6 +1,7 @@
 package com.coco8talk.dawnward.question.model.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -44,8 +45,9 @@ public class QuestionBank {
     private String description;
     
     /**
-     * 题目数量
+     * 题目数量：不是表字段，由查询时的关联计数子查询别名 question_count 填充
      */
+    @TableField(exist = false)
     private Integer questionCount;
     
     /**

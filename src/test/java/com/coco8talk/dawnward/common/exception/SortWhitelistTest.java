@@ -23,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -75,6 +76,8 @@ class SortWhitelistTest extends AbstractIntegrationTest {
     QuestionBankMapper questionBankMapper;
     @Autowired
     QuestionReviewMapper questionReviewMapper;
+    @Autowired
+    JdbcTemplate jdbcTemplate;
 
     /** 一次用例的种子数据：每类三行，数值字段与插入顺序刻意不一致。 */
     private final class Fixture {
@@ -117,9 +120,14 @@ class SortWhitelistTest extends AbstractIntegrationTest {
                 bank.setTitle("bk" + (char) ('c' - i) + " " + token);
                 bank.setDescription("desc " + token);
                 bank.setCreateUserId(adminUser.getId());
-                bank.setQuestionCount(counts[i]);
                 questionBankMapper.insert(bank);
                 bankIds.add(bank.getId());
+                // 题目数由关联行数实时计算：按目标数量写入关联行
+                for (int n = 0; n < counts[i]; n++) {
+                    jdbcTemplate.update("insert into question_bank_question (id, question_bank_id, question_id, create_user_id) "
+                        + "values (?, ?, ?, ?)", ThreadLocalRandom.current().nextLong(1L << 40, Long.MAX_VALUE),
+                        bank.getId(), ThreadLocalRandom.current().nextLong(1L << 40, Long.MAX_VALUE), adminUser.getId());
+                }
             }
 
             int[] statuses = {2, 0, 1};
@@ -203,7 +211,7 @@ class SortWhitelistTest extends AbstractIntegrationTest {
     void questionBankSearch_whitelistedFields_orderByDatabaseValues() throws Exception {
         Fixture fixture = new Fixture();
         for (Endpoint endpoint : List.of(BANK_SEARCH, BANK_ADMIN_SEARCH)) {
-            assertSorted(fixture, endpoint, "questionCount", fixture.banks(), Comparator.comparing(QuestionBank::getQuestionCount), QuestionBank::getId);
+            assertSorted(fixture, endpoint, "questionCount", fixture.banks(), Comparator.comparing(bank -> relationCount(bank.getId())), QuestionBank::getId);
             assertSorted(fixture, endpoint, "title", fixture.banks(), Comparator.comparing(QuestionBank::getTitle), QuestionBank::getId);
             assertSorted(fixture, endpoint, "id", fixture.banks(), Comparator.comparing(QuestionBank::getId), QuestionBank::getId);
         }
@@ -302,6 +310,11 @@ class SortWhitelistTest extends AbstractIntegrationTest {
     }
 
     // ========== helpers ==========
+
+    private int relationCount(Long bankId) {
+        return jdbcTemplate.queryForObject(
+            "select count(*) from question_bank_question where question_bank_id = ?", Integer.class, bankId);
+    }
 
     /** 升序与降序各请求一次，期望顺序由数据库中实际的行/字段推出。 */
     private <E> void assertSorted(Fixture fixture, Endpoint endpoint, String field, List<E> rows,
