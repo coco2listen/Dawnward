@@ -1,8 +1,8 @@
 package com.coco8talk.dawnward.question;
 
 import com.coco8talk.dawnward.AbstractIntegrationTest;
-import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBank;
-import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankMapper;
+import com.coco8talk.dawnward.question.model.entity.QuestionBank;
+import com.coco8talk.dawnward.question.mapper.QuestionBankMapper;
 import com.coco8talk.dawnward.common.cache.MultiLevelCache;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

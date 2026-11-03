@@ -1,8 +1,8 @@
 package com.coco8talk.dawnward.smoke;
 
 import com.coco8talk.dawnward.AbstractIntegrationTest;
-import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
-import com.coco8talk.dawnward.question.internal.persistence.Question;
+import com.coco8talk.dawnward.question.mapper.QuestionMapper;
+import com.coco8talk.dawnward.question.model.entity.Question;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

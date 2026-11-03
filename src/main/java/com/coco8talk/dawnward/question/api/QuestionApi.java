@@ -2,7 +2,7 @@ package com.coco8talk.dawnward.question.api;
 
 /**
  * 题目模块对外公开 API。
- * 其他模块只能依赖此接口与公开 VO，不能直接访问 question.internal.*。
+ * 其他模块只能依赖此接口与公开 VO，不能直接访问 question 的非 api 子包。
  *
  * @author coco8talk
  */

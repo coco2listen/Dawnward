@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.coco8talk.dawnward.question.mapper.QuestionReviewMapper">
+
+    <resultMap id="BaseResultMap" type="com.coco8talk.dawnward.question.model.entity.QuestionReview">
+            <id property="id" column="id" />
+            <result property="questionId" column="question_id" />
+            <result property="reviewerId" column="reviewer_id" />
+            <result property="reviewStatus" column="review_status" />
+            <result property="reviewMessage" column="review_message" />
+            <result property="reviewTime" column="review_time" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,question_id,reviewer_id,review_status,review_message,review_time
+    </sql>
+
+    <!-- 每题最新一条审核记录：以审核时间和ID（均倒序）决胜 -->
+    <select id="listLatestByQuestionIds" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from (
+            select <include refid="Base_Column_List"/>,
+                   row_number() over (partition by question_id order by review_time desc, id desc) as rn
+            from question_review
+            where question_id in
+            <foreach collection="questionIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ) latest
+        where rn = 1
+    </select>
+</mapper>

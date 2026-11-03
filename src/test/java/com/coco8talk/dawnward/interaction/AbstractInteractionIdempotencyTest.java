@@ -2,8 +2,8 @@ package com.coco8talk.dawnward.interaction;
 
 import com.coco8talk.dawnward.AbstractIntegrationTest;
 import com.coco8talk.dawnward.question.api.QuestionApi;
-import com.coco8talk.dawnward.question.internal.persistence.Question;
-import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
+import com.coco8talk.dawnward.question.model.entity.Question;
+import com.coco8talk.dawnward.question.mapper.QuestionMapper;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;

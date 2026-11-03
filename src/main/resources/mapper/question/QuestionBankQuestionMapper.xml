@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.coco8talk.dawnward.question.mapper.QuestionBankQuestionMapper">
+
+    <resultMap id="BaseResultMap" type="com.coco8talk.dawnward.question.model.entity.QuestionBankQuestion">
+        <id property="id" column="id"/>
+        <result property="questionBankId" column="question_bank_id"/>
+        <result property="questionId" column="question_id"/>
+        <result property="createUserId" column="create_user_id"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+    
+    <sql id="Base_Column_List">
+        id,question_bank_id,question_id,user_id,sort_order,create_time,
+        update_time
+    </sql>
+    <resultMap id="QuestionForBankVoMap" type="com.coco8talk.dawnward.question.api.QuestionForBankVO">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="tags" column="tags"
+                typeHandler="com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="viewNum" column="view_num"/>
+        <result property="thumbNum" column="thumb_num"/>
+        <result property="favourNum" column="favour_num"/>
+        <result property="needVip" column="need_vip"/>
+    </resultMap>
+
+    <!-- 可见性(已通过且未删除)、排序、计数与分页在同一查询边界内完成;关联顺序相同以关联ID决胜 -->
+    <select id="selectVisibleQuestionsByBankId" resultMap="QuestionForBankVoMap">
+        SELECT q.id, q.title, q.tags, q.difficulty, q.view_num, q.thumb_num, q.favour_num, q.need_vip
+        FROM question_bank_question qbq
+                 JOIN question q ON q.id = qbq.question_id
+        WHERE qbq.question_bank_id = #{questionBankId}
+          AND q.review_status = 1
+          AND q.deleted = 0
+        ORDER BY qbq.sort_order ASC, qbq.id ASC
+    </select>
+</mapper>

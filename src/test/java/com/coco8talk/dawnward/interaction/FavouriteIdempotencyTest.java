@@ -3,7 +3,7 @@ package com.coco8talk.dawnward.interaction;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.coco8talk.dawnward.interaction.internal.persistence.UserFavourite;
 import com.coco8talk.dawnward.interaction.internal.persistence.UserFavouriteMapper;
-import com.coco8talk.dawnward.question.internal.persistence.Question;
+import com.coco8talk.dawnward.question.model.entity.Question;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.mockito.ArgumentMatchers.anyInt;

@@ -10,8 +10,7 @@ springdoc:
 logging:
   level:
     com.coco8talk.dawnward.user.mapper: INFO
-    com.coco8talk.dawnward.question.internal.persistence: INFO
-    com.coco8talk.dawnward.question.internal.bank.persistence: INFO
+    com.coco8talk.dawnward.question.mapper: INFO
     com.coco8talk.dawnward.interaction.internal.persistence: INFO
     com.coco8talk.dawnward.payment.internal.persistence: INFO
     org.apache.ibatis: INFO
