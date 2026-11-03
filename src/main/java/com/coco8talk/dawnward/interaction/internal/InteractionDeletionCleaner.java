@@ -53,16 +53,18 @@ public class InteractionDeletionCleaner implements QuestionDeletionCleaner {
         List<Long> existsQtIds = userThumbMapper.selectExistsThumbsByQuestionIds(questionIds);
         if (existsQtIds.isEmpty()) {
             log.info("没有找到与题目关联的点赞记录，跳过删除点赞记录");
+        } else {
+            int deleteThumbResult = userThumbMapper.deleteByIds(existsQtIds);
+            ThrowUtils.throwIfTrue(deleteThumbResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目点赞记录失败");
         }
-        int deleteThumbResult = userThumbMapper.deleteByIds(existsQtIds);
-        ThrowUtils.throwIfFalse(deleteThumbResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目点赞记录失败");
 
         // 批量删除题目收藏记录
         List<Long> existsQfIds = userFavouriteMapper.selectExistsFavouritesByQuestionIds(questionIds);
         if (existsQfIds.isEmpty()) {
             log.info("没有找到与题目关联的收藏记录，跳过删除收藏记录");
+        } else {
+            int deleteFavouriteResult = userFavouriteMapper.deleteByIds(existsQfIds);
+            ThrowUtils.throwIfTrue(deleteFavouriteResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目收藏记录失败");
         }
-        int deleteFavouriteResult = userFavouriteMapper.deleteByIds(existsQfIds);
-        ThrowUtils.throwIfFalse(deleteFavouriteResult <= 0, HttpStatusEnum.INTERNAL_SERVER_ERROR, "批量删除题目收藏记录失败");
     }
 }

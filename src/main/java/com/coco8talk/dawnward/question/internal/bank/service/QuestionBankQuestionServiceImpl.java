@@ -90,9 +90,12 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
         //1.检查题目Id是否合法
         DtoValidationUtil.validateIdFormat(id, "题目");
         
-        //2.执行删除操作
+        //2.执行删除操作：没有关联记录时跳过，有记录但未删除任何行才算失败
         LambdaQueryWrapper<QuestionBankQuestion> wrapper = Wrappers.lambdaQuery(QuestionBankQuestion.class)
                                                                    .eq(QuestionBankQuestion::getQuestionId, id);
+        if (!this.exists(wrapper)) {
+            return;
+        }
         boolean removeResult = this.remove(wrapper);
         ThrowUtils.throwIfFalse(removeResult, HttpStatusEnum.INTERNAL_SERVER_ERROR, "删除关联信息失败");
     }
