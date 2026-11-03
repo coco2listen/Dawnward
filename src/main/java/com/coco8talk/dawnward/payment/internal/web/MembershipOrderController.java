@@ -36,7 +36,8 @@ public class MembershipOrderController {
      */
     @GetMapping("/orders")
     @SaCheckLogin
-    @Operation(summary = "分页查询我的会员订单",
+    @Operation(operationId = "listMyOrders",
+        summary = "分页查询我的会员订单",
         description = "仅返回当前登录用户的订单，按创建时间倒序（同时间按订单ID倒序）；"
             + "待支付且超过支付时限的订单状态展示为 EXPIRED（数据库不变）；需要登录")
     public Result<Page<MembershipOrderVO>> listMyOrders(

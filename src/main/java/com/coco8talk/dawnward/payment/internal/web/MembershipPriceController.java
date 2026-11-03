@@ -32,7 +32,8 @@ public class MembershipPriceController {
      * @return 启用的会员价格列表
      */
     @GetMapping("/prices")
-    @Operation(summary = "查询启用的会员价格", description = "返回当前启用的会员价格，按等级、时长数值升序；无需登录")
+    @Operation(operationId = "listPrices",
+        summary = "查询启用的会员价格", description = "返回当前启用的会员价格，按等级、时长数值升序；无需登录")
     public Result<List<MembershipPriceVO>> listPrices() {
         return Result.success(HttpStatusEnum.OK, membershipPriceService.listEnabledPrices());
     }

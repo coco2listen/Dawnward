@@ -42,7 +42,8 @@ public class QuestionReviewController {
      * @return 审核结果
      */
     @PostMapping("")
-    @Operation(summary = "审核题目（管理员）", description = "审核题目（管理员）；返回：审核结果")
+    @Operation(operationId = "reviewQuestion",
+        summary = "审核题目（管理员）", description = "审核题目（管理员）；返回：审核结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Boolean> reviewQuestion(@RequestBody @Valid ReviewQuestionDTO reviewQuestionDTO) {
         log.info("审核题目请求: {}", reviewQuestionDTO);
@@ -56,7 +57,8 @@ public class QuestionReviewController {
      * @return 审核记录
      */
     @GetMapping("/questions/{questionId}")
-    @Operation(summary = "ID查询（管理员）", description = "根据题目ID查询审核记录（管理员）；返回：审核记录")
+    @Operation(operationId = "getReviewByQuestionId",
+        summary = "ID查询（管理员）", description = "根据题目ID查询审核记录（管理员）；返回：审核记录")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<QuestionReviewVO> getReviewByQuestionId(
         @Parameter(description = "题目ID") @PathVariable("questionId") String questionIdStr) {
@@ -72,7 +74,8 @@ public class QuestionReviewController {
      * @return 审核记录分页
      */
     @PostMapping("/search")
-    @Operation(summary = "分页查询（管理员）", description = "分页查询审核记录（管理员）；返回：审核记录分页")
+    @Operation(operationId = "adminQueryReviewPage",
+        summary = "分页查询（管理员）", description = "分页查询审核记录（管理员）；返回：审核记录分页")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Page<QuestionReviewVO>> adminQueryReviewPage(@RequestBody @Valid QueryQuestionReviewDTO queryQuestionReviewDTO) {
         log.info("分页查询审核记录: {}", queryQuestionReviewDTO);
@@ -85,7 +88,8 @@ public class QuestionReviewController {
      * @return 待审核题目数量
      */
     @GetMapping("/pending/count")
-    @Operation(summary = "待审数量（管理员）", description = "获取待审核题目数量（管理员）；返回：待审核题目数量")
+    @Operation(operationId = "getPendingReviewCount",
+        summary = "待审数量（管理员）", description = "获取待审核题目数量（管理员）；返回：待审核题目数量")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Long> getPendingReviewCount() {
         log.info("获取待审核题目数量");
@@ -100,7 +104,8 @@ public class QuestionReviewController {
      * @return 待审核题目分页列表
      */
     @GetMapping("/pending")
-    @Operation(summary = "待审核题目列表（管理员）", description = "获取待审核题目列表（管理员）；返回：待审核题目分页列表")
+    @Operation(operationId = "getPendingReviewList",
+        summary = "待审核题目列表（管理员）", description = "获取待审核题目列表（管理员）；返回：待审核题目分页列表")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Page<QuestionReviewWithDetailVO>> getPendingReviewList(
         @Parameter(description = "当前页") @RequestParam(defaultValue = "1") Integer current,

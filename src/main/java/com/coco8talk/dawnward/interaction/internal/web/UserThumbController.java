@@ -34,7 +34,8 @@ public class UserThumbController {
      * @return 点赞结果
      */
     @PostMapping("/questions/{questionId}")
-    @Operation(summary = "点赞题目", description = "点赞题目；返回：点赞结果")
+    @Operation(operationId = "thumbQuestion",
+        summary = "点赞题目", description = "点赞题目；返回：点赞结果")
     public Result<Boolean> thumbQuestion(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
         Long questionId = IdUtils.parseId(questionIdStr, "题目ID");
         log.info("用户点赞题目，questionId: {}", questionId);
@@ -48,7 +49,8 @@ public class UserThumbController {
      * @return 取消点赞结果
      */
     @DeleteMapping("/questions/{questionId}")
-    @Operation(summary = "取消点赞题目", description = "取消点赞题目；返回：取消点赞结果")
+    @Operation(operationId = "unThumbQuestion",
+        summary = "取消点赞题目", description = "取消点赞题目；返回：取消点赞结果")
     public Result<Boolean> unThumbQuestion(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
         Long questionId = IdUtils.parseId(questionIdStr, "题目ID");
         log.info("用户取消点赞题目，questionId: {}", questionId);
@@ -62,7 +64,8 @@ public class UserThumbController {
      * @return 是否已点赞
      */
     @GetMapping("/questions/{questionId}/status")
-    @Operation(summary = "检查是否已点赞题目", description = "检查用户是否已点赞题目；返回：是否已点赞")
+    @Operation(operationId = "hasThumbQuestion",
+        summary = "检查是否已点赞题目", description = "检查用户是否已点赞题目；返回：是否已点赞")
     public Result<Boolean> hasThumbQuestion(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
         Long questionId = IdUtils.parseId(questionIdStr, "题目ID");
         log.info("检查用户是否已点赞题目，questionId: {}", questionId);
@@ -76,7 +79,8 @@ public class UserThumbController {
      * @return 点赞数
      */
     @GetMapping("/questions/{questionId}/count")
-    @Operation(summary = "获取题目点赞数", description = "获取题目的点赞数；返回：点赞数")
+    @Operation(operationId = "getQuestionThumbCount",
+        summary = "获取题目点赞数", description = "获取题目的点赞数；返回：点赞数")
     public Result<Integer> getQuestionThumbCount(@Parameter(description = "题目ID（字符串形式，避免大数精度丢失）") @PathVariable("questionId") String questionIdStr) {
         Long questionId = IdUtils.parseId(questionIdStr, "题目ID");
         log.info("获取题目点赞数，questionId: {}", questionId);

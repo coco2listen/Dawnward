@@ -46,7 +46,8 @@ public class QuestionController {
      * @return 新建题目的Id
      */
     @PostMapping("/admin")
-    @Operation(summary = "新建题目（管理员）", description = "新建题目（管理员）；返回：新建题目的Id")
+    @Operation(operationId = "adminCreateQuestion",
+        summary = "新建题目（管理员）", description = "新建题目（管理员）；返回：新建题目的Id")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Long> adminCreateQuestion(@RequestBody @Valid CreateQuestionDTO createQuestionDTO) {
         log.info("管理员创建题目，参数：{}", createQuestionDTO);
@@ -60,7 +61,8 @@ public class QuestionController {
      * @return 删除结果
      */
     @DeleteMapping("/admin")
-    @Operation(summary = "删除题目（管理员）", description = "删除题目（管理员）；返回：删除结果")
+    @Operation(operationId = "adminDeleteQuestion",
+        summary = "删除题目（管理员）", description = "删除题目（管理员）；返回：删除结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Void> adminDeleteQuestion(@RequestBody @Valid DeleteQuestionDTO deleteQuestionDTO) {
         log.info("管理员删除题目，参数：{}", deleteQuestionDTO);
@@ -74,7 +76,8 @@ public class QuestionController {
      * @return 删除结果
      */
     @DeleteMapping("/admin/batch")
-    @Operation(summary = "批量删除（管理员）", description = "管理员批量删除题目；返回：删除结果")
+    @Operation(operationId = "adminBatchDeleteQuestion",
+        summary = "批量删除（管理员）", description = "管理员批量删除题目；返回：删除结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Void> adminBatchDeleteQuestion(@RequestBody List<Long> questionIds) {
         log.info("管理员批量删除题目，参数：{}", questionIds);
@@ -88,7 +91,8 @@ public class QuestionController {
      * @return 编辑结果
      */
     @PutMapping("/admin")
-    @Operation(summary = "编辑题目（管理员）", description = "编辑题目信息（管理员）；返回：编辑结果")
+    @Operation(operationId = "adminEditQuestion",
+        summary = "编辑题目（管理员）", description = "编辑题目信息（管理员）；返回：编辑结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Boolean> adminEditQuestion(@RequestBody @Valid EditQuestionDTO editQuestionDTO) {
         log.info("管理员编辑题目，参数：{}", editQuestionDTO);
@@ -102,7 +106,8 @@ public class QuestionController {
      * @return 查询结果
      */
     @PostMapping("/admin/search")
-    @Operation(summary = "分页查询（管理员）", description = "分页查询题目（管理员）；返回：查询结果")
+    @Operation(operationId = "adminQueryQuestionPage",
+        summary = "分页查询（管理员）", description = "分页查询题目（管理员）；返回：查询结果")
     @SaCheckRole(AuthConstant.ADMIN_USER_ROLE)
     public Result<Page<QuestionForAdminVO>> adminQueryQuestionPage(@RequestBody @Valid QueryQuestionDTO queryQuestionDTO) {
         log.info("管理员分页查询题目，参数：{}", queryQuestionDTO);
@@ -118,7 +123,8 @@ public class QuestionController {
      * @return 创建结果
      */
     @PostMapping("")
-    @Operation(summary = "创建题目", description = "用户创建题目；返回：创建结果")
+    @Operation(operationId = "createQuestion",
+        summary = "创建题目", description = "用户创建题目；返回：创建结果")
     public Result<Long> createQuestion(@RequestBody @Valid CreateQuestionDTO createQuestionDTO) {
         log.info("用户创建题目，参数：{}", createQuestionDTO);
         return questionService.createQuestion(createQuestionDTO);
@@ -131,7 +137,8 @@ public class QuestionController {
      * @return 删除结果
      */
     @DeleteMapping("")
-    @Operation(summary = "删除题目", description = "用户删除自己的题目；返回：删除结果")
+    @Operation(operationId = "deleteQuestion",
+        summary = "删除题目", description = "用户删除自己的题目；返回：删除结果")
     public Result<Void> deleteQuestion(@RequestBody @Valid DeleteQuestionDTO deleteQuestionDTO) {
         log.info("用户删除题目，参数：{}", deleteQuestionDTO);
         return questionService.deleteQuestion(deleteQuestionDTO);
@@ -144,7 +151,8 @@ public class QuestionController {
      * @return 编辑结果
      */
     @PutMapping("")
-    @Operation(summary = "编辑题目", description = "用户编辑自己的题目；返回：编辑结果")
+    @Operation(operationId = "editQuestion",
+        summary = "编辑题目", description = "用户编辑自己的题目；返回：编辑结果")
     public Result<Boolean> editQuestion(@RequestBody @Valid EditQuestionDTO editQuestionDTO) {
         log.info("用户编辑题目，参数：{}", editQuestionDTO);
         return questionService.editQuestion(editQuestionDTO);
@@ -157,7 +165,8 @@ public class QuestionController {
      * @return 脱敏的题目信息
      */
     @GetMapping("/{id}")
-    @Operation(summary = "查询题目", description = "根据Id查询题目；返回：脱敏的题目信息")
+    @Operation(operationId = "queryQuestionById",
+        summary = "查询题目", description = "根据Id查询题目；返回：脱敏的题目信息")
     public Result<QuestionVO> queryQuestionById(@Parameter(description = "题目Id（字符串形式，避免大数精度丢失）") @PathVariable("id") String idStr) {
         Long id = IdUtils.parseId(idStr, "题目ID");
         log.info("查询题目，题目ID：{}", id);
@@ -171,7 +180,8 @@ public class QuestionController {
      * @return 查询结果
      */
     @PostMapping("/search")
-    @Operation(summary = "分页查询题目", description = "分页查询题目（普通用户）；返回：查询结果")
+    @Operation(operationId = "queryQuestionPage",
+        summary = "分页查询题目", description = "分页查询题目（普通用户）；返回：查询结果")
     public Result<Page<QuestionVO>> queryQuestionPage(@RequestBody @Valid QueryQuestionDTO queryQuestionDTO) {
         log.info("分页查询题目，参数：{}", queryQuestionDTO);
         return questionService.queryQuestionPage(queryQuestionDTO);

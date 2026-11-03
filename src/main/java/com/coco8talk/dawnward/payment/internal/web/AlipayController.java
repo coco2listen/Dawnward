@@ -40,7 +40,8 @@ public class AlipayController {
      * @return 会员订单创建响应视图对象
      */
     @PostMapping("/submit")
-    @Operation(summary = "提交会员订单", description = "用户提交会员订单以进行支付")
+    @Operation(operationId = "createOrder",
+        summary = "提交会员订单", description = "用户提交会员订单以进行支付")
     public Result<MembershipOrderCreateVO> createOrder(@RequestBody MembershipOrderCreateDTO membershipOrderCreateDTO) {
         ObjectMyUtil.throwIfAllFieldsAreEmptyOrBlank(membershipOrderCreateDTO, HttpStatusEnum.BAD_REQUEST, "请求参数不能为空");
         boolean login = StpUtil.isLogin();
@@ -55,7 +56,8 @@ public class AlipayController {
      * @return 支付页面链接
      */
     @GetMapping(value = "/pay/{outTradeNo}", produces = "text/html;charset=UTF-8")
-    @Operation(summary = "支付会员订单", description = "用户支付已创建的会员订单")
+    @Operation(operationId = "pay",
+        summary = "支付会员订单", description = "用户支付已创建的会员订单")
     public String pay(@Parameter(description = "商户订单号") @PathVariable(value = "outTradeNo") String outTradeNo){
         boolean login = StpUtil.isLogin();
         ThrowUtils.throwIfFalse(login, HttpStatusEnum.UNAUTHORIZED, "用户未登录");
@@ -69,7 +71,8 @@ public class AlipayController {
      * @return 处理结果，true表示成功，false表示失败
      */
     @PostMapping("/callback")
-    @Operation(summary = "支付宝异步回调", description = "支付宝支付回调处理；返回：处理结果，true表示成功，false表示失败")
+    @Operation(operationId = "alipayCallback",
+        summary = "支付宝异步回调", description = "支付宝支付回调处理；返回：处理结果，true表示成功，false表示失败")
     public String alipayCallback(HttpServletRequest request) {
         ThrowUtils.throwIfNull(request, HttpStatusEnum.BAD_REQUEST, "请求不能为空");
         return membershipOrderService.alipayCallback(request);
@@ -82,7 +85,8 @@ public class AlipayController {
      * @return 处理结果
      */
     @GetMapping("/return")
-    @Operation(summary = "支付宝同步返回", description = "支付宝同步返回处理（支付完成后浏览器跳转回调）；返回：处理结果")
+    @Operation(operationId = "alipayReturn",
+        summary = "支付宝同步返回", description = "支付宝同步返回处理（支付完成后浏览器跳转回调）；返回：处理结果")
     public String alipayReturn(HttpServletRequest request) {
         ThrowUtils.throwIfNull(request, HttpStatusEnum.BAD_REQUEST, "请求不能为空");
         String result = membershipOrderService.handleReturn(request);
