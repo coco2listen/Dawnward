@@ -12,5 +12,5 @@ logging:
     com.coco8talk.dawnward.user.mapper: INFO
     com.coco8talk.dawnward.question.mapper: INFO
     com.coco8talk.dawnward.interaction.mapper: INFO
-    com.coco8talk.dawnward.payment.internal.persistence: INFO
+    com.coco8talk.dawnward.payment.mapper: INFO
     org.apache.ibatis: INFO

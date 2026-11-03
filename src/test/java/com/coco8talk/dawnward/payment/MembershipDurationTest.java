@@ -1,6 +1,6 @@
 package com.coco8talk.dawnward.payment;
 
-import com.coco8talk.dawnward.payment.internal.MembershipDuration;
+import com.coco8talk.dawnward.payment.service.MembershipDuration;
 import com.coco8talk.dawnward.common.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 

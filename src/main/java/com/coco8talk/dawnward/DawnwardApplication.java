@@ -19,7 +19,7 @@ import org.springframework.session.data.redis.config.annotation.web.http.EnableR
     "com.coco8talk.dawnward.user.mapper",
     "com.coco8talk.dawnward.question.mapper",
     "com.coco8talk.dawnward.interaction.mapper",
-    "com.coco8talk.dawnward.payment.internal.persistence"
+    "com.coco8talk.dawnward.payment.mapper"
 })
 @EnableRedisHttpSession(maxInactiveIntervalInSeconds = 86400)
 @Slf4j

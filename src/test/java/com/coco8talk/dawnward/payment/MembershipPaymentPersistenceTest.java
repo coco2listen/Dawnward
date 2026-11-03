@@ -2,10 +2,10 @@ package com.coco8talk.dawnward.payment;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
-import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrder;
-import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrderMapper;
-import com.coco8talk.dawnward.payment.internal.persistence.MembershipPrice;
-import com.coco8talk.dawnward.payment.internal.persistence.MembershipPriceMapper;
+import com.coco8talk.dawnward.payment.model.entity.MembershipOrder;
+import com.coco8talk.dawnward.payment.mapper.MembershipOrderMapper;
+import com.coco8talk.dawnward.payment.model.entity.MembershipPrice;
+import com.coco8talk.dawnward.payment.mapper.MembershipPriceMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
