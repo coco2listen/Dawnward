@@ -42,6 +42,9 @@
   }, {
     "name" : "头像上传相关接口",
     "description" : "获取腾讯云 COS 头像上传凭证并确认上传结果"
+  }, {
+    "name" : "会员价格控制器",
+    "description" : "查询会员价格"
   } ],
   "paths" : {
     "/user/me" : {
@@ -2440,6 +2443,44 @@
         }
       }
     },
+    "/membership/prices" : {
+      "get" : {
+        "tags" : [ "会员价格控制器" ],
+        "summary" : "查询启用的会员价格",
+        "description" : "返回当前启用的会员价格，按等级、时长数值升序；无需登录",
+        "operationId" : "listPrices",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResultListMembershipPriceVO"
+                }
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
+          }
+        }
+      }
+    },
     "/favourites/questions/{questionId}/status" : {
       "get" : {
         "tags" : [ "用户收藏相关接口" ],
@@ -3337,6 +3378,15 @@
           "expertiseDirection" : {
             "type" : "string",
             "description" : "擅长方向"
+          },
+          "vipExpireTime" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "会员到期时间，从未购买过会员时为空"
+          },
+          "validMember" : {
+            "type" : "boolean",
+            "description" : "当前是否为有效会员：会员到期时间晚于当前时间且角色不是封禁用户；管理员不因角色自动成为有效会员"
           },
           "createTime" : {
             "type" : "string",
@@ -5167,6 +5217,60 @@
           "data" : {
             "$ref" : "#/components/schemas/PageQuestionForBankVO",
             "description" : "响应数据，失败或无数据时不返回"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "响应消息，失败时为错误原因"
+          }
+        }
+      },
+      "MembershipPriceVO" : {
+        "type" : "object",
+        "description" : "启用中的会员价格 VO",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "description" : "价格ID"
+          },
+          "levelId" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "会员等级ID（1:基础, 2:高级, 3:企业；权益相同）"
+          },
+          "durationType" : {
+            "type" : "string",
+            "description" : "时长类型：MONTH/QUARTER/YEAR"
+          },
+          "durationValue" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "时长数值：1（月）、3（季）、12（年）"
+          },
+          "currency" : {
+            "type" : "string",
+            "description" : "货币代码，ISO 4217"
+          },
+          "amount" : {
+            "type" : "number",
+            "description" : "定价金额"
+          }
+        }
+      },
+      "ResultListMembershipPriceVO" : {
+        "type" : "object",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
+          },
+          "data" : {
+            "type" : "array",
+            "description" : "响应数据，失败或无数据时不返回",
+            "items" : {
+              "$ref" : "#/components/schemas/MembershipPriceVO"
+            }
           },
           "message" : {
             "type" : "string",

@@ -11,4 +11,10 @@ public interface MembershipAuthorizer {
      * 其他用户须是有效会员，即会员到期时间晚于当前时间且角色不是封禁用户。
      */
     boolean canViewMemberOnlyAnswers(Long userId);
+
+    /**
+     * 用户当前是否为有效会员：会员到期时间晚于当前时间且角色不是封禁用户。
+     * 管理员不因角色自动成为有效会员，只看其会员到期时间。
+     */
+    boolean isActiveMember(Long userId);
 }
