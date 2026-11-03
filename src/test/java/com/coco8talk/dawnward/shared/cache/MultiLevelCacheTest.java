@@ -165,10 +165,12 @@ class MultiLevelCacheTest {
         redis.set("q:5", "old", 60_000);
         CountDownLatch deleteEntered = new CountDownLatch(1);
         CountDownLatch releaseDelete = new CountDownLatch(1);
+        CountDownLatch remoteReadEntered = new CountDownLatch(1);
         // 驱逐卡在 remote.delete:此时旧远端值尚未删除
         CacheStore blockingDelete = new CacheStore() {
             @Override
             public String get(String key) {
+                remoteReadEntered.countDown();
                 return redis.get(key);
             }
 
@@ -190,7 +192,8 @@ class MultiLevelCacheTest {
         await(deleteEntered);
         CompletableFuture<String> reading = CompletableFuture.supplyAsync(
             () -> cache.get("q:5", () -> "new", String.class));
-        Thread.sleep(200); // 给读者足够时间越过(错误实现下的)代次读取与远端读取
+        // 读路径必须与驱逐共用锁:删除完成前读者不得触碰远端旧值(错误实现会在此处进入远端读)
+        assertFalse(remoteReadEntered.await(200, TimeUnit.MILLISECONDS), "驱逐删除完成前读者不得读远端");
         releaseDelete.countDown();
         evicting.get(5, TimeUnit.SECONDS);
 
