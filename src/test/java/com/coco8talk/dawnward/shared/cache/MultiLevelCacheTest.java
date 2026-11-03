@@ -246,6 +246,88 @@ class MultiLevelCacheTest {
         assertEquals("old", cache.get("q:8", () -> "guard", String.class));
     }
 
+    @Test
+    void evictAfterCommit_remoteDeleteFails_doesNotThrowAndNeverServesStaleRemote() {
+        FailingDeleteRedis redis = new FailingDeleteRedis();
+        MultiLevelCache cache = new MultiLevelCache(redis, 100, 60_000, 0.2);
+        cache.get("q:9", () -> "old", String.class);
+        TransactionSynchronizationManager.initSynchronization();
+        cache.evictAfterCommit("q:9");
+        redis.failDelete = true;
+
+        assertDoesNotThrow(() -> TransactionSynchronizationManager.getSynchronizations()
+            .forEach(TransactionSynchronization::afterCommit), "提交后回调不得因远端删除失败而抛出");
+        assertEquals("old", redis.get("q:9"), "远端旧值仍在(删除失败)");
+
+        // 重试删除仍失败:不得返回旧值,按未命中回源;新值覆盖远端
+        assertEquals("new", cache.get("q:9", () -> "new", String.class));
+        assertEquals("new", redis.get("q:9"), "回源写回覆盖远端旧值");
+        assertEquals("new", cache.get("q:9", () -> "guard", String.class));
+    }
+
+    @Test
+    void evictAfterCommit_remoteDeleteFails_nextReadRetriesDelete() {
+        FailingDeleteRedis redis = new FailingDeleteRedis();
+        MultiLevelCache cache = new MultiLevelCache(redis, 100, 60_000, 0.2);
+        cache.get("q:10", () -> "old", String.class);
+        TransactionSynchronizationManager.initSynchronization();
+        cache.evictAfterCommit("q:10");
+        redis.failDelete = true;
+        TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+
+        redis.failDelete = false; // 远端恢复
+        assertEquals("new", cache.get("q:10", () -> "new", String.class), "读取不得返回旧值");
+        assertEquals("new", redis.get("q:10"));
+        // 标记已清除:远端新值可被其它实例读取
+        MultiLevelCache other = new MultiLevelCache(redis, 100, 60_000, 0.2);
+        assertEquals("new", other.get("q:10", () -> "guard", String.class));
+    }
+
+    @Test
+    void evict_remoteDeleteFails_stillThrowsButMarksUntrusted() {
+        FailingDeleteRedis redis = new FailingDeleteRedis();
+        MultiLevelCache cache = new MultiLevelCache(redis, 100, 60_000, 0.2);
+        cache.get("q:11", () -> "old", String.class);
+        redis.failDelete = true;
+
+        assertThrows(IllegalStateException.class, () -> cache.evict("q:11"));
+
+        assertEquals("new", cache.get("q:11", () -> "new", String.class), "直接 evict 失败后也不得读回旧远端值");
+    }
+
+    @Test
+    void generations_manyEvictsWithoutInFlightLoad_areNotRetained() {
+        MultiLevelCache cache = new MultiLevelCache(new FakeRedis(), 100, 60_000, 0.2);
+        for (int i = 0; i < 10_000; i++) {
+            cache.evict("q:bulk:" + i);
+        }
+        assertEquals(0, cache.generationRecordCount());
+    }
+
+    @Test
+    void generations_inFlightLoadKeepsRecordUntilLoadFinishes() throws Exception {
+        FakeRedis redis = new FakeRedis();
+        MultiLevelCache cache = new MultiLevelCache(redis, 100, 60_000, 0.2);
+        CountDownLatch loaderStarted = new CountDownLatch(1);
+        CountDownLatch releaseLoader = new CountDownLatch(1);
+        CompletableFuture<String> staleLoad = CompletableFuture.supplyAsync(() -> cache.get("q:12", () -> {
+            loaderStarted.countDown();
+            await(releaseLoader);
+            return "old";
+        }, String.class));
+        assertTrue(loaderStarted.await(5, TimeUnit.SECONDS));
+
+        cache.evict("q:12");
+        assertEquals(1, cache.generationRecordCount(), "有在途加载时必须保留代次");
+        releaseLoader.countDown();
+        staleLoad.get(5, TimeUnit.SECONDS);
+
+        assertNull(redis.get("q:12"), "旧值仍不得写回远端");
+        assertEquals(0, cache.generationRecordCount(), "加载结束后回收代次记录");
+        assertEquals("new", cache.get("q:12", () -> "new", String.class));
+        assertEquals(0, cache.generationRecordCount(), "正常加载结束也回收");
+    }
+
     private static void await(CountDownLatch latch) {
         try {
             assertTrue(latch.await(5, TimeUnit.SECONDS));
@@ -272,6 +354,30 @@ class MultiLevelCacheTest {
         @Override
         public void delete(String key) {
             store.remove(key);
+        }
+    }
+
+    /** 可注入删除失败的内存版 CacheStore。 */
+    static final class FailingDeleteRedis implements CacheStore {
+        private final FakeRedis delegate = new FakeRedis();
+        volatile boolean failDelete;
+
+        @Override
+        public String get(String key) {
+            return delegate.get(key);
+        }
+
+        @Override
+        public void set(String key, String value, long ttlMillis) {
+            delegate.set(key, value, ttlMillis);
+        }
+
+        @Override
+        public void delete(String key) {
+            if (failDelete) {
+                throw new IllegalStateException("redis down");
+            }
+            delegate.delete(key);
         }
     }
 }
