@@ -8,6 +8,7 @@ import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBank;
 import com.coco8talk.dawnward.question.internal.bank.persistence.QuestionBankMapper;
 import com.coco8talk.dawnward.question.internal.persistence.Question;
 import com.coco8talk.dawnward.question.internal.persistence.QuestionMapper;
+import com.coco8talk.dawnward.question.internal.service.QuestionService;
 import com.coco8talk.dawnward.shared.CommonConstant;
 import com.coco8talk.dawnward.shared.cache.CacheStore;
 import com.coco8talk.dawnward.shared.cache.MultiLevelCache;
@@ -25,6 +26,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +34,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -70,6 +73,10 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
     MultiLevelCache questionDetailCache;
     @Autowired
     CacheStore cacheStore;
+    @Autowired
+    QuestionService questionService;
+    @Autowired
+    TransactionTemplate transactionTemplate;
 
     @SpyBean
     UserThumbMapper userThumbMapper;
@@ -181,6 +188,33 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
         assertThat(countByQuestion("user_thumb", q.getId())).isEqualTo(1);
         assertThat(countByQuestion("user_favourite", q.getId())).isEqualTo(1);
         assertThat(cacheStore.get(detailKey(q.getId()))).as("远端缓存未被驱逐").isNotNull();
+        assertLocalStillCached(q.getId());
+        readDetail(q.getId()).andExpect(status().isOk());
+    }
+
+    /**
+     * 删除全程执行完、仅由外层事务回滚时，缓存也不得被提前驱逐：
+     * 旧实现用提交前 {@code evict} 会在本场景清掉缓存，提交后失效才能通过。
+     */
+    @Test
+    void batchDelete_outerTransactionRolledBack_keepsCacheAndDatabase() throws Exception {
+        User admin = insertUser("adm", UserRoleEnums.ADMIN);
+        long bankId = insertBank(admin);
+        Question q = seedQuestion(admin.getId());
+        seedAssociations(q.getId(), bankId, admin.getId());
+        warmDetail(q);
+
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> {
+            questionService.adminBatchDeleteQuestion(List.of(q.getId()));
+            throw new IllegalStateException("outer rollback");
+        })).isInstanceOf(IllegalStateException.class);
+
+        assertThat(deletedOf(q.getId())).isZero();
+        assertThat(countByQuestion("question_bank_question", q.getId())).isEqualTo(1);
+        assertThat(countByQuestion("question_review", q.getId())).isEqualTo(1);
+        assertThat(countByQuestion("user_thumb", q.getId())).isEqualTo(1);
+        assertThat(countByQuestion("user_favourite", q.getId())).isEqualTo(1);
+        assertThat(cacheStore.get(detailKey(q.getId()))).as("回滚不驱逐远端缓存").isNotNull();
         assertLocalStillCached(q.getId());
         readDetail(q.getId()).andExpect(status().isOk());
     }
