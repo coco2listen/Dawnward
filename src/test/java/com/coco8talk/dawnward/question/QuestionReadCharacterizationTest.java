@@ -1,7 +1,13 @@
 package com.coco8talk.dawnward.question;
 
 import com.coco8talk.dawnward.AbstractIntegrationTest;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.coco8talk.dawnward.question.api.QuestionForBankVO;
+import com.coco8talk.dawnward.question.mapper.QuestionBankMapper;
+import com.coco8talk.dawnward.question.mapper.QuestionBankQuestionMapper;
 import com.coco8talk.dawnward.question.mapper.QuestionMapper;
+import com.coco8talk.dawnward.question.model.entity.QuestionBank;
+import com.coco8talk.dawnward.question.model.entity.QuestionBankQuestion;
 import com.coco8talk.dawnward.question.model.entity.Question;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -44,6 +51,12 @@ class QuestionReadCharacterizationTest extends AbstractIntegrationTest {
     @Autowired
     QuestionMapper questionMapper;
 
+    @Autowired
+    QuestionBankMapper questionBankMapper;
+
+    @Autowired
+    QuestionBankQuestionMapper questionBankQuestionMapper;
+
     @Test
     void getApprovedQuestionById_returns200_successEnvelope() throws Exception {
         Long questionId = seedApprovedQuestion();
@@ -54,6 +67,40 @@ class QuestionReadCharacterizationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.data").exists())
             // id is serialized as a String (ToStringSerializer) to avoid big-number precision loss
             .andExpect(jsonPath("$.data.id").value(questionId.toString()));
+    }
+
+    /** 实体查询路径（MP 内置 selectById / selectList）必须读出 JSON 标签列的实际内容。 */
+    @Test
+    void entityQueries_readTagsFromJsonColumn() {
+        Long questionId = seedApprovedQuestion();
+
+        assertThat(questionMapper.selectById(questionId).getTags()).containsExactly("java", "spring");
+        assertThat(questionMapper.selectList(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Question>()
+                .eq("id", questionId)))
+            .singleElement()
+            .satisfies(q -> assertThat(q.getTags()).containsExactly("java", "spring"));
+    }
+
+    /** 列表 XML 查询路径（selectVisibleQuestionsByBankId）必须读出 JSON 标签列的实际内容。 */
+    @Test
+    void bankQuestionListXmlQuery_readsTagsFromJsonColumn() {
+        Long questionId = seedApprovedQuestion();
+        QuestionBank bank = new QuestionBank();
+        bank.setTitle("tags-bank-" + System.nanoTime());
+        bank.setCreateUserId(1L);
+        questionBankMapper.insert(bank);
+        QuestionBankQuestion relation = new QuestionBankQuestion();
+        relation.setQuestionBankId(bank.getId());
+        relation.setQuestionId(questionId);
+        relation.setCreateUserId(1L);
+        relation.setSortOrder(1);
+        questionBankQuestionMapper.insert(relation);
+
+        Page<QuestionForBankVO> page = questionBankQuestionMapper
+            .selectVisibleQuestionsByBankId(new Page<>(1, 10), bank.getId());
+
+        assertThat(page.getRecords()).singleElement()
+            .satisfies(vo -> assertThat(vo.getTags()).containsExactly("java", "spring"));
     }
 
     /**
@@ -67,7 +114,7 @@ class QuestionReadCharacterizationTest extends AbstractIntegrationTest {
         question.setContent("characterization content");
         question.setAnswer("characterization answer");
         question.setCreateUserId(1L);
-        question.setTags(List.of("characterization"));
+        question.setTags(List.of("java", "spring"));
         question.setDifficulty(1);
         question.setViewNum(0);
         question.setThumbNum(0);
