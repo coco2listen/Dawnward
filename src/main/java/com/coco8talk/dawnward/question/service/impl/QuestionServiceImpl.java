@@ -36,7 +36,7 @@ import com.coco8talk.dawnward.common.util.QueryWrapperUtil;
 import com.coco8talk.dawnward.user.api.UserApi;
 import com.coco8talk.dawnward.user.api.UserView;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
+import cn.hutool.core.util.StrUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -505,22 +505,22 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         }
 
         String title = queryQuestionDTO.getTitle();
-        if (StringUtils.isNotBlank(title)) {
+        if (StrUtil.isNotBlank(title)) {
             wrapper.like(Question::getTitle, title);
         }
 
         String content = queryQuestionDTO.getContent();
-        if (StringUtils.isNotBlank(content)) {
+        if (StrUtil.isNotBlank(content)) {
             wrapper.like(Question::getContent, content);
         }
 
         String answer = queryQuestionDTO.getAnswer();
-        if (searchAnswer && StringUtils.isNotBlank(answer)) {
+        if (searchAnswer && StrUtil.isNotBlank(answer)) {
             wrapper.like(Question::getAnswer, answer);
         }
 
         String searchText = queryQuestionDTO.getSearchText();
-        if (StringUtils.isNotBlank(searchText)) {
+        if (StrUtil.isNotBlank(searchText)) {
             wrapper.nested(i -> {
                 i.like(Question::getTitle, searchText)
                  .or()
@@ -663,30 +663,30 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
 
     private void validateTitleFormat(String title, boolean nullable) {
         if (nullable) {
-            ThrowUtils.throwIfTrue(StringUtils.isNotBlank(title) && title.length() > QuestionConstant.TITLE_MAX_LENGTH,
+            ThrowUtils.throwIfTrue(StrUtil.isNotBlank(title) && title.length() > QuestionConstant.TITLE_MAX_LENGTH,
                 ErrorCode.BAD_REQUEST, "题目标题不能超过" + QuestionConstant.TITLE_MAX_LENGTH + "个字符");
         } else {
-            ThrowUtils.throwIfFalse(StringUtils.isNotBlank(title) && title.length() <= QuestionConstant.TITLE_MAX_LENGTH,
+            ThrowUtils.throwIfFalse(StrUtil.isNotBlank(title) && title.length() <= QuestionConstant.TITLE_MAX_LENGTH,
                 ErrorCode.BAD_REQUEST, "题目标题不能为空且不能超过" + QuestionConstant.TITLE_MAX_LENGTH + "个字符");
         }
     }
 
     private void validateContentFormat(String content, boolean nullable) {
         if (nullable) {
-            ThrowUtils.throwIfTrue(StringUtils.isNotBlank(content) && content.length() > QuestionConstant.CONTENT_MAX_LENGTH,
+            ThrowUtils.throwIfTrue(StrUtil.isNotBlank(content) && content.length() > QuestionConstant.CONTENT_MAX_LENGTH,
                 ErrorCode.BAD_REQUEST, "题目内容不能超过" + QuestionConstant.CONTENT_MAX_LENGTH + "个字符");
         } else {
-            ThrowUtils.throwIfFalse(StringUtils.isNotBlank(content) && content.length() <= QuestionConstant.CONTENT_MAX_LENGTH,
+            ThrowUtils.throwIfFalse(StrUtil.isNotBlank(content) && content.length() <= QuestionConstant.CONTENT_MAX_LENGTH,
                 ErrorCode.BAD_REQUEST, "题目内容不能为空且不能超过" + QuestionConstant.CONTENT_MAX_LENGTH + "个字符");
         }
     }
 
     private void validateAnswerFormat(String answer, boolean nullable) {
         if (nullable) {
-            ThrowUtils.throwIfTrue(StringUtils.isNotBlank(answer) && answer.length() > QuestionConstant.ANSWER_MAX_LENGTH,
+            ThrowUtils.throwIfTrue(StrUtil.isNotBlank(answer) && answer.length() > QuestionConstant.ANSWER_MAX_LENGTH,
                 ErrorCode.BAD_REQUEST, "题目答案不能超过" + QuestionConstant.ANSWER_MAX_LENGTH + "个字符");
         } else {
-            ThrowUtils.throwIfFalse(StringUtils.isNotBlank(answer) && answer.length() <= QuestionConstant.ANSWER_MAX_LENGTH,
+            ThrowUtils.throwIfFalse(StrUtil.isNotBlank(answer) && answer.length() <= QuestionConstant.ANSWER_MAX_LENGTH,
                 ErrorCode.BAD_REQUEST, "题目答案不能为空且不能超过" + QuestionConstant.ANSWER_MAX_LENGTH + "个字符");
         }
     }
@@ -697,7 +697,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     }
 
     private void validateSearchText(String searchText) {
-        ThrowUtils.throwIfTrue(StringUtils.isNotBlank(searchText) && searchText.length() > QuestionConstant.SEARCH_TEXT_MAX_LENGTH,
+        ThrowUtils.throwIfTrue(StrUtil.isNotBlank(searchText) && searchText.length() > QuestionConstant.SEARCH_TEXT_MAX_LENGTH,
             ErrorCode.BAD_REQUEST, "搜索关键词不能超过" + QuestionConstant.SEARCH_TEXT_MAX_LENGTH + "个字符");
     }
 

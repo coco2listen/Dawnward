@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.coco8talk.dawnward.common.constant.CommonConstant;
 import com.coco8talk.dawnward.common.exception.ErrorCode;
 import com.coco8talk.dawnward.common.exception.ThrowUtils;
-import org.apache.commons.lang3.StringUtils;
+import cn.hutool.core.util.StrUtil;
 
 import java.util.Map;
 
@@ -36,10 +36,10 @@ public class QueryWrapperUtil {
      */
     public static <T> LambdaQueryWrapper<T> applySorting(LambdaQueryWrapper<T> wrapper, String sortField,
                                                          String sortOrder, Map<String, SFunction<T, ?>> whitelist) {
-        if (StringUtils.isAllBlank(sortField, sortOrder)) {
+        if (StrUtil.isAllBlank(sortField, sortOrder)) {
             return wrapper;
         }
-        ThrowUtils.throwIfTrue(StringUtils.isAnyBlank(sortField, sortOrder),
+        ThrowUtils.throwIfTrue(StrUtil.hasBlank(sortField, sortOrder),
             ErrorCode.BAD_REQUEST, "排序字段与排序方式必须同时提供");
         SFunction<T, ?> column = whitelist.get(sortField);
         ThrowUtils.throwIfNull(column, ErrorCode.BAD_REQUEST, "不支持的排序字段");

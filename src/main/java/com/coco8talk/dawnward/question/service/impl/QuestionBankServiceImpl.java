@@ -30,7 +30,7 @@ import com.coco8talk.dawnward.common.cache.MultiLevelCache;
 import com.coco8talk.dawnward.common.lock.DistributedLock;
 import com.coco8talk.dawnward.auth.api.CurrentUserProvider;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
+import cn.hutool.core.util.StrUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -325,10 +325,10 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
      */
     private void validateTitleFormat(String title, boolean nullable) {
         if (nullable) {
-            ThrowUtils.throwIfTrue(StringUtils.isNotBlank(title) && title.length() > 80,
+            ThrowUtils.throwIfTrue(StrUtil.isNotBlank(title) && title.length() > 80,
                 ErrorCode.BAD_REQUEST, "题库标题不能超过80个字符");
         } else {
-            ThrowUtils.throwIfFalse(StringUtils.isNotBlank(title) && title.length() <= 80,
+            ThrowUtils.throwIfFalse(StrUtil.isNotBlank(title) && title.length() <= 80,
                 ErrorCode.BAD_REQUEST, "题库标题不能为空且不能超过80个字符");
         }
     }
@@ -338,10 +338,10 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
      */
     private void validateDescriptionFormat(String description, boolean nullable) {
         if (nullable) {
-            ThrowUtils.throwIfTrue(StringUtils.isNotBlank(description) && description.length() > 200,
+            ThrowUtils.throwIfTrue(StrUtil.isNotBlank(description) && description.length() > 200,
                 ErrorCode.BAD_REQUEST, "题库描述不能超过200个字符");
         } else {
-            ThrowUtils.throwIfFalse(StringUtils.isNotBlank(description) && description.length() <= 200,
+            ThrowUtils.throwIfFalse(StrUtil.isNotBlank(description) && description.length() <= 200,
                 ErrorCode.BAD_REQUEST, "题库描述不能为空且不能超过200个字符");
         }
     }
@@ -350,7 +350,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
      * 验证题库图片格式
      */
     private void validatePictureFormat(String picture) {
-        ThrowUtils.throwIfTrue(StringUtils.isNotBlank(picture) && picture.length() > 1024,
+        ThrowUtils.throwIfTrue(StrUtil.isNotBlank(picture) && picture.length() > 1024,
             ErrorCode.BAD_REQUEST, "题库图片URL不能超过1024个字符");
     }
     
@@ -358,7 +358,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
      * 验证搜索关键词格式
      */
     private void validateSearchTextFormat(String searchText) {
-        ThrowUtils.throwIfTrue(StringUtils.isNotBlank(searchText) && searchText.length() > 50,
+        ThrowUtils.throwIfTrue(StrUtil.isNotBlank(searchText) && searchText.length() > 50,
             ErrorCode.BAD_REQUEST, "搜索关键词不能超过50个字符");
     }
     
@@ -388,19 +388,19 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         
         // 根据题库标题查询
         String title = queryQuestionBankDTO.getTitle();
-        if (StringUtils.isNotBlank(title)) {
+        if (StrUtil.isNotBlank(title)) {
             wrapper.like(QuestionBank::getTitle, title);
         }
         
         // 根据题库描述查询
         String description = queryQuestionBankDTO.getDescription();
-        if (StringUtils.isNotBlank(description)) {
+        if (StrUtil.isNotBlank(description)) {
             wrapper.like(QuestionBank::getDescription, description);
         }
         
         // 根据搜索关键词查询
         String searchText = queryQuestionBankDTO.getSearchText();
-        if (StringUtils.isNotBlank(searchText)) {
+        if (StrUtil.isNotBlank(searchText)) {
             wrapper.nested(i -> i.like(QuestionBank::getTitle, searchText)
                                  .or()
                                  .like(QuestionBank::getDescription, searchText));

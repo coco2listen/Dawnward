@@ -30,7 +30,7 @@ import com.coco8talk.dawnward.user.model.vo.UserForAdminVO;
 import com.coco8talk.dawnward.user.model.vo.UserVO;
 import com.coco8talk.dawnward.user.service.UserService;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
+import cn.hutool.core.util.StrUtil;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
@@ -509,7 +509,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         
         // 根据用户名称查询
         String userName = queryUserDTO.getUserName();
-        if (StringUtils.isNotBlank(userName)) {
+        if (StrUtil.isNotBlank(userName)) {
             wrapper.like(User::getUserName, userName);
         }
         
@@ -550,7 +550,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 验证用户账号格式
      */
     private void validateUserAccountFormat(String userAccount) {
-        ThrowUtils.throwIfFalse(StringUtils.isNotBlank(userAccount) && userAccount.length() >= UserConstant.USER_ACCOUNT_MIN_LENGTH && userAccount.length() <= UserConstant.USER_ACCOUNT_MAX_LENGTH,
+        ThrowUtils.throwIfFalse(StrUtil.isNotBlank(userAccount) && userAccount.length() >= UserConstant.USER_ACCOUNT_MIN_LENGTH && userAccount.length() <= UserConstant.USER_ACCOUNT_MAX_LENGTH,
             ErrorCode.BAD_REQUEST, "用户账号长度必须在" + UserConstant.USER_ACCOUNT_MIN_LENGTH + "-" + UserConstant.USER_ACCOUNT_MAX_LENGTH + "个字符之间");
         
         // 检查是否包含特殊字符
@@ -563,7 +563,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 验证用户名格式
      */
     private void validateUserNameFormat(String userName) {
-        ThrowUtils.throwIfTrue(StringUtils.isNotBlank(userName) && userName.length() > UserConstant.USER_NAME_MAX_LENGTH,
+        ThrowUtils.throwIfTrue(StrUtil.isNotBlank(userName) && userName.length() > UserConstant.USER_NAME_MAX_LENGTH,
             ErrorCode.BAD_REQUEST, "用户名长度不能超过" + UserConstant.USER_NAME_MAX_LENGTH + "个字符");
     }
     
@@ -584,7 +584,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 验证用户密码格式
      */
     private void validateUserPasswordFormat(String userPassword) {
-        ThrowUtils.throwIfFalse(StringUtils.isNotBlank(userPassword) && userPassword.length() >= UserConstant.USER_PASSWORD_MIN_LENGTH && userPassword.length() <= UserConstant.USER_PASSWORD_MAX_LENGTH,
+        ThrowUtils.throwIfFalse(StrUtil.isNotBlank(userPassword) && userPassword.length() >= UserConstant.USER_PASSWORD_MIN_LENGTH && userPassword.length() <= UserConstant.USER_PASSWORD_MAX_LENGTH,
             ErrorCode.BAD_REQUEST, "用户密码长度必须在" + UserConstant.USER_PASSWORD_MIN_LENGTH + "-" + UserConstant.USER_PASSWORD_MAX_LENGTH + "个字符之间");
     }
     
@@ -592,7 +592,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 验证用户简介格式
      */
     private void validateUserProfileFormat(String profile) {
-        ThrowUtils.throwIfTrue(StringUtils.isNotBlank(profile) && profile.length() > UserConstant.USER_PROFILE_MAX_LENGTH,
+        ThrowUtils.throwIfTrue(StrUtil.isNotBlank(profile) && profile.length() > UserConstant.USER_PROFILE_MAX_LENGTH,
             ErrorCode.BAD_REQUEST, "用户简介长度不能超过" + UserConstant.USER_PROFILE_MAX_LENGTH + "个字符");
     }
     
@@ -600,7 +600,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 验证用户手机号格式
      */
     private void validateUserPhoneNumberFormat(String phoneNumber) {
-        if (StringUtils.isBlank(phoneNumber)) {
+        if (StrUtil.isBlank(phoneNumber)) {
             return;
         }
         
@@ -613,7 +613,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 验证用户邮箱格式
      */
     private void validatedUserEmailFormat(String email) {
-        if (StringUtils.isBlank(email)) {
+        if (StrUtil.isBlank(email)) {
             return;
         }
         
@@ -634,7 +634,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 验证用户工作经验格式
      */
     private void validateUserWorkExperience(String workExperience) {
-        ThrowUtils.throwIfTrue(StringUtils.isNotBlank(workExperience) && workExperience.length() > UserConstant.USER_WORK_EXPERIENCE_MAX_LENGTH,
+        ThrowUtils.throwIfTrue(StrUtil.isNotBlank(workExperience) && workExperience.length() > UserConstant.USER_WORK_EXPERIENCE_MAX_LENGTH,
             ErrorCode.BAD_REQUEST, "工作经验长度不能超过" + UserConstant.USER_WORK_EXPERIENCE_MAX_LENGTH + "个字符");
     }
     
@@ -642,7 +642,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      * 验证用户专业方向格式
      */
     private void validateUserExpertiseDirection(String expertiseDirection) {
-        ThrowUtils.throwIfTrue(StringUtils.isNotBlank(expertiseDirection) && expertiseDirection.length() > UserConstant.USER_EXPERTISE_DIRECTION_MAX_LENGTH,
+        ThrowUtils.throwIfTrue(StrUtil.isNotBlank(expertiseDirection) && expertiseDirection.length() > UserConstant.USER_EXPERTISE_DIRECTION_MAX_LENGTH,
             ErrorCode.BAD_REQUEST, "专业方向长度不能超过" + UserConstant.USER_EXPERTISE_DIRECTION_MAX_LENGTH + "个字符");
     }
 }
