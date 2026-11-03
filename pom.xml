@@ -338,6 +338,19 @@
     </dependencies>
 
     <build>
+        <testResources>
+            <testResource>
+                <directory>src/test/resources</directory>
+            </testResource>
+            <!-- 测试直接加载根目录的建表脚本，与本地共用同一份 -->
+            <testResource>
+                <directory>sql</directory>
+                <includes>
+                    <include>create_table_sql.sql</include>
+                </includes>
+                <targetPath>db</targetPath>
+            </testResource>
+        </testResources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

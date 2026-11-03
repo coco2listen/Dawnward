@@ -35,7 +35,7 @@ public abstract class AbstractIntegrationTest {
             .withUrlParam("useSSL", "false")
             .withUrlParam("allowPublicKeyRetrieval", "true")
             .withUrlParam("serverTimezone", "Asia/Shanghai")
-            .withInitScript("db/init.sql");
+            .withInitScript("db/create_table_sql.sql");
 
     static final RedisContainer REDIS =
         new RedisContainer(DockerImageName.parse("redis:7.2"));

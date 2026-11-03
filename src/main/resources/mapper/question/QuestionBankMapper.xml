@@ -16,10 +16,4 @@
         <result property="updateTime" column="update_time"/>
         <result property="deleted" column="deleted"/>
     </resultMap>
-    
-    <sql id="Base_Column_List">
-        id,title,picture,create_user_id,description,review_status,
-        reviewer_id,review_message,review_time,question_count,create_time,
-        edit_time,update_time,deleted
-    </sql>
 </mapper>
