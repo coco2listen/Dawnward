@@ -238,8 +238,8 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         // 内容变化推进版本，使持有旧版本的审核请求冲突；管理员编辑不改变审核状态
         updateContentAndAdvanceVersion(questionToDb, null);
 
-        // 失效详情缓存
-        questionDetailCache.evict(detailKey(editQuestionDTO.getId()));
+        // 提交后失效详情缓存（无活动事务时立即失效）
+        questionDetailCache.evictAfterCommit(detailKey(editQuestionDTO.getId()));
 
         return Result.success(HttpStatusEnum.OK);
     }
@@ -315,8 +315,8 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         // 同一事务内更新内容、进入待审核并推进版本
         updateContentAndAdvanceVersion(questionToDb, QuestionConstant.REVIEW_STATUS_PENDING);
 
-        // 审核状态变为待审核后失效详情缓存：已缓存的已通过 VO 不得继续对外可见
-        questionDetailCache.evict(detailKey(editQuestionDTO.getId()));
+        // 审核状态变为待审核，事务提交后失效详情缓存：已缓存的已通过 VO 不得继续对外可见，回滚则保留
+        questionDetailCache.evictAfterCommit(detailKey(editQuestionDTO.getId()));
 
         return Result.success(HttpStatusEnum.OK);
     }

@@ -91,8 +91,8 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
                 reviewQuestionDTO.getQuestionId(), reviewQuestionDTO.getVersion(), reviewQuestionDTO.getReviewStatus());
         ThrowUtils.throwIfFalse(updated > 0, HttpStatusEnum.CONFLICT, "题目已被修改或已被审核，请刷新后重试");
 
-        // 审核状态变更后失效详情缓存:已缓存的"已通过"VO 若被改判驳回,必须清掉避免读到陈旧数据
-        questionDetailCache.evict("question:detail:" + reviewQuestionDTO.getQuestionId());
+        // 审核状态变更后,事务提交时失效详情缓存:已缓存的"已通过"VO 若被改判驳回,必须清掉避免读到陈旧数据;回滚则保留
+        questionDetailCache.evictAfterCommit("question:detail:" + reviewQuestionDTO.getQuestionId());
 
         // 同一事务内追加审核记录（只追加不覆盖）
         QuestionReview review = new QuestionReview();

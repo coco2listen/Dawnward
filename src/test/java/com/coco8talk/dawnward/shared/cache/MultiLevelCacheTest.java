@@ -1,8 +1,15 @@
 package com.coco8talk.dawnward.shared.cache;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -62,6 +69,179 @@ class MultiLevelCacheTest {
         cache.get("q:9", () -> { loaderCalls.incrementAndGet(); return "b"; }, String.class);
 
         assertEquals(2, loaderCalls.get(), "失效后应重新回源");
+    }
+
+    @AfterEach
+    void clearTransactionSynchronization() {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void evict_beforeSlowLoaderFinishes_oldValueIsNotWrittenToLocalOrRemote() throws Exception {
+        FakeRedis redis = new FakeRedis();
+        MultiLevelCache cache = new MultiLevelCache(redis, 100, 60_000, 0.2);
+        CountDownLatch loaderStarted = new CountDownLatch(1);
+        CountDownLatch releaseLoader = new CountDownLatch(1);
+
+        // 旧加载开始:读到旧值后卡在屏障上
+        CompletableFuture<String> staleLoad = CompletableFuture.supplyAsync(() -> cache.get("q:1", () -> {
+            loaderStarted.countDown();
+            await(releaseLoader);
+            return "old";
+        }, String.class));
+        assertTrue(loaderStarted.await(5, TimeUnit.SECONDS));
+
+        // 提交并驱逐:不得被在途加载阻塞
+        CompletableFuture.runAsync(() -> cache.evict("q:1")).get(5, TimeUnit.SECONDS);
+        releaseLoader.countDown();
+        assertEquals("old", staleLoad.get(5, TimeUnit.SECONDS), "在途加载自己的调用方仍拿到加载结果");
+
+        assertNull(redis.get("q:1"), "旧值不得写回远端");
+        AtomicInteger loaderCalls = new AtomicInteger();
+        String afterwards = cache.get("q:1", () -> { loaderCalls.incrementAndGet(); return "new"; }, String.class);
+        assertEquals("new", afterwards, "旧值不得写回本地");
+        assertEquals(1, loaderCalls.get());
+    }
+
+    @Test
+    void evict_beforeSlowNullLoaderFinishes_nullSentinelIsNotCached() throws Exception {
+        FakeRedis redis = new FakeRedis();
+        MultiLevelCache cache = new MultiLevelCache(redis, 100, 60_000, 0.2);
+        CountDownLatch loaderStarted = new CountDownLatch(1);
+        CountDownLatch releaseLoader = new CountDownLatch(1);
+
+        CompletableFuture<String> staleLoad = CompletableFuture.supplyAsync(() -> cache.get("q:2", () -> {
+            loaderStarted.countDown();
+            await(releaseLoader);
+            return null;
+        }, String.class));
+        assertTrue(loaderStarted.await(5, TimeUnit.SECONDS));
+        cache.evict("q:2");
+        releaseLoader.countDown();
+        assertNull(staleLoad.get(5, TimeUnit.SECONDS));
+
+        assertNull(redis.get("q:2"), "旧的空值哨兵不得写回远端");
+        assertEquals("new", cache.get("q:2", () -> "new", String.class), "旧的空值哨兵不得写回本地");
+    }
+
+    @Test
+    void loadStartedAfterEvict_isCachedNormally() {
+        FakeRedis redis = new FakeRedis();
+        MultiLevelCache cache = new MultiLevelCache(redis, 100, 60_000, 0.2);
+        cache.get("q:3", () -> "old", String.class);
+        cache.evict("q:3");
+
+        cache.get("q:3", () -> "new", String.class);
+
+        assertEquals("new", redis.get("q:3"));
+        assertEquals("new", cache.get("q:3", () -> "guard", String.class));
+    }
+
+    @Test
+    void evictOfOtherKey_doesNotDiscardInFlightLoad() throws Exception {
+        FakeRedis redis = new FakeRedis();
+        MultiLevelCache cache = new MultiLevelCache(redis, 100, 60_000, 0.2);
+        CountDownLatch loaderStarted = new CountDownLatch(1);
+        CountDownLatch releaseLoader = new CountDownLatch(1);
+
+        CompletableFuture<String> load = CompletableFuture.supplyAsync(() -> cache.get("q:4", () -> {
+            loaderStarted.countDown();
+            await(releaseLoader);
+            return "v";
+        }, String.class));
+        assertTrue(loaderStarted.await(5, TimeUnit.SECONDS));
+        cache.evict("q:other");
+        releaseLoader.countDown();
+        load.get(5, TimeUnit.SECONDS);
+
+        assertEquals("v", redis.get("q:4"));
+    }
+
+    @Test
+    void evict_whileRemoteReadInFlight_staleRemoteValueIsNotPromotedToLocal() {
+        FakeRedis redis = new FakeRedis();
+        redis.set("q:5", "old", 60_000);
+        MultiLevelCache[] holder = new MultiLevelCache[1];
+        // 远端读返回旧值之后、回填本地之前发生驱逐
+        CacheStore racing = new CacheStore() {
+            @Override
+            public String get(String key) {
+                String value = redis.get(key);
+                holder[0].evict(key);
+                return value;
+            }
+
+            @Override
+            public void set(String key, String value, long ttlMillis) {
+                redis.set(key, value, ttlMillis);
+            }
+
+            @Override
+            public void delete(String key) {
+                redis.delete(key);
+            }
+        };
+        holder[0] = new MultiLevelCache(racing, 100, 60_000, 0.2);
+
+        holder[0].get("q:5", () -> "unused", String.class);
+
+        assertNull(redis.get("q:5"));
+        assertEquals("new", holder[0].get("q:5", () -> "new", String.class), "旧的远端值不得回填本地");
+    }
+
+    @Test
+    void evictAfterCommit_withoutTransaction_evictsImmediately() {
+        FakeRedis redis = new FakeRedis();
+        MultiLevelCache cache = new MultiLevelCache(redis, 100, 60_000, 0.2);
+        cache.get("q:6", () -> "old", String.class);
+
+        cache.evictAfterCommit("q:6");
+
+        assertNull(redis.get("q:6"));
+        assertEquals("new", cache.get("q:6", () -> "new", String.class));
+    }
+
+    @Test
+    void evictAfterCommit_inTransaction_waitsForCommit() {
+        FakeRedis redis = new FakeRedis();
+        MultiLevelCache cache = new MultiLevelCache(redis, 100, 60_000, 0.2);
+        cache.get("q:7", () -> "old", String.class);
+        TransactionSynchronizationManager.initSynchronization();
+
+        cache.evictAfterCommit("q:7");
+
+        assertEquals("old", redis.get("q:7"), "事务未提交前不得驱逐");
+        assertEquals("old", cache.get("q:7", () -> "guard", String.class));
+        List<TransactionSynchronization> syncs = TransactionSynchronizationManager.getSynchronizations();
+        syncs.forEach(TransactionSynchronization::afterCommit);
+        assertNull(redis.get("q:7"), "提交后驱逐");
+        assertEquals("new", cache.get("q:7", () -> "new", String.class));
+    }
+
+    @Test
+    void evictAfterCommit_rolledBack_neverEvicts() {
+        FakeRedis redis = new FakeRedis();
+        MultiLevelCache cache = new MultiLevelCache(redis, 100, 60_000, 0.2);
+        cache.get("q:8", () -> "old", String.class);
+        TransactionSynchronizationManager.initSynchronization();
+
+        cache.evictAfterCommit("q:8");
+        TransactionSynchronizationManager.getSynchronizations()
+            .forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
+        assertEquals("old", redis.get("q:8"));
+        assertEquals("old", cache.get("q:8", () -> "guard", String.class));
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            assertTrue(latch.await(5, TimeUnit.SECONDS));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
     }
 
     /** 内存版 CacheStore,仅用于单元测试(忽略 TTL 过期,够用)。 */
