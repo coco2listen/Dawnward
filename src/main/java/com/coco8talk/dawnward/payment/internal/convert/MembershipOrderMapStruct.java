@@ -3,6 +3,7 @@ package com.coco8talk.dawnward.payment.internal.convert;
 import com.coco8talk.dawnward.payment.internal.model.dto.MembershipOrderCreateDTO;
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrder;
 import com.coco8talk.dawnward.payment.internal.model.vo.MembershipOrderCreateVO;
+import com.coco8talk.dawnward.payment.internal.model.vo.MembershipOrderVO;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
@@ -34,4 +35,15 @@ public interface MembershipOrderMapStruct {
     @Mapping(target = "status", source = "paymentStatus")
     @Mapping(target = "createTime", source = "createdAt")
     MembershipOrderCreateVO entityToCreateVo(MembershipOrder membershipOrder);
+
+    /**
+     * 将 MembershipOrder 实体转换为 MembershipOrderVO 视图对象（status 为数据库状态，展示状态由调用方覆盖）
+     *
+     * @param membershipOrder 待转换的MembershipOrder实体对象
+     * @return 转化完成的MembershipOrderVO视图对象
+     */
+    @Mapping(target = "outTradeNo", source = "outOrderNo")
+    @Mapping(target = "status", source = "paymentStatus")
+    @Mapping(target = "createTime", source = "createdAt")
+    MembershipOrderVO entityToOrderVo(MembershipOrder membershipOrder);
 }

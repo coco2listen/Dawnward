@@ -171,7 +171,7 @@ CREATE TABLE IF NOT EXISTS membership_order
     duration_value INT                                NOT NULL COMMENT '时长数值，单位由 duration_type 决定',
     amount         DECIMAL(10, 2)                     NOT NULL COMMENT '实际支付金额，单位元',
     currency       VARCHAR(8)  DEFAULT 'CNY'          NOT NULL COMMENT '货币代码 ISO 4217 如 CNY/USD',
-    payment_status VARCHAR(16) DEFAULT 'PENDING'      NOT NULL COMMENT '支付状态 PENDING/PAID/FAILED/REFUNDED',
+    payment_status VARCHAR(16) DEFAULT 'PENDING'      NOT NULL COMMENT '支付状态 PENDING/PAID/FAILED(含支付宝交易关闭)/REFUNDED，待支付超时仅查询时展示为 EXPIRED 不落库',
     payment_method VARCHAR(16)                        NULL COMMENT '支付方式 ALIPAY/WECHAT/STRIPE',
     start_time     DATETIME                           NULL COMMENT '会员服务生效开始时间',
     end_time       DATETIME                           NULL COMMENT '会员服务到期结束时间',

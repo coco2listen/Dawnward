@@ -10,6 +10,21 @@
     "description" : "应用上下文路径"
   } ],
   "tags" : [ {
+    "name" : "用户点赞相关接口",
+    "description" : "题目的点赞、取消点赞，以及点赞状态与点赞数查询"
+  }, {
+    "name" : "用户签到功能相关接口",
+    "description" : "用户每日签到，以及连续天数、当月天数与签到记录查询"
+  }, {
+    "name" : "会员订单控制器",
+    "description" : "查询当前用户的会员订单"
+  }, {
+    "name" : "支付宝支付控制器",
+    "description" : "处理与支付宝支付相关的请求"
+  }, {
+    "name" : "题目相关接口",
+    "description" : "题目的创建、编辑、删除与查询，包含普通用户与管理员视图"
+  }, {
     "name" : "用户相关接口",
     "description" : "用户注册、登录、信息维护，以及管理员对用户的增删改查"
   }, {
@@ -19,26 +34,14 @@
     "name" : "用户收藏相关接口",
     "description" : "题目的收藏、取消收藏、收藏状态与收藏数查询，以及我的收藏列表"
   }, {
-    "name" : "用户点赞相关接口",
-    "description" : "题目的点赞、取消点赞，以及点赞状态与点赞数查询"
-  }, {
-    "name" : "用户签到功能相关接口",
-    "description" : "用户每日签到，以及连续天数、当月天数与签到记录查询"
-  }, {
     "name" : "题库相关接口",
     "description" : "题库的查询与分页检索，以及管理员对题库的增删改"
-  }, {
-    "name" : "支付宝支付控制器",
-    "description" : "处理与支付宝支付相关的请求"
   }, {
     "name" : "题库题目关联相关接口",
     "description" : "题库中题目的查询，以及管理员批量添加、移除题目"
   }, {
     "name" : "题库封面图片生成接口",
     "description" : "为单个题库或所有题库生成文字封面并上传至腾讯云 COS，仅管理员可用"
-  }, {
-    "name" : "题目相关接口",
-    "description" : "题目的创建、编辑、删除与查询，包含普通用户与管理员视图"
   }, {
     "name" : "头像上传相关接口",
     "description" : "获取腾讯云 COS 头像上传凭证并确认上传结果"
@@ -2481,6 +2484,65 @@
         }
       }
     },
+    "/membership/orders" : {
+      "get" : {
+        "tags" : [ "会员订单控制器" ],
+        "summary" : "分页查询我的会员订单",
+        "description" : "仅返回当前登录用户的订单，按创建时间倒序（同时间按订单ID倒序）；待支付且超过支付时限的订单状态展示为 EXPIRED（数据库不变）；需要登录",
+        "operationId" : "listMyOrders",
+        "parameters" : [ {
+          "name" : "current",
+          "in" : "query",
+          "description" : "页码，从 1 开始，默认 1",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1
+          }
+        }, {
+          "name" : "pageSize",
+          "in" : "query",
+          "description" : "单页条数，默认 10，最大 20",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 10
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResultPageMembershipOrderVO"
+                }
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/Error400"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Error401"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Error403"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/Error404"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Error409"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/Error500"
+          }
+        }
+      }
+    },
     "/favourites/questions/{questionId}/status" : {
       "get" : {
         "tags" : [ "用户收藏相关接口" ],
@@ -4730,7 +4792,7 @@
           },
           "durationType" : {
             "type" : "string",
-            "description" : "时长类型：MONTH/QUARTER/YEAR/TRIAL"
+            "description" : "时长类型：MONTH/QUARTER/YEAR（TRIAL 不可下单）"
           },
           "durationValue" : {
             "type" : "integer",
@@ -5271,6 +5333,135 @@
             "items" : {
               "$ref" : "#/components/schemas/MembershipPriceVO"
             }
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "响应消息，失败时为错误原因"
+          }
+        }
+      },
+      "MembershipOrderVO" : {
+        "type" : "object",
+        "description" : "我的会员订单 VO",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "description" : "订单ID"
+          },
+          "outTradeNo" : {
+            "type" : "string",
+            "description" : "商户订单号（outTradeNo）"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "订单状态：PENDING 待支付、PAID 已支付、FAILED 支付失败（含交易关闭）、REFUNDED 已退款、EXPIRED 已失效（待支付且超过支付时限，仅查询时按时间展示，数据库仍为 PENDING）"
+          },
+          "amount" : {
+            "type" : "number",
+            "description" : "订单金额"
+          },
+          "currency" : {
+            "type" : "string",
+            "description" : "货币代码，ISO 4217"
+          },
+          "durationType" : {
+            "type" : "string",
+            "description" : "时长类型：MONTH/QUARTER/YEAR"
+          },
+          "durationValue" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "时长数值：1（月）、3（季）、12（年）"
+          },
+          "paymentMethod" : {
+            "type" : "string",
+            "description" : "支付方式"
+          },
+          "createTime" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "订单创建时间"
+          }
+        }
+      },
+      "PageMembershipOrderVO" : {
+        "type" : "object",
+        "description" : "分页查询结果",
+        "properties" : {
+          "records" : {
+            "type" : "array",
+            "description" : "当前页数据列表",
+            "items" : {
+              "$ref" : "#/components/schemas/MembershipOrderVO"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "符合条件的总记录数"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "每页数量"
+          },
+          "current" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "当前页码"
+          },
+          "orders" : {
+            "type" : "array",
+            "description" : "排序项列表",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderItem"
+            },
+            "writeOnly" : true
+          },
+          "optimizeCountSql" : {
+            "description" : "是否自动优化 count SQL",
+            "writeOnly" : true
+          },
+          "searchCount" : {
+            "description" : "是否查询总记录数",
+            "writeOnly" : true
+          },
+          "optimizeJoinOfCountSql" : {
+            "type" : "boolean",
+            "description" : "是否优化 count SQL 中的 join",
+            "writeOnly" : true
+          },
+          "maxLimit" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "单页分页条数上限",
+            "writeOnly" : true
+          },
+          "countId" : {
+            "type" : "string",
+            "description" : "手动指定 count 查询使用的 MappedStatement id",
+            "writeOnly" : true
+          },
+          "pages" : {
+            "type" : "integer",
+            "format" : "int64",
+            "deprecated" : true,
+            "description" : "总页数"
+          }
+        }
+      },
+      "ResultPageMembershipOrderVO" : {
+        "type" : "object",
+        "description" : "统一响应封装；code 与 HTTP 状态码一致",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "响应状态码，与 HTTP 状态码一致，200 表示成功，其余为错误码"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageMembershipOrderVO",
+            "description" : "响应数据，失败或无数据时不返回"
           },
           "message" : {
             "type" : "string",
