@@ -262,7 +262,7 @@ VALUES
 -- ============================================================
 -- 7. 会员定价配置表 membership_price（自增主键，不指定 id）
 -- ============================================================
-INSERT INTO membership_price (level_id, duration_type, duration_value, currency, amount, status, created_at, updated_at)
+INSERT INTO membership_price (level_id, duration_type, duration_value, currency, amount, status, create_time, update_time)
 VALUES
 -- 基础会员（level_id = 1）
 (1, 'MONTH',   1,  'CNY',  29.00,  1, '2026-06-20 10:00:00', '2026-06-20 10:00:00'),
@@ -280,7 +280,7 @@ VALUES
 -- ============================================================
 -- 8. 会员订单表 membership_order（虚拟用户 ID 1001~1003 模拟）
 -- ============================================================
-INSERT INTO membership_order (id, user_id, out_order_no, order_no, level_id, duration_type, duration_value, amount, currency, payment_status, payment_method, start_time, end_time, created_at, updated_at)
+INSERT INTO membership_order (id, user_id, out_order_no, order_no, level_id, duration_type, duration_value, amount, currency, payment_status, payment_method, start_time, end_time, create_time, update_time)
 VALUES
 (70001, 1001, 'O20260620120001', 'A20260620120001001', 1, 'MONTH',  1, 29.00, 'CNY', 'PAID',    'ALIPAY',
  '2026-06-20 12:00:00', '2026-07-20 12:00:00', '2026-06-20 12:00:00', '2026-06-20 12:00:01'),

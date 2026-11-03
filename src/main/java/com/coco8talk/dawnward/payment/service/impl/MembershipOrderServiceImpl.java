@@ -119,8 +119,8 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
         membershipOrder.setPaymentStatus("PENDING");
         membershipOrder.setPaymentMethod("ALIPAY");
         LocalDateTime now = LocalDateTime.now(clock);
-        membershipOrder.setCreatedAt(now);
-        membershipOrder.setUpdatedAt(now);
+        membershipOrder.setCreateTime(now);
+        membershipOrder.setUpdateTime(now);
         membershipOrder.setStartTime(now);
         membershipOrder.setEndTime(now.plus(
             MembershipDuration.toPeriod(durationType, durationValue)));
@@ -266,7 +266,7 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
         Page<MembershipOrder> page = this.page(new Page<>(current, pageSize),
             new LambdaQueryWrapper<MembershipOrder>()
                 .eq(MembershipOrder::getUserId, userId)
-                .orderByDesc(MembershipOrder::getCreatedAt)
+                .orderByDesc(MembershipOrder::getCreateTime)
                 .orderByDesc(MembershipOrder::getId));
 
         LocalDateTime now = LocalDateTime.now(clock);
@@ -282,7 +282,7 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
     }
 
     private static LocalDateTime paymentDeadline(MembershipOrder order) {
-        return order.getCreatedAt().plus(MembershipOrderPolicy.PAYMENT_TIMEOUT);
+        return order.getCreateTime().plus(MembershipOrderPolicy.PAYMENT_TIMEOUT);
     }
 
     /** 交易关闭：仅把仍为 PENDING 的订单置 FAILED，不发放权益；重复或未知订单同样视为已处理。 */

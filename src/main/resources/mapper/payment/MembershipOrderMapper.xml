@@ -18,13 +18,13 @@
             <result property="paymentMethod" column="payment_method" />
             <result property="startTime" column="start_time" />
             <result property="endTime" column="end_time" />
-            <result property="createdAt" column="created_at" />
-            <result property="updatedAt" column="updated_at" />
+            <result property="createTime" column="create_time" />
+            <result property="updateTime" column="update_time" />
     </resultMap>
 
     <sql id="Base_Column_List">
         id,user_id,out_order_no,order_no,level_id,duration_type,
         duration_value,amount,currency,payment_status,payment_method,
-        start_time,end_time,created_at,updated_at
+        start_time,end_time,create_time,update_time
     </sql>
 </mapper>
