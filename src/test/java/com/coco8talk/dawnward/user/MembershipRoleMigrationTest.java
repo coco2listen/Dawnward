@@ -2,8 +2,8 @@ package com.coco8talk.dawnward.user;
 
 import com.coco8talk.dawnward.AbstractIntegrationTest;
 import com.coco8talk.dawnward.auth.api.UserRoleEnums;
-import com.coco8talk.dawnward.user.internal.persistence.User;
-import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
+import com.coco8talk.dawnward.user.model.entity.User;
+import com.coco8talk.dawnward.user.mapper.UserMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.FileSystemResource;

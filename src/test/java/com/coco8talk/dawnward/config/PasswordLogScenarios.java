@@ -2,8 +2,8 @@ package com.coco8talk.dawnward.config;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
-import com.coco8talk.dawnward.user.internal.persistence.User;
-import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
+import com.coco8talk.dawnward.user.model.entity.User;
+import com.coco8talk.dawnward.user.mapper.UserMapper;
 import jakarta.servlet.http.Cookie;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;

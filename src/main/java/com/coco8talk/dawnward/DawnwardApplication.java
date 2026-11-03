@@ -16,7 +16,7 @@ import org.springframework.session.data.redis.config.annotation.web.http.EnableR
 @SpringBootApplication
 @EnableConfigurationProperties
 @MapperScan({
-    "com.coco8talk.dawnward.user.internal.persistence",
+    "com.coco8talk.dawnward.user.mapper",
     "com.coco8talk.dawnward.question.internal.persistence",
     "com.coco8talk.dawnward.question.internal.bank.persistence",
     "com.coco8talk.dawnward.interaction.internal.persistence",

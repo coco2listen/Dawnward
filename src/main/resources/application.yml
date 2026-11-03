@@ -173,7 +173,7 @@ mybatis-plus:
 logging:
   level:
     com.coco8talk.dawnward: INFO
-    com.coco8talk.dawnward.user.internal.persistence: DEBUG
+    com.coco8talk.dawnward.user.mapper: DEBUG
     com.coco8talk.dawnward.question.internal.persistence: DEBUG
     com.coco8talk.dawnward.question.internal.bank.persistence: DEBUG
     com.coco8talk.dawnward.interaction.internal.persistence: DEBUG

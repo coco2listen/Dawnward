@@ -10,7 +10,7 @@ import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrder;
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrderMapper;
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipPrice;
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipPriceMapper;
-import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
+import com.coco8talk.dawnward.user.mapper.UserMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
