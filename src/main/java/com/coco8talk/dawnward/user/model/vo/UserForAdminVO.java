@@ -32,18 +32,6 @@ public class UserForAdminVO {
     private String userAccount;
     
     /**
-     * 微信开放平台ID
-     */
-    @Schema(description = "微信开放平台ID")
-    private String unionId;
-    
-    /**
-     * 微信公众号ID
-     */
-    @Schema(description = "微信公众号ID")
-    private String mpOpenId;
-    
-    /**
      * 用户名称
      */
     @Schema(description = "用户名称")
@@ -98,19 +86,6 @@ public class UserForAdminVO {
     private String expertiseDirection;
     
     /**
-     * 会员编号
-     */
-    @Schema(description = "会员编号")
-    private String vipNumber;
-    
-    /**
-     * 会员兑换码
-     */
-    @Schema(description = "会员兑换码", type = "string")
-    @JsonSerialize(using = ToStringSerializer.class)
-    private Long vipCode;
-    
-    /**
      * 会员过期时间
      */
     @Schema(description = "会员过期时间")
@@ -133,17 +108,4 @@ public class UserForAdminVO {
      */
     @Schema(description = "更新时间")
     private LocalDateTime updateTime;
-    
-    /**
-     * 分享码
-     */
-    @Schema(description = "分享码")
-    private String shareCode;
-    
-    /**
-     * 邀请用户ID
-     */
-    @Schema(description = "邀请用户ID", type = "string")
-    @JsonSerialize(using = ToStringSerializer.class)
-    private Long inviteUserId;
 }

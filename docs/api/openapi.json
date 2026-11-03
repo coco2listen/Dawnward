@@ -3167,18 +3167,6 @@
             "description" : "用户ID",
             "minimum" : 0
           },
-          "unionId" : {
-            "type" : "string",
-            "description" : "微信开放平台ID",
-            "maxLength" : 100,
-            "minLength" : 0
-          },
-          "mpOpenId" : {
-            "type" : "string",
-            "description" : "微信公众号ID",
-            "maxLength" : 20,
-            "minLength" : 1
-          },
           "userName" : {
             "type" : "string",
             "description" : "用户名称",
@@ -3614,14 +3602,6 @@
             "type" : "string",
             "description" : "用户账号"
           },
-          "unionId" : {
-            "type" : "string",
-            "description" : "微信开放平台ID"
-          },
-          "mpOpenId" : {
-            "type" : "string",
-            "description" : "微信公众号ID"
-          },
           "userName" : {
             "type" : "string",
             "description" : "用户名称"
@@ -3660,14 +3640,6 @@
             "type" : "string",
             "description" : "擅长方向"
           },
-          "vipNumber" : {
-            "type" : "string",
-            "description" : "会员编号"
-          },
-          "vipCode" : {
-            "type" : "string",
-            "description" : "会员兑换码"
-          },
           "vipExpireTime" : {
             "type" : "string",
             "format" : "date-time",
@@ -3687,14 +3659,6 @@
             "type" : "string",
             "format" : "date-time",
             "description" : "更新时间"
-          },
-          "shareCode" : {
-            "type" : "string",
-            "description" : "分享码"
-          },
-          "inviteUserId" : {
-            "type" : "string",
-            "description" : "邀请用户ID"
           }
         }
       },

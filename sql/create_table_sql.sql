@@ -6,34 +6,26 @@ USE dawnward;
 CREATE TABLE IF NOT EXISTS `user`
 (
     id BIGINT NOT NULL COMMENT '用户ID',
-    user_account VARCHAR(64) NOT NULL COMMENT '用户账号',
-    user_password VARCHAR(512) NOT NULL COMMENT '账号密码',
-    union_id VARCHAR(256) NULL COMMENT '微信开放平台ID',
-    mp_open_id VARCHAR(256) NULL COMMENT '微信公众号ID',
-    user_name VARCHAR(64) NULL COMMENT '用户名称',
+    user_account VARCHAR(15) NOT NULL COMMENT '用户账号',
+    user_password CHAR(60) NOT NULL COMMENT '账号密码（BCrypt 哈希，固定 60 字符）',
+    user_name VARCHAR(20) NULL COMMENT '用户名称',
     user_avatar VARCHAR(1024) NULL COMMENT '用户头像',
     user_role TINYINT NOT NULL DEFAULT 1 COMMENT '用户权限 0-管理员-admin 1-普通用户-normal 3-封禁用户-ban（无 2：原会员角色已移除，会员资格以 vip_expire_time 为准）',
-    user_profile VARCHAR(512) NULL COMMENT '用户简介',
+    user_profile VARCHAR(150) NULL COMMENT '用户简介',
     phone_number VARCHAR(20) NULL COMMENT '手机号',
     email VARCHAR(256) NULL COMMENT '邮箱',
     grade TINYINT NULL COMMENT '年级 1-小学 2-初中 3-高中 4-大一 5-大二 6-大三 7-大四 8-硕士 9-博士',
-    work_experience VARCHAR(512) NULL COMMENT '工作经验',
-    expertise_direction VARCHAR(512) NULL COMMENT '擅长方向',
-    vip_number VARCHAR(256) NULL COMMENT '会员编号',
-    vip_code BIGINT NULL COMMENT '会员兑换码',
+    work_experience VARCHAR(150) NULL COMMENT '工作经验',
+    expertise_direction VARCHAR(150) NULL COMMENT '擅长方向',
     vip_expire_time DATETIME NULL COMMENT '会员过期时间',
     create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     edit_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '编辑时间',
     update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     deleted BIGINT NOT NULL DEFAULT 0 COMMENT '逻辑删除 0-正常 其余为被删行id（用于软删后仍可重新注册同账号）',
-    share_code VARCHAR(256) NULL COMMENT '分享码',
-    invite_user_id BIGINT NULL COMMENT '邀请用户ID',
 
     PRIMARY KEY (id),
     -- 账号唯一（软删后 deleted=id，不再与新注册的 deleted=0 冲突）
-    UNIQUE KEY uk_user_account_deleted (user_account, deleted),
-    -- 按微信开放平台ID查用户（当前无代码路径使用）
-    INDEX idx_union_id (union_id)
+    UNIQUE KEY uk_user_account_deleted (user_account, deleted)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci
@@ -178,7 +170,7 @@ CREATE TABLE IF NOT EXISTS `user_thumb`
 CREATE TABLE IF NOT EXISTS `membership_price`
 (
     id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键ID（自增）',
-    level_id INT NOT NULL COMMENT '会员等级ID 1-基础 2-高级 3-企业',
+    level_id TINYINT NOT NULL COMMENT '会员等级ID 1-基础 2-高级 3-企业',
     duration_type VARCHAR(16) NOT NULL COMMENT '时长类型 MONTH/QUARTER/YEAR',
     duration_value INT NOT NULL COMMENT '时长数值 如 1(月) 3(季) 12(年)',
     currency VARCHAR(8) NOT NULL DEFAULT 'CNY' COMMENT '货币代码 ISO 4217 如 CNY/USD',
@@ -202,7 +194,7 @@ CREATE TABLE IF NOT EXISTS `membership_order`
     user_id BIGINT NOT NULL COMMENT '用户ID，关联用户表',
     out_order_no VARCHAR(64) NOT NULL COMMENT '平台订单号，系统生成的唯一订单标识',
     order_no VARCHAR(128) NULL COMMENT '第三方支付订单号（支付宝/微信等），支付成功后回填',
-    level_id INT NOT NULL COMMENT '会员等级ID，对应 membership_price.level_id',
+    level_id TINYINT NOT NULL COMMENT '会员等级ID，对应 membership_price.level_id',
     duration_type VARCHAR(16) NOT NULL COMMENT '时长类型 MONTH/QUARTER/YEAR/TRIAL',
     duration_value INT NOT NULL COMMENT '时长数值，单位由 duration_type 决定',
     amount DECIMAL(10, 2) NOT NULL COMMENT '实际支付金额，单位元',

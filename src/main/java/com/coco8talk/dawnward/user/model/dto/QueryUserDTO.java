@@ -27,20 +27,6 @@ public class QueryUserDTO extends BaseQueryDTO {
     private Long id;
     
     /**
-     * 微信开放平台ID
-     */
-    @Schema(description = "微信开放平台ID")
-    @Size(max = 100, message = "用户微信开放平台ID应在1-100个字符之间")
-    private String unionId;
-    
-    /**
-     * 微信公众号ID
-     */
-    @Schema(description = "微信公众号ID")
-    @Size(min = 1, max = 20, message = "用户微信公众号ID应在1-100个字符之间")
-    private String mpOpenId;
-    
-    /**
      * 用户名称
      */
     @Schema(description = "用户名称")

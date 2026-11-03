@@ -40,16 +40,6 @@ public class User implements Serializable {
     private String userPassword;
     
     /**
-     * 微信开放平台ID
-     */
-    private String unionId;
-    
-    /**
-     * 微信公众号ID
-     */
-    private String mpOpenId;
-    
-    /**
      * 用户名称
      */
     private String userName;
@@ -95,16 +85,6 @@ public class User implements Serializable {
     private String expertiseDirection;
     
     /**
-     * 会员编号
-     */
-    private String vipNumber;
-    
-    /**
-     * 会员兑换码
-     */
-    private Long vipCode;
-    
-    /**
      * 会员过期时间
      */
     private LocalDateTime vipExpireTime;
@@ -129,14 +109,4 @@ public class User implements Serializable {
      */
     @TableLogic
     private Long deleted;
-    
-    /**
-     * 分享码
-     */
-    private String shareCode;
-    
-    /**
-     * 邀请用户ID
-     */
-    private Long inviteUserId;
 }
