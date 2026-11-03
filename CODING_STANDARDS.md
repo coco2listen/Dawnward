@@ -34,9 +34,9 @@
 
 ## Hutool 使用规则
 
-1. 允许使用 Hutool 的范围：`IdUtil`/`Snowflake`（ID 生成）、`UserAgentUtil`（User-Agent 解析）、`Header`（HTTP 头常量）等 Hutool 独有能力。新增 Hutool 用法前先确认 JDK、Spring 或 Commons Lang3 没有等价实现。
+1. 允许使用 Hutool 的范围：`IdUtil`/`Snowflake`（ID 生成）、`UserAgentUtil`（User-Agent 解析）、`Header`（HTTP 头常量）等 Hutool 独有能力。新增 Hutool 用法前先确认 JDK 或 Spring 没有等价实现。
 2. 版本由 `pom.xml` 中的 `hutool.version` 属性统一管理，不在依赖里写死版本。
-3. 字符串判空优先使用 Spring 或 Commons Lang3 的实现；使用 `StrUtil` 时必须清楚下表的差异，并在会因空白判定不同而改变行为的位置（如参数校验、用户输入清洗）统一使用同一种实现，不要在同一条校验链路混用。
+3. 字符串判空统一使用 Hutool 的 `StrUtil`；必须清楚下表的差异，并在会因空白判定不同而改变行为的位置（如参数校验、用户输入清洗）统一使用同一种实现，不要在同一条校验链路混用。
 
 ### 已知的空白判定差异
 

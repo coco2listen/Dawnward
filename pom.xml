@@ -33,7 +33,6 @@
         <java.version>17</java.version>
 
         <!-- 数据库相关版本 -->
-        <mybatis.version>3.0.4</mybatis.version>
         <mybatis-plus.version>3.5.12</mybatis-plus.version>
         <druid.version>1.2.24</druid.version>
 
@@ -44,8 +43,7 @@
         <sa-token.version>1.43.0</sa-token.version>
 
         <!-- 工具类版本 -->
-        <!-- 属性名与 Spring Boot BOM 相同，会覆盖 BOM 管理的版本（3.17.0） -->
-        <commons-lang3.version>3.18.0</commons-lang3.version>
+        <fastjson.version>1.2.83_noneautotype</fastjson.version>
         <hutool.version>5.8.39</hutool.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <bcrypt.version>0.10.2</bcrypt.version>
@@ -127,10 +125,6 @@
 
         <!-- Spring Cache + Caffeine 本地缓存(多级缓存亮点 H1) -->
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-cache</artifactId>
-        </dependency>
-        <dependency>
             <groupId>com.github.ben-manes.caffeine</groupId>
             <artifactId>caffeine</artifactId>
         </dependency>
@@ -178,34 +172,14 @@
             <version>${sa-token.version}</version>
         </dependency>
 
-        <!-- 提供 Redis 连接池 -->
-        <dependency>
-            <groupId>org.apache.commons</groupId>
-            <artifactId>commons-pool2</artifactId>
-        </dependency>
-
-        <!-- ================================== -->
-        <!--             JSON 处理              -->
-        <!-- ================================== -->
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-        </dependency>
-
-        <!-- Jackson JSR310 时间类型支持 -->
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
-        </dependency>
-
         <!-- ================================== -->
         <!--             工具类库               -->
         <!-- ================================== -->
-        <!-- Apache Commons Lang3 字符串工具 -->
+        <!-- fastjson：代码直接引用（MembershipOrderServiceImpl），版本由 alipay-sdk-java 传递解析，此处显式声明并保持一致 -->
         <dependency>
-            <groupId>org.apache.commons</groupId>
-            <artifactId>commons-lang3</artifactId>
-            <version>${commons-lang3.version}</version>
+            <groupId>com.alibaba</groupId>
+            <artifactId>fastjson</artifactId>
+            <version>${fastjson.version}</version>
         </dependency>
 
         <!-- Hutool 工具集 -->
@@ -279,24 +253,7 @@
             <scope>test</scope>
         </dependency>
 
-        <dependency>
-            <groupId>org.mybatis.spring.boot</groupId>
-            <artifactId>mybatis-spring-boot-starter-test</artifactId>
-            <version>${mybatis.version}</version>
-            <scope>test</scope>
-        </dependency>
-
         <!-- Testcontainers 集成测试 -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-testcontainers</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.testcontainers</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <scope>test</scope>
-        </dependency>
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>mysql</artifactId>
@@ -310,7 +267,7 @@
         </dependency>
 
         <!-- Spring Modulith 模块边界校验与文档 -->
-        <!-- starter-core 为 compile 作用域，运行时也需要；其余两项仅用于测试 -->
+        <!-- starter-core 为 compile 作用域，运行时也需要；spring-modulith-docs 仅用于测试 -->
         <dependency>
             <groupId>org.springframework.modulith</groupId>
             <artifactId>spring-modulith-starter-core</artifactId>
@@ -319,12 +276,6 @@
         <dependency>
             <groupId>org.springframework.modulith</groupId>
             <artifactId>spring-modulith-docs</artifactId>
-            <version>${spring-modulith.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.modulith</groupId>
-            <artifactId>spring-modulith-starter-test</artifactId>
             <version>${spring-modulith.version}</version>
             <scope>test</scope>
         </dependency>
