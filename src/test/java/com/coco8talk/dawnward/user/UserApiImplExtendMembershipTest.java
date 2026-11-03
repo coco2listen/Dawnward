@@ -1,6 +1,7 @@
 package com.coco8talk.dawnward.user;
 
 import com.coco8talk.dawnward.auth.UserRoleEnums;
+import com.coco8talk.dawnward.shared.BizException;
 import com.coco8talk.dawnward.user.internal.UserApiImpl;
 import com.coco8talk.dawnward.user.internal.persistence.User;
 import com.coco8talk.dawnward.user.internal.persistence.UserMapper;
@@ -14,6 +15,7 @@ import java.time.Period;
 import java.time.ZoneId;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 class UserApiImplExtendMembershipTest {
@@ -32,7 +34,7 @@ class UserApiImplExtendMembershipTest {
         api.extendMembership(7L, Period.ofMonths(3));
 
         User saved = saved();
-        assertThat(saved.getUserRole()).isEqualTo(UserRoleEnums.NORMAL.getCode());
+        assertThat(saved.getUserRole()).isNull();
         assertThat(saved.getVipExpireTime()).isEqualTo(NOW.plusMonths(3));
     }
 
@@ -44,7 +46,7 @@ class UserApiImplExtendMembershipTest {
         api.extendMembership(7L, Period.ofMonths(1));
 
         User saved = saved();
-        assertThat(saved.getUserRole()).isEqualTo(UserRoleEnums.ADMIN.getCode());
+        assertThat(saved.getUserRole()).isNull();
         assertThat(saved.getVipExpireTime()).isEqualTo(future.plusMonths(1));
     }
 
@@ -55,8 +57,17 @@ class UserApiImplExtendMembershipTest {
         api.extendMembership(7L, Period.ofMonths(1));
 
         User saved = saved();
-        assertThat(saved.getUserRole()).isEqualTo(UserRoleEnums.BAN.getCode());
+        assertThat(saved.getUserRole()).isNull();
         assertThat(saved.getVipExpireTime()).isEqualTo(NOW.plusMonths(1));
+    }
+
+    @Test
+    void extendMembership_missingUser_throwsInsteadOfSilentlySkipping() {
+        when(userMapper.selectByIdForUpdate(7L)).thenReturn(null);
+
+        assertThatThrownBy(() -> api.extendMembership(7L, Period.ofMonths(1)))
+            .isInstanceOf(BizException.class);
+        verify(userMapper, never()).updateById(any(User.class));
     }
 
     private User user(UserRoleEnums role, LocalDateTime expire) {
@@ -64,7 +75,7 @@ class UserApiImplExtendMembershipTest {
         u.setId(7L);
         u.setUserRole(role.getCode());
         u.setVipExpireTime(expire);
-        when(userMapper.selectById(7L)).thenReturn(u);
+        when(userMapper.selectByIdForUpdate(7L)).thenReturn(u);
         return u;
     }
 

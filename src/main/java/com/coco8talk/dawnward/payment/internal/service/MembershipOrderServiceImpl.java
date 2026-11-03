@@ -26,12 +26,11 @@ import com.coco8talk.dawnward.payment.internal.model.dto.MembershipOrderCreateDT
 import com.coco8talk.dawnward.payment.internal.persistence.MembershipOrder;
 import com.coco8talk.dawnward.payment.internal.model.vo.MembershipOrderCreateVO;
 import com.coco8talk.dawnward.shared.util.ObjectMyUtil;
-import com.coco8talk.dawnward.user.UserApi;
+import com.coco8talk.dawnward.payment.internal.service.MembershipGrantService.Outcome;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -46,7 +45,7 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
     private final MembershipPriceMapper membershipPriceMapper;
     private final MembershipOrderMapper membershipOrderMapper;
     private final AlipayClient alipayClient;
-    private final UserApi userApi;
+    private final MembershipGrantService membershipGrantService;
     private final AlipaySignatureVerifier signatureVerifier;
 
     @Value("${coco8talk.snowflake.workId}")
@@ -62,12 +61,12 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
     public MembershipOrderServiceImpl(MembershipPriceMapper membershipPriceMapper,
                                        MembershipOrderMapper membershipOrderMapper,
                                        AlipayClient alipayClient,
-                                       UserApi userApi,
+                                       MembershipGrantService membershipGrantService,
                                        AlipaySignatureVerifier signatureVerifier) {
         this.membershipPriceMapper = membershipPriceMapper;
         this.membershipOrderMapper = membershipOrderMapper;
         this.alipayClient = alipayClient;
-        this.userApi = userApi;
+        this.membershipGrantService = membershipGrantService;
         this.signatureVerifier = signatureVerifier;
     }
 
@@ -129,7 +128,6 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
     }
 
     @Override
-    @Transactional
     public String alipayCallback(HttpServletRequest request) {
         Map<String, String> params = new HashMap<>();
         request.getParameterMap().forEach((k, v) -> params.put(k, v.length > 0 ? v[0] : ""));
@@ -148,31 +146,23 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
             return "success";
         }
         String outTradeNo = params.get("out_trade_no");
-        MembershipOrder order = membershipOrderMapper.selectByOutTradeNo(outTradeNo);
-        if (order == null) {
-            log.warn("回调未找到订单：{}", outTradeNo);
+        BigDecimal notifyAmount;
+        try {
+            notifyAmount = new BigDecimal(params.get("total_amount"));
+        } catch (RuntimeException e) {
+            log.warn("回调金额无法解析 outTradeNo={} total_amount={}", outTradeNo, params.get("total_amount"));
             return "failure";
         }
-        if ("PAID".equals(order.getPaymentStatus())) {
-            return "success";
-        }
-        BigDecimal notifyAmount = new BigDecimal(params.get("total_amount"));
-        if (order.getAmount().compareTo(notifyAmount) != 0) {
-            log.error("回调金额不一致 order={} notify={}", order.getAmount(), notifyAmount);
+        try {
+            Outcome outcome = membershipGrantService.completePayment(outTradeNo, params.get("trade_no"), notifyAmount);
+            return outcome == Outcome.GRANTED || outcome == Outcome.ALREADY_SETTLED ? "success" : "failure";
+        } catch (RuntimeException e) {
+            log.error("回调发放会员失败 outTradeNo={}", outTradeNo, e);
             return "failure";
         }
-        order.setOrderNo(params.get("trade_no"));
-        order.setPaymentStatus("PAID");
-        order.setUpdatedAt(LocalDateTime.now());
-        membershipOrderMapper.updateById(order);
-        userApi.extendMembership(order.getUserId(),
-            MembershipDuration.toPeriod(order.getDurationType(), order.getDurationValue()));
-        log.info("会员开通成功 user={} outTradeNo={}", order.getUserId(), outTradeNo);
-        return "success";
     }
 
     @Override
-    @Transactional
     public String handleReturn(HttpServletRequest request) {
         String outTradeNo = request.getParameter("out_trade_no");
         if (StrUtil.isBlank(outTradeNo)) {
@@ -180,49 +170,44 @@ public class MembershipOrderServiceImpl extends ServiceImpl<MembershipOrderMappe
             return "参数错误";
         }
 
-        MembershipOrder order = membershipOrderMapper.selectByOutTradeNo(outTradeNo);
-        if (order == null) {
-            log.warn("同步返回未找到订单：{}", outTradeNo);
-            return "订单不存在";
-        }
-
-        if ("PAID".equals(order.getPaymentStatus())) {
-            return "success";
-        }
-
-        // 主动查询支付宝确认支付状态
+        // 主动查询支付宝确认支付状态（在数据库事务之外）
         AlipayTradeQueryRequest queryRequest = new AlipayTradeQueryRequest();
         JSONObject queryBiz = new JSONObject();
         queryBiz.put("out_trade_no", outTradeNo);
         queryRequest.setBizContent(queryBiz.toString());
+        AlipayTradeQueryResponse queryResponse;
         try {
-            AlipayTradeQueryResponse queryResponse = alipayClient.execute(queryRequest);
-            if (!queryResponse.isSuccess()) {
-                log.warn("支付状态查询失败 outTradeNo={} code={} msg={}",
-                    outTradeNo, queryResponse.getCode(), queryResponse.getMsg());
-                return "支付状态查询失败：" + queryResponse.getMsg();
-            }
-            String tradeStatus = queryResponse.getTradeStatus();
-            if (!TradeStatusEnum.TRADE_SUCCESS.getCode().equals(tradeStatus)
-                && !TradeStatusEnum.TRADE_FINISHED.getCode().equals(tradeStatus)) {
-                return "订单未支付或支付处理中";
-            }
-            BigDecimal alipayAmount = new BigDecimal(queryResponse.getTotalAmount());
-            if (order.getAmount().compareTo(alipayAmount) != 0) {
-                log.error("查询返回金额不一致 order={} alipay={}", order.getAmount(), alipayAmount);
-                return "金额校验失败";
-            }
-            order.setOrderNo(queryResponse.getTradeNo());
-            order.setPaymentStatus("PAID");
-            order.setUpdatedAt(LocalDateTime.now());
-            membershipOrderMapper.updateById(order);
-            userApi.extendMembership(order.getUserId(),
-                MembershipDuration.toPeriod(order.getDurationType(), order.getDurationValue()));
-            log.info("同步返回处理成功，会员开通 user={} outTradeNo={}", order.getUserId(), outTradeNo);
-            return "success";
+            queryResponse = alipayClient.execute(queryRequest);
         } catch (AlipayApiException e) {
             log.error("支付宝查询接口异常 outTradeNo={}", outTradeNo, e);
             return "支付状态查询异常";
+        }
+        if (!queryResponse.isSuccess()) {
+            log.warn("支付状态查询失败 outTradeNo={} code={} msg={}",
+                outTradeNo, queryResponse.getCode(), queryResponse.getMsg());
+            return "支付状态查询失败：" + queryResponse.getMsg();
+        }
+        String tradeStatus = queryResponse.getTradeStatus();
+        if (!TradeStatusEnum.TRADE_SUCCESS.getCode().equals(tradeStatus)
+            && !TradeStatusEnum.TRADE_FINISHED.getCode().equals(tradeStatus)) {
+            return "订单未支付或支付处理中";
+        }
+        BigDecimal alipayAmount;
+        try {
+            alipayAmount = new BigDecimal(queryResponse.getTotalAmount());
+        } catch (RuntimeException e) {
+            log.warn("查询返回金额无法解析 outTradeNo={} total_amount={}", outTradeNo, queryResponse.getTotalAmount());
+            return "金额校验失败";
+        }
+        try {
+            return switch (membershipGrantService.completePayment(outTradeNo, queryResponse.getTradeNo(), alipayAmount)) {
+                case GRANTED, ALREADY_SETTLED -> "success";
+                case NOT_FOUND -> "订单不存在";
+                case AMOUNT_MISMATCH -> "金额校验失败";
+            };
+        } catch (RuntimeException e) {
+            log.error("同步返回发放会员失败 outTradeNo={}", outTradeNo, e);
+            return "会员开通失败，请稍后重试";
         }
     }
 
