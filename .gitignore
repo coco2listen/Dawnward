@@ -14,6 +14,7 @@ docs/
 !/docs/agents/domain.md
 !/docs/adr/
 !/docs/api/
+!/docs/study/
 .worktrees/
 .DS_Store
 .desloppify/
