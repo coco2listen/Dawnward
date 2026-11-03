@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
- * 点赞/收藏幂等的 HTTP 级场景:以 {@code uk_user_question} 唯一键决定新增是否成功,
+ * 点赞/收藏幂等的 HTTP 级场景:以 {@code uk_user_id_question_id} 唯一键决定新增是否成功,
  * 取消以实际删除行数决定是否减计数,事务失败不留下记录与计数不一致的数据。
  *
  * <p>全部走 MockMvc(真实注册 + 登录拿 Sa-Token cookie),每个错误响应同时断言 HTTP 状态码与
