@@ -52,6 +52,11 @@ public abstract class AbstractIntegrationTest {
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);
+        // Surefire 复用同一 JVM，每份不同配置（如不同的 @MockitoSpyBean 组合）的缓存上下文各持有一个连接池。
+        // 生产配置的初始/最小空闲连接数是 10，上下文数量多了会撑爆 MySQL 的 max_connections（Too many connections），
+        // 测试里把常驻连接数压低，需要时仍可扩到 max-active。
+        registry.add("spring.datasource.druid.initial-size", () -> 1);
+        registry.add("spring.datasource.druid.min-idle", () -> 1);
         // Redis + Redisson (raw spring.data.redis.*)
         registry.add("spring.data.redis.host", REDIS::getHost);
         registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));

@@ -4,6 +4,7 @@ import com.coco8talk.dawnward.question.model.entity.QuestionBankQuestion;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.coco8talk.dawnward.question.api.QuestionForBankVO;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -44,7 +45,28 @@ public interface QuestionBankQuestionMapper extends BaseMapper<QuestionBankQuest
      */
     Page<QuestionForBankVO> selectVisibleQuestionsByBankId(Page<QuestionForBankVO> page,
                                                            @Param("questionBankId") Long questionBankId);
+
+    /**
+     * 用当前读检查题库是否还有关联行。必须在与它保护的写入相同的事务内调用。
+     *
+     * @param questionBankId 题库ID
+     * @return 任意一条关联ID；没有关联时为 null
+     */
+    @Select("select qbq.id from question_bank_question qbq where qbq.question_bank_id = #{questionBankId} "
+        + "limit 1 for share")
+    Long selectAnyIdByBankIdForShare(@Param("questionBankId") Long questionBankId);
+
+    /**
+     * 按题目ID直接删除关联，删除 0 行属于正常情况。
+     *
+     * @param questionIds 题目ID列表，不能为空
+     * @return 删除的行数
+     */
+    @Delete("<script>" +
+            "delete from question_bank_question where question_id in " +
+            "<foreach collection='questionIds' item='id' open='(' separator=',' close=')'>" +
+            "#{id}" +
+            "</foreach>" +
+            "</script>")
+    int deleteByQuestionIds(@Param("questionIds") List<Long> questionIds);
 }
-
-
-

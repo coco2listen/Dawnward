@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -74,7 +75,30 @@ public interface QuestionMapper extends BaseMapper<Question> {
      */
     @Update("update question q set q.view_num = ifnull(q.view_num, 0) + 1 where q.id = #{questionId} and q.deleted = 0")
     int incrementViewNum(@Param("questionId") Long questionId);
+
+    /**
+     * 按 ID 升序对存活的题目行加共享锁（当前读）。必须在与它保护的写入相同的事务内调用。
+     *
+     * @param ids 题目ID列表，不能为空
+     * @return 仍然存活的题目ID，按 ID 升序
+     */
+    @Select("<script>" +
+            "select q.id from question q where q.deleted = 0 and q.id in " +
+            "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach> " +
+            "order by q.id asc for share" +
+            "</script>")
+    List<Long> lockByIdsForShare(@Param("ids") Collection<Long> ids);
+
+    /**
+     * 按 ID 升序对存活的题目行加排他锁（当前读）。必须在与它保护的写入相同的事务内调用。
+     *
+     * @param ids 题目ID列表，不能为空
+     * @return 仍然存活的题目ID，按 ID 升序
+     */
+    @Select("<script>" +
+            "select q.id from question q where q.deleted = 0 and q.id in " +
+            "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach> " +
+            "order by q.id asc for update" +
+            "</script>")
+    List<Long> lockByIdsForUpdate(@Param("ids") Collection<Long> ids);
 }
-
-
-

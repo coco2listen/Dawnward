@@ -8,6 +8,7 @@ import com.coco8talk.dawnward.common.exception.BusinessException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -149,6 +150,18 @@ public class GlobalExceptionHandler {
     public ApiResponse<Void> handleTimeoutException(TimeoutException e) {
         log.error("请求处理超时: {}", e.getMessage(), e);
         return ApiResponse.fail(ErrorCode.REQUEST_TIMEOUT, "请求处理超时，请稍后重试");
+    }
+    
+    /**
+     * 处理数据库死锁与加锁超时：整个事务已回滚，服务端不自动重试，由调用方决定是否重试
+     *
+     * @param e 详细异常信息
+     * @return 409 操作冲突
+     */
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ApiResponse<Void> handlePessimisticLockingFailureException(PessimisticLockingFailureException e) {
+        log.warn("数据库死锁或加锁超时: {}", e.getMessage());
+        return ApiResponse.fail(ErrorCode.CONFLICT, "操作冲突，请重试");
     }
     
     /**

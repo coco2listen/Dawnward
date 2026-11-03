@@ -20,6 +20,7 @@ import com.coco8talk.dawnward.common.exception.ThrowUtils;
 import com.coco8talk.dawnward.common.util.DtoValidationUtil;
 import com.coco8talk.dawnward.user.api.UserApi;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +40,9 @@ import java.util.stream.Collectors;
 @Slf4j
 public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQuestionMapper, QuestionBankQuestion>
     implements QuestionBankQuestionService {
+
+    /** “题库 + 题目”唯一键名，见建表脚本 */
+    private static final String RELATION_UNIQUE_KEY = "uk_question_bank_id_question_id";
     
     private final QuestionBankMapper questionBankMapper;
     private final QuestionMapper questionMapper;
@@ -57,9 +61,13 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
     /**
      * 将 题目-题库关联信息写入关联表
      *
+     * <p>先按题目、用户、题库的顺序做普通读校验，再在事务内对题库、题目加共享锁复核仍然存活，
+     * 最后用普通 INSERT 写入；只有违反“题库 + 题目”唯一键才视为已存在。
+     *
      * @param createQbqDTO 关联信息封装类
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void adminCreateQbq(CreateQbqDTO createQbqDTO) {
         //1.检查参数是否合法并判断是否存在
         Long questionId = createQbqDTO.getQuestionId();
@@ -75,10 +83,19 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
                                                                    .select(QuestionBankQuestion::getId);
         QuestionBankQuestion bqbFromDb = this.getOne(wrapper);
         ThrowUtils.throwIfNotNull(bqbFromDb, ErrorCode.BAD_REQUEST, "当前题目已存在于此题库");
-        //3.写入
+        //3.加共享锁复核题库、题目仍然存活（两步之间可能被并发删除）
+        lockBankForShare(questionBankId);
+        ThrowUtils.throwIfTrue(questionMapper.lockByIdsForShare(List.of(questionId)).isEmpty(),
+            ErrorCode.BAD_REQUEST, "题目不存在");
+        //4.写入
         QuestionBankQuestion qbqToDb = QuestionBankQuestionConverter.INSTANCE.createDtoToEntity(createQbqDTO);
-        boolean saveResult = this.save(qbqToDb);
-        ThrowUtils.throwIfFalse(saveResult, ErrorCode.INTERNAL_SERVER_ERROR, "关联信息写入数据库失败");
+        try {
+            boolean saveResult = this.save(qbqToDb);
+            ThrowUtils.throwIfFalse(saveResult, ErrorCode.INTERNAL_SERVER_ERROR, "关联信息写入数据库失败");
+        } catch (DuplicateKeyException e) {
+            ThrowUtils.throwIfTrue(isRelationUniqueKeyViolation(e), ErrorCode.BAD_REQUEST, "当前题目已存在于此题库");
+            throw e;
+        }
     }
     
     /**
@@ -91,14 +108,16 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
         //1.检查题目Id是否合法
         DtoValidationUtil.validateIdFormat(id, "题目");
         
-        //2.执行删除操作：没有关联记录时跳过，有记录但未删除任何行才算失败
-        LambdaQueryWrapper<QuestionBankQuestion> wrapper = Wrappers.lambdaQuery(QuestionBankQuestion.class)
-                                                                   .eq(QuestionBankQuestion::getQuestionId, id);
-        if (!this.exists(wrapper)) {
+        //2.直接按题目Id删除，没有关联记录（删除 0 行）属于正常情况
+        deleteQbqByQuestionIds(id == null ? List.of() : List.of(id));
+    }
+    
+    @Override
+    public void deleteQbqByQuestionIds(List<Long> questionIds) {
+        if (questionIds == null || questionIds.isEmpty()) {
             return;
         }
-        boolean removeResult = this.remove(wrapper);
-        ThrowUtils.throwIfFalse(removeResult, ErrorCode.INTERNAL_SERVER_ERROR, "删除关联信息失败");
+        getBaseMapper().deleteByQuestionIds(questionIds);
     }
     
     /**
@@ -163,27 +182,32 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
             return ApiResponse.fail(ErrorCode.BAD_REQUEST, "题目ID列表中没有有效的题目");
         }
         
-        // 5.批量创建关联记录
-        List<QuestionBankQuestion> newRelations =
-            newQuestionIds.stream()
-                            .map(questionId -> {
-                                QuestionBankQuestion qbq = new QuestionBankQuestion();
-                                qbq.setQuestionBankId(questionBankId);
-                                qbq.setQuestionId(questionId);
-                                qbq.setCreateUserId(currentUserId);
-                                qbq.setCreateTime(LocalDateTime.now());
-                                return qbq;
-                            })
-                            .collect(Collectors.toList());
-        try {
-            boolean batchResult = this.saveBatch(newRelations);
-            ThrowUtils.throwIfFalse(batchResult, ErrorCode.INTERNAL_SERVER_ERROR, "批量添加题目失败");
-        } catch (Exception e) {
-            log.error("批量添加题目到题库失败: {}", e.getMessage(), e);
-            throw new RuntimeException("批量添加题目失败: " + e.getMessage(), e);
+        // 5.加共享锁复核：先题库、再题目（按 ID 升序），被并发删除的题库报“不存在”，被并发删除的题目被过滤
+        lockBankForShare(questionBankId);
+        List<Long> lockedQuestionIds = questionMapper.lockByIdsForShare(newQuestionIds);
+        if (lockedQuestionIds.isEmpty()) {
+            log.warn("题目ID列表中没有可以添加的题目: {}", questionIds);
+            return ApiResponse.fail(ErrorCode.BAD_REQUEST, "题目ID列表中没有有效的题目");
         }
         
-        log.info("用户 {} 批量添加 {} 个题目到题库 {}", currentUserId, newQuestionIds.size(), questionBankId);
+        // 6.逐条普通 INSERT，只有违反唯一键才视为已存在，整个事务回滚
+        try {
+            for (Long questionId : lockedQuestionIds) {
+                QuestionBankQuestion qbq = new QuestionBankQuestion();
+                qbq.setQuestionBankId(questionBankId);
+                qbq.setQuestionId(questionId);
+                qbq.setCreateUserId(currentUserId);
+                qbq.setCreateTime(LocalDateTime.now());
+                boolean saveResult = this.save(qbq);
+                ThrowUtils.throwIfFalse(saveResult, ErrorCode.INTERNAL_SERVER_ERROR, "批量添加题目失败");
+            }
+        } catch (DuplicateKeyException e) {
+            ThrowUtils.throwIfTrue(isRelationUniqueKeyViolation(e),
+                ErrorCode.BAD_REQUEST, "题目ID列表中没有有效的题目");
+            throw e;
+        }
+        
+        log.info("用户 {} 批量添加 {} 个题目到题库 {}", currentUserId, lockedQuestionIds.size(), questionBankId);
         return ApiResponse.success(ErrorCode.OK, true);
     }
     
@@ -206,7 +230,8 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
         // 1.获取当前用户Id
         Long currentUserId = currentUserProvider.currentUserId();
         
-        // 2. 删除关联记录
+        // 2. 加共享锁复核题库仍然存活，再删除关联记录
+        lockBankForShare(questionBankId);
         LambdaQueryWrapper<QuestionBankQuestion> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(QuestionBankQuestion::getQuestionBankId, questionBankId)
                .in(QuestionBankQuestion::getQuestionId, questionIdsSet);
@@ -216,6 +241,22 @@ public class QuestionBankQuestionServiceImpl extends ServiceImpl<QuestionBankQue
         
         log.info("用户 {} 批量从题库 {} 移除 {} 个题目", currentUserId, questionBankId, questionIdsSet.size());
         return ApiResponse.success(ErrorCode.OK, true);
+    }
+    
+    /**
+     * 对题库行加共享锁并复核仍然存活；被并发删除时与普通读校验报同样的“题库不存在”。
+     */
+    private void lockBankForShare(Long questionBankId) {
+        ThrowUtils.throwIfNull(questionBankMapper.lockByIdForShare(questionBankId),
+            ErrorCode.BAD_REQUEST, "题库不存在");
+    }
+    
+    /**
+     * 判断重复键异常是否由“题库 + 题目”唯一键引起，其他唯一键冲突不当作“已存在”。
+     */
+    private static boolean isRelationUniqueKeyViolation(DuplicateKeyException e) {
+        String message = e.getMostSpecificCause().getMessage();
+        return message != null && message.contains(RELATION_UNIQUE_KEY);
     }
     
     /**

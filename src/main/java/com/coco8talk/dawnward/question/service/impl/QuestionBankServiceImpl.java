@@ -33,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 import cn.hutool.core.util.StrUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
 
@@ -135,17 +136,22 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
     
     /**
      * 删除题库（管理员）
+     *
+     * <p>在一个事务内：先普通读校验，再对题库行 {@code FOR UPDATE}，再用当前读检查是否还有关联，最后软删除。
+     * 添加关联必须先拿到题库共享锁，因此与本方法串行化，不会留下指向已删除题库的关联。
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public ApiResponse<Boolean> adminDeleteQuestionBank(DeleteQuestionBankDTO deleteQuestionDTO) {
         // 检查题库是否存在
         QuestionBank questionBankById = DtoValidationUtil.validateEntityExists(deleteQuestionDTO.getId(), this, "题库");
         
-        // 检查题库中是否有题目
-        LambdaQueryWrapper<QuestionBankQuestion> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(QuestionBankQuestion::getQuestionBankId, questionBankById.getId());
-        List<QuestionBankQuestion> questionExistsNum = questionBankQuestionMapper.selectList(wrapper);
-        if (!CollectionUtils.isEmpty(questionExistsNum)) {
+        // 加排他锁复核题库仍然存活（两步之间可能被并发删除）
+        ThrowUtils.throwIfNull(getBaseMapper().lockByIdForUpdate(questionBankById.getId()),
+            ErrorCode.BAD_REQUEST, "题库不存在");
+        
+        // 用当前读检查题库中是否有题目
+        if (questionBankQuestionMapper.selectAnyIdByBankIdForShare(questionBankById.getId()) != null) {
             return ApiResponse.fail(ErrorCode.BAD_REQUEST, "题库中有题目不允许删除题库");
         }
         
@@ -153,8 +159,8 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         boolean deleteQuestionBankResult = this.removeById(questionBankById);
         ThrowUtils.throwIfFalse(deleteQuestionBankResult, ErrorCode.INTERNAL_SERVER_ERROR, "删除题库失败");
 
-        // 失效详情缓存
-        questionBankDetailCache.evict(detailKey(questionBankById.getId()));
+        // 提交后失效详情缓存（回滚不失效）
+        questionBankDetailCache.evictAfterCommit(detailKey(questionBankById.getId()));
 
         return ApiResponse.success(ErrorCode.OK, true);
     }

@@ -32,6 +32,14 @@ public interface QuestionBankQuestionService extends IService<QuestionBankQuesti
      * @param id 题目Id
      */
     void deleteQbqByQuestionId(@Positive(message = "请传入合法的题目Id") Long id);
+
+    /**
+     * 按 题目Id 直接批量删除 题目-题库关联信息，删除 0 行属于正常情况。
+     * 调用方应已在同一事务内锁定这些题目。
+     *
+     * @param questionIds 题目Id列表，空列表时什么都不做
+     */
+    void deleteQbqByQuestionIds(List<Long> questionIds);
     
     /**
      * 根据题库ID获取题目列表（用于题库查询）

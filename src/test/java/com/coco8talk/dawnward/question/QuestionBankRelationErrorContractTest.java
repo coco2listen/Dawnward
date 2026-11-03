@@ -157,6 +157,60 @@ class QuestionBankRelationErrorContractTest extends AbstractQuestionBankRelation
         assertThat(relatedQuestionIds(bankId)).containsExactly(existing, fresh);
     }
 
+    @Test
+    void addBatch_sameRequestTwice_secondIsRejectedAndNoDuplicateRows() throws Exception {
+        User admin = insertAdmin();
+        Cookie cookie = login(admin);
+        long bankId = seedBank(admin);
+        long q1 = seedQuestion(admin);
+        long q2 = seedQuestion(admin);
+
+        assertThat(addBatch(cookie, bankId, q1, q2).code()).isEqualTo(200);
+        assertThat(addBatch(cookie, bankId, q1, q2)).isEqualTo(new Outcome(400, 400, "题目ID列表中没有有效的题目"));
+
+        assertThat(relatedQuestionIds(bankId)).containsExactly(q1, q2);
+    }
+
+    @Test
+    void batchDeleteQuestions_acrossBanks_removesOnlyDeletedQuestionsRelations() throws Exception {
+        User admin = insertAdmin();
+        Cookie cookie = login(admin);
+        long bankA = seedBank(admin);
+        long bankB = seedBank(admin);
+        long gone1 = seedQuestion(admin);
+        long gone2 = seedQuestion(admin);
+        long kept = seedQuestion(admin);
+        relate(bankA, gone1, admin.getId());
+        relate(bankA, kept, admin.getId());
+        relate(bankB, gone1, admin.getId());
+        relate(bankB, gone2, admin.getId());
+
+        Outcome outcome = batchDeleteQuestions(cookie, gone1, gone2);
+
+        assertThat(outcome.status()).isEqualTo(200);
+        assertThat(relatedQuestionIds(bankA)).containsExactly(kept);
+        assertThat(relatedQuestionIds(bankB)).isEmpty();
+        assertThat(questionDeleted(gone1)).isEqualTo(gone1);
+        assertThat(questionDeleted(gone2)).isEqualTo(gone2);
+    }
+
+    @Test
+    void deleteQuestion_inSeveralBanks_removesEveryRelation() throws Exception {
+        User admin = insertAdmin();
+        Cookie cookie = login(admin);
+        long bankA = seedBank(admin);
+        long bankB = seedBank(admin);
+        long questionId = seedQuestion(admin);
+        relate(bankA, questionId, admin.getId());
+        relate(bankB, questionId, admin.getId());
+
+        Outcome outcome = deleteQuestion(cookie, questionId);
+
+        assertThat(outcome.status()).isEqualTo(200);
+        assertThat(relationCount(bankA) + relationCount(bankB)).isZero();
+        assertThat(deleteQuestion(cookie, questionId)).isEqualTo(new Outcome(400, 400, "题目不存在"));
+    }
+
     // ========== 单条添加（题目创建时建立关联）：校验顺序与“已存在”提示 ==========
 
     @Test

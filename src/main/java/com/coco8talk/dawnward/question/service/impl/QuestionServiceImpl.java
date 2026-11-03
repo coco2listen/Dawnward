@@ -12,7 +12,6 @@ import com.coco8talk.dawnward.auth.api.MembershipAuthorizer;
 import com.coco8talk.dawnward.question.api.QuestionDeletionCleaner;
 import com.coco8talk.dawnward.question.constant.QuestionConstant;
 import com.coco8talk.dawnward.question.model.dto.CreateQbqDTO;
-import com.coco8talk.dawnward.question.mapper.QuestionBankQuestionMapper;
 import com.coco8talk.dawnward.question.service.QuestionBankQuestionService;
 import com.coco8talk.dawnward.question.convert.QuestionConverter;
 import com.coco8talk.dawnward.question.convert.QuestionReviewConverter;
@@ -81,7 +80,6 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     private final QuestionReviewMapper questionReviewMapper;
     private final UserApi userApi;
     private final QuestionMapper questionMapper;
-    private final QuestionBankQuestionMapper questionBankQuestionMapper;
     private final MultiLevelCache questionDetailCache;
 
     // ========== 构造函数 ==========
@@ -93,7 +91,6 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
                                QuestionReviewMapper questionReviewMapper,
                                UserApi userApi,
                                QuestionMapper questionMapper,
-                               QuestionBankQuestionMapper questionBankQuestionMapper,
                                @Qualifier("questionDetailCache") MultiLevelCache questionDetailCache) {
         this.questionBankQuestionService = questionBankQuestionService;
         this.deletionCleaners = deletionCleaners;
@@ -102,7 +99,6 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         this.questionReviewMapper = questionReviewMapper;
         this.userApi = userApi;
         this.questionMapper = questionMapper;
-        this.questionBankQuestionMapper = questionBankQuestionMapper;
         this.questionDetailCache = questionDetailCache;
     }
 
@@ -151,6 +147,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     public ApiResponse<Void> adminDeleteQuestion(DeleteQuestionDTO deleteQuestionDTO) {
         // 检查题目是否存在
         DtoValidationUtil.validateEntityExists(deleteQuestionDTO.getId(), this, "题目");
+        lockQuestionsForDelete(List.of(deleteQuestionDTO.getId()));
 
         // 删除题目
         boolean deleteResult = this.removeById(deleteQuestionDTO);
@@ -186,8 +183,10 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
                                                   .distinct()
                                                   .toList();
         //2.批量查询题目是否存在
-        List<Long> existsQuestionIds = questionMapper.selectExistsIds(uniqueQuestionIds);
-        ThrowUtils.throwIfTrue(existsQuestionIds.isEmpty(), ErrorCode.BAD_REQUEST, "所有题目ID均不存在");
+        List<Long> visibleQuestionIds = questionMapper.selectExistsIds(uniqueQuestionIds);
+        ThrowUtils.throwIfTrue(visibleQuestionIds.isEmpty(), ErrorCode.BAD_REQUEST, "所有题目ID均不存在");
+        // 按 ID 升序加排他锁，复核仍然存活的题目（普通读之后可能被并发删除）
+        List<Long> existsQuestionIds = lockQuestionsForDelete(visibleQuestionIds);
         if (questionIds.size() != existsQuestionIds.size()) {
             List<Long> notExistsQuestionIds =
                 uniqueQuestionIds.stream()
@@ -200,14 +199,8 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         boolean removeQuestionsResult = this.removeByIds(existsQuestionIds);
         ThrowUtils.throwIfFalse(removeQuestionsResult, ErrorCode.INTERNAL_SERVER_ERROR, "批量删除题目失败");
 
-        //4.批量删除题目与题库关联
-        List<Long> existsQbqIds = questionBankQuestionMapper.listExistsQbqIdsByQuestionIds(existsQuestionIds);
-        if (existsQbqIds.isEmpty()) {
-            log.info("没有找到与题目关联的题库-题目关系，跳过删除关联");
-        } else {
-            int deleteResult = questionBankQuestionMapper.deleteByIds(existsQbqIds);
-            ThrowUtils.throwIfTrue(deleteResult <= 0, ErrorCode.INTERNAL_SERVER_ERROR, "批量删除题目与题库关联失败");
-        }
+        //4.批量删除题目与题库关联：直接按题目ID删除，删除 0 行属于正常情况
+        questionBankQuestionService.deleteQbqByQuestionIds(existsQuestionIds);
 
         //5.批量删除题目审核记录
         List<Long> existsQrIds = questionReviewMapper.listExistsReviewIdsByQuestionIds(existsQuestionIds);
@@ -288,6 +281,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     public ApiResponse<Void> deleteQuestion(DeleteQuestionDTO deleteQuestionDTO) {
         validateDeleteQuestionDTO(deleteQuestionDTO);
         validateQuestionOwnership(deleteQuestionDTO.getId(), "删除");
+        lockQuestionsForDelete(List.of(deleteQuestionDTO.getId()));
 
         // 删除题目及相关数据
         boolean deleteResult = this.removeById(deleteQuestionDTO.getId());
@@ -573,6 +567,18 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         }
         boolean updateResult = this.update(questionToDb, wrapper);
         ThrowUtils.throwIfFalse(updateResult, ErrorCode.INTERNAL_SERVER_ERROR, "修改数据库失败");
+    }
+
+    /**
+     * 按 ID 升序对题目行加排他锁并复核仍然存活；一道都不存在时与普通读校验报同样的 400。
+     *
+     * @return 仍然存活的题目ID（升序）
+     */
+    private List<Long> lockQuestionsForDelete(List<Long> questionIds) {
+        List<Long> lockedIds = questionMapper.lockByIdsForUpdate(questionIds);
+        ThrowUtils.throwIfTrue(lockedIds.isEmpty(), ErrorCode.BAD_REQUEST,
+            questionIds.size() == 1 ? "题目不存在" : "所有题目ID均不存在");
+        return lockedIds;
     }
 
     /**
