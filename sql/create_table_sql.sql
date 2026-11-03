@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS `question_bank`
     -- 标题唯一（软删后 deleted=id）
     UNIQUE KEY uk_title_deleted (title, deleted),
     INDEX idx_create_user_id (create_user_id)
+    -- 不加索引的查询：标题/描述 LIKE '%kw%' 为前导通配，B-Tree 无法使用，只能全扫；
+    -- 管理端按任意字段排序（sortField 由请求指定），字段不固定，不为其逐列建索引
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci
@@ -80,9 +82,15 @@ CREATE TABLE IF NOT EXISTS `question`
     PRIMARY KEY (id),
     -- 标题唯一（软删后 deleted=id）
     UNIQUE KEY uk_title_deleted (title, deleted),
-    INDEX idx_user_id (create_user_id),
     -- 审核状态+创建时间复合索引（已覆盖单独按 review_status 过滤，故不再单建 idx_review_status）
-    INDEX idx_review_status_create_time (review_status, create_time)
+    INDEX idx_review_status_create_time (review_status, create_time),
+    -- 待审题目列表：WHERE review_status = 0 ORDER BY update_time DESC, id DESC，靠此索引消除 filesort
+    INDEX idx_review_status_update_time (review_status, update_time)
+    -- 不加索引的查询：
+    --   * 标题/内容/答案 LIKE '%kw%' 为前导通配，B-Tree 无法使用；
+    --   * 标签匹配 tags LIKE '%"tag"%' 作用于 JSON 列，普通索引无效（多值索引/FULLTEXT 会改变匹配语义，不在本次范围）；
+    --   * 管理端按任意字段排序（sortField 由请求指定），字段不固定，不为其逐列建索引；
+    --   * 创建者 create_user_id 无查询使用，不建索引
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci
@@ -104,6 +112,8 @@ CREATE TABLE IF NOT EXISTS `question_review`
     INDEX idx_question_id_review_time (question_id, review_time),
     -- 按审核人查其审核记录
     INDEX idx_reviewer_id (reviewer_id)
+    -- 不加索引的查询：审核记录列表按 review_time 范围（ge/le）并可叠加 review_status/reviewer_id 等任意组合条件，
+    -- 并按 review_time 倒序；条件组合不固定，且审核记录只追加、量级有限，不为范围查询单建索引
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci
@@ -121,8 +131,11 @@ CREATE TABLE IF NOT EXISTS `question_bank_question`
     update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
 
     PRIMARY KEY (id),
-    -- 题库内题目唯一（唯一键以 question_bank_id 主导，覆盖“按题库列题目”）
-    UNIQUE KEY uk_bank_question (question_bank_id, question_id),
+    -- 题库内题目唯一与防重（以 question_bank_id 主导）
+    UNIQUE KEY uk_question_bank_id_question_id (question_bank_id, question_id),
+    -- 题库内题目列表：WHERE question_bank_id = ? ORDER BY sort_order, id，靠此索引消除 filesort
+    -- （InnoDB 二级索引隐含追加主键 id，ORDER BY sort_order, id 与索引顺序一致）
+    INDEX idx_question_bank_id_sort_order (question_bank_id, sort_order),
     -- 反向查询：按题目反查所在题库 / 题目删除时清理关联
     INDEX idx_question_id (question_id)
 ) ENGINE = InnoDB
@@ -139,8 +152,10 @@ CREATE TABLE IF NOT EXISTS `user_favourite`
     create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '收藏时间',
 
     PRIMARY KEY (id),
-    -- 唯一键以 user_id 主导，覆盖“用户的收藏列表”与防重
-    UNIQUE KEY uk_user_question (user_id, question_id),
+    -- 收藏防重（以 user_id 主导）
+    UNIQUE KEY uk_user_id_question_id (user_id, question_id),
+    -- 我的收藏列表：WHERE user_id = ? ORDER BY create_time DESC, id DESC，靠此索引消除 filesort
+    INDEX idx_user_id_create_time (user_id, create_time),
     -- 反向查询：按题目统计/清理收藏
     INDEX idx_question_id (question_id)
 ) ENGINE = InnoDB
@@ -158,7 +173,7 @@ CREATE TABLE IF NOT EXISTS `user_thumb`
 
     PRIMARY KEY (id),
     -- 唯一键以 user_id 主导，覆盖“用户的点赞列表”与防重
-    UNIQUE KEY uk_user_question (user_id, question_id),
+    UNIQUE KEY uk_user_id_question_id (user_id, question_id),
     -- 反向查询：按题目统计/清理点赞（deleteAllThumbsByQuestionId 等）
     INDEX idx_question_id (question_id)
 ) ENGINE = InnoDB
@@ -181,7 +196,7 @@ CREATE TABLE IF NOT EXISTS `membership_price`
 
     PRIMARY KEY (id),
     -- 同一等级+时长+币种的定价唯一
-    UNIQUE KEY uk_level_duration_currency (level_id, duration_type, duration_value, currency)
+    UNIQUE KEY uk_level_id_duration_type_duration_value_currency (level_id, duration_type, duration_value, currency)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci
@@ -209,10 +224,9 @@ CREATE TABLE IF NOT EXISTS `membership_order`
     PRIMARY KEY (id),
     -- 平台订单号唯一（幂等/防重）
     UNIQUE KEY uk_out_order_no (out_order_no),
-    -- 第三方订单号索引（当前无代码路径使用）
-    INDEX idx_order_no (order_no),
-    -- 按用户查其会员订单
-    INDEX idx_user_id (user_id)
+    -- 我的订单列表：WHERE user_id = ? ORDER BY create_time DESC, id DESC，靠此索引消除 filesort
+    -- （第三方订单号 order_no 无查询使用，不建索引）
+    INDEX idx_user_id_create_time (user_id, create_time)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci

@@ -64,7 +64,7 @@ public class UserThumbServiceImpl extends ServiceImpl<UserThumbMapper, UserThumb
         // 获取当前用户
         Long currentUserId = currentUserProvider.currentUserId();
 
-        // 唯一键 uk_user_question 决定新增是否成功:插入与计数 +1 在同一事务内,
+        // 唯一键 uk_user_id_question_id 决定新增是否成功:插入与计数 +1 在同一事务内,
         // 唯一键冲突在事务回滚之后、事务边界之外映射为 409。
         UserThumb record = new UserThumb();
         record.setUserId(currentUserId);
