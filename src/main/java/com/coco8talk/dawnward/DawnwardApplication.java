@@ -9,7 +9,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.core.env.ConfigurableEnvironment;
-import org.springframework.session.data.redis.config.annotation.web.http.EnableRedisHttpSession;
 
 /**
  * @author coco8talk
@@ -17,7 +16,6 @@ import org.springframework.session.data.redis.config.annotation.web.http.EnableR
 @SpringBootApplication
 @EnableConfigurationProperties
 @MapperScan(basePackages = "com.coco8talk.dawnward.**.mapper", markerInterface = BaseMapper.class)
-@EnableRedisHttpSession(maxInactiveIntervalInSeconds = 86400)
 @Slf4j
 @EnableAspectJAutoProxy(proxyTargetClass = true, exposeProxy = true)
 public class DawnwardApplication {

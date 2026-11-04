@@ -20,7 +20,7 @@ Dawnward 是一个面试刷题平台的后端服务：用户浏览题库与题�
 - Spring Modulith 1.3.4（模块边界校验与模块文档）
 - MyBatis-Plus 3.5.12，MapStruct 1.6.3，Lombok
 - MySQL（驱动 `mysql-connector-j`）与 Druid 1.2.24 连接池
-- Redis：Spring Data Redis、Spring Session、Redisson 3.49.0；本地缓存使用 Caffeine，与 Redis 组成多级缓存
+- Redis：Spring Data Redis、Redisson 3.49.0；本地缓存使用 Caffeine，与 Redis 组成多级缓存
 - Sa-Token 1.43.0
 - springdoc-openapi 2.8.8（OpenAPI 3.1）
 - 腾讯云 COS SDK 5.6.227 与 STS SDK 3.1.1，支付宝 SDK 4.40.476.ALL

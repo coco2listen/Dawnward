@@ -121,15 +121,6 @@ server:
       charset: UTF-8                                # 字符编码
       enabled: true
       force: true
-    session:
-      timeout: 86400s                               # Session超时时间(24小时)
-      cookie:
-        max-age: 86400s                             # Cookie最大存活时间
-        name: dawnward           # Cookie名称
-        domain: ${coco8talk.server.domain}          # Cookie域名
-        path: /                                     # Cookie路径
-        http-only: true                             # 防止XSS攻击
-        secure: false                               # 开发环境设为false，生产环境应设为true
 
 # ====================================
 # MyBatis Plus 配置
