@@ -32,7 +32,7 @@ public class DawnwardApplication {
                         \t\
                         Local URL: \thttp://localhost:{}
                         \t\
-                        Document:\thttp://localhost:{}/api/doc.html
+                        Document:\thttp://localhost:{}/api/swagger-ui.html
                         ----------------------------------------------------------""",
                 env.getProperty("spring.application.name"),
                 env.getProperty("server.port"),
