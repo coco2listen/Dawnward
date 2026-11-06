@@ -1,7 +1,13 @@
 package com.coco8talk.dawnward;
 
+import cn.dev33.satoken.SaManager;
+import cn.dev33.satoken.dao.SaTokenDao;
+import cn.dev33.satoken.stp.StpInterface;
 import com.redis.testcontainers.RedisContainer;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -24,6 +30,12 @@ import org.testcontainers.utility.DockerImageName;
  *
  * <p>{@code @DynamicPropertySource} binds the backing-service coordinates into the Spring
  * Environment when the (single) context is built.
+ *
+ * <p><b>Sa-Token globals.</b> Sa-Token keeps its {@link SaTokenDao} and {@link StpInterface} in process-wide
+ * statics ({@link SaManager}), set by whichever context started last. When that context is closed (e.g. a
+ * {@code @DirtiesContext} class) and the next class reuses an older cached context, the statics still point at
+ * the closed context's beans, and login fails with "Redisson is shutdown". Each test therefore rebinds both to
+ * its own context before running.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -44,6 +56,21 @@ public abstract class AbstractIntegrationTest {
         // Start once per JVM; Ryuk tears them down at exit. Never stopped between test classes.
         MYSQL.start();
         REDIS.start();
+    }
+
+    @Autowired
+    private ApplicationContext applicationContext;
+
+    @BeforeEach
+    protected final void bindSaTokenGlobalsToCurrentContext() {
+        SaTokenDao dao = applicationContext.getBeanProvider(SaTokenDao.class).getIfAvailable();
+        if (dao != null && SaManager.getSaTokenDao() != dao) {
+            SaManager.setSaTokenDao(dao);
+        }
+        StpInterface stpInterface = applicationContext.getBeanProvider(StpInterface.class).getIfAvailable();
+        if (stpInterface != null && SaManager.getStpInterface() != stpInterface) {
+            SaManager.setStpInterface(stpInterface);
+        }
     }
 
     @DynamicPropertySource
