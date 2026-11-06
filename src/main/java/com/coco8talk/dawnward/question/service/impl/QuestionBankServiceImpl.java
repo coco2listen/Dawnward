@@ -173,6 +173,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         // 参数校验
         validateEditQuestionBankDTO(editQuestionBankDTO);
         DtoValidationUtil.validateEntityExists(editQuestionBankDTO.getId(), this, "题库");
+        validateEditTitleUnique(editQuestionBankDTO);
         
         // 更新题库
         QuestionBank questionBankToDb = QuestionBankConverter.INSTANCE.editDtoToEntity(editQuestionBankDTO);
@@ -388,6 +389,19 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         wrapper.eq(QuestionBank::getTitle, title);
         QuestionBank questionBankFromDb = this.getOne(wrapper);
         ThrowUtils.throwIfNotNull(questionBankFromDb, ErrorCode.BAD_REQUEST, "该题库标题已存在，请更换后重试");
+    }
+
+    /**
+     * 编辑时提供了新标题才查重，排除题库自身；已逻辑删除的题库由 @TableLogic 自动过滤
+     */
+    private void validateEditTitleUnique(EditQuestionBankDTO editQuestionBankDTO) {
+        if (StrUtil.isBlank(editQuestionBankDTO.getTitle())) {
+            return;
+        }
+        LambdaQueryWrapper<QuestionBank> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(QuestionBank::getTitle, editQuestionBankDTO.getTitle())
+               .ne(QuestionBank::getId, editQuestionBankDTO.getId());
+        ThrowUtils.throwIfTrue(this.exists(wrapper), ErrorCode.BAD_REQUEST, "该题库标题已存在，请更换后重试");
     }
     
     /**

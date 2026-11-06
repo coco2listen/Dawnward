@@ -1,0 +1,38 @@
+spring:
+  data:
+    redis:
+      database: 0
+# Testcontainers injects MySQL/Redis connection info dynamically via @DynamicPropertySource
+
+# application.yml / @Value 引用的 coco8talk.* 占位符:测试用假值,使干净克隆无需本地 application.properties。
+# 数据源与 Redis 的真实地址由 AbstractIntegrationTest 覆盖;COS/支付宝只构造客户端,不发起调用。
+coco8talk:
+  server:
+    port: 0
+    domain: localhost
+  datasource:
+    host: localhost
+    database: dawnward
+    username: test
+    password: test
+  druid:
+    username: test
+    password: test
+  redis:
+    host: localhost
+    port: 6379
+    database: 0
+  snowflake:
+    workId: 0
+  tencent:
+    cos:
+      appId: test
+      secretId: test
+      secretKey: test
+      region: ap-guangzhou
+      bucketName: test
+  alipay:
+    privateKey: test
+    alipayPublicKey: test
+
+# sa-token test reuses main config; Druid monitor page not needed in tests

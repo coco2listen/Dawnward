@@ -8,6 +8,7 @@ import com.coco8talk.dawnward.common.exception.BusinessException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.coyote.BadRequestException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
@@ -162,6 +163,19 @@ public class GlobalExceptionHandler {
     public ApiResponse<Void> handlePessimisticLockingFailureException(PessimisticLockingFailureException e) {
         log.warn("数据库死锁或加锁超时: {}", e.getMessage());
         return ApiResponse.fail(ErrorCode.CONFLICT, "操作冲突，请重试");
+    }
+    
+    /**
+     * 处理业务代码未就地处理的唯一键冲突（如并发写入同名数据）：数据由唯一键保护，本次写入未生效
+     * 日志只记录驱动的原始错误信息（含冲突的键，不含 SQL），响应不暴露 SQL 与约束名
+     *
+     * @param e 详细异常信息
+     * @return 409 数据已存在
+     */
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ApiResponse<Void> handleDuplicateKeyException(DuplicateKeyException e) {
+        log.warn("唯一键冲突: {}", e.getMostSpecificCause().getMessage());
+        return ApiResponse.fail(ErrorCode.CONFLICT, "数据已存在，请检查后重试");
     }
     
     /**

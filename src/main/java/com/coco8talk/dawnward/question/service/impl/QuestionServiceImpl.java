@@ -227,6 +227,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     public ApiResponse<Boolean> adminEditQuestion(EditQuestionDTO editQuestionDTO) {
         // 检查题目是否存在
         DtoValidationUtil.validateEntityExists(editQuestionDTO.getId(), this, "题目");
+        validateEditTitleUnique(editQuestionDTO);
 
         // 更新题目信息
         Question questionToDb = QuestionConverter.INSTANCE.editDtoToEntity(editQuestionDTO);
@@ -305,6 +306,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     public ApiResponse<Boolean> editQuestion(EditQuestionDTO editQuestionDTO) {
         validateEditQuestionDTO(editQuestionDTO);
         validateQuestionOwnership(editQuestionDTO.getId(), "编辑");
+        validateEditTitleUnique(editQuestionDTO);
 
         // 更新题目信息
         Question questionToDb = QuestionConverter.INSTANCE.editDtoToEntity(editQuestionDTO);
@@ -667,6 +669,19 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         wrapper.eq(Question::getTitle, title);
         Question questionFromDb = this.getOne(wrapper);
         ThrowUtils.throwIfNotNull(questionFromDb, ErrorCode.BAD_REQUEST, "该题目标题已存在，请更换后重试");
+    }
+
+    /**
+     * 编辑时提供了新标题才查重，排除题目自身；已逻辑删除的题目由 @TableLogic 自动过滤
+     */
+    private void validateEditTitleUnique(EditQuestionDTO editQuestionDTO) {
+        if (StrUtil.isBlank(editQuestionDTO.getTitle())) {
+            return;
+        }
+        LambdaQueryWrapper<Question> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Question::getTitle, editQuestionDTO.getTitle())
+               .ne(Question::getId, editQuestionDTO.getId());
+        ThrowUtils.throwIfTrue(this.exists(wrapper), ErrorCode.BAD_REQUEST, "该题目标题已存在，请更换后重试");
     }
 
     private void validateTitleFormat(String title, boolean nullable) {
