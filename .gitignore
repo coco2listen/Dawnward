@@ -4,7 +4,11 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 logs/
-docs/
+# docs 只发布 ADR、接口契约与学习笔记；其余（AI 工具配置、过程稿）留在本地
+docs/*
+!docs/adr/
+!docs/api/
+!docs/study/
 .worktrees/
 .DS_Store
 .desloppify/
@@ -64,6 +68,3 @@ CLAUDE.md
 
 ### 日志 ###
 *.log
-
-### 测试代码（不随项目发布）###
-src/test/
