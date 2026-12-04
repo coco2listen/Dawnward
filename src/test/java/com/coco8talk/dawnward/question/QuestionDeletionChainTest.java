@@ -155,7 +155,8 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
                 .content("{\"id\":\"%d\"}".formatted(q.getId())))
             .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
 
-        assertThat(deletedOf(q.getId())).isEqualTo(q.getId());
+        searchQuestion(q.getId()).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.records").isEmpty());
         readDetail(q.getId()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(404));
     }
 
@@ -236,7 +237,8 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
                 .content("{\"id\":\"%d\"}".formatted(question.getId())))
             .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value(500));
 
-        assertThat(deletedOf(question.getId())).isZero();
+        searchQuestion(question.getId()).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.records[0].id").value(question.getId().toString()));
         assertDetailStillCached(question);
     }
 
@@ -291,6 +293,13 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
         String body = "[" + String.join(",", java.util.Arrays.stream(ids).map(String::valueOf).toList()) + "]";
         return mockMvc.perform(delete("/questions/admin/batch").cookie(admin)
             .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private ResultActions searchQuestion(long id) throws Exception {
+        return mockMvc.perform(post("/questions/search").contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"id":"%d","current":1,"pageSize":10}
+                """.formatted(id)));
     }
 
     private long deletedOf(Long questionId) {
