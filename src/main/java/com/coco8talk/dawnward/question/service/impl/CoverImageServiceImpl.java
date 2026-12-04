@@ -1,5 +1,7 @@
 package com.coco8talk.dawnward.question.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.coco8talk.dawnward.question.service.CachedQuestionBankDetail;
 import com.coco8talk.dawnward.question.service.CoverImageService;
 import com.coco8talk.dawnward.question.service.QuestionBankService;
 import cn.hutool.core.util.StrUtil;
@@ -10,6 +12,7 @@ import com.coco8talk.dawnward.question.model.entity.QuestionBank;
 import com.qcloud.cos.COSClient;
 import com.qcloud.cos.model.ObjectMetadata;
 import com.qcloud.cos.model.PutObjectRequest;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -33,6 +36,7 @@ import java.util.List;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class CoverImageServiceImpl implements CoverImageService {
 
     private static final int WIDTH = 800;
@@ -48,16 +52,12 @@ public class CoverImageServiceImpl implements CoverImageService {
 
     private final QuestionBankService questionBankService;
     private final COSClient cosClient;
+    private final CachedQuestionBankDetail questionBankDetailCache;
 
     @Value("${coco8talk.tencent.cos.bucketName}")
     private String bucketName;
     @Value("${coco8talk.tencent.cos.region}")
     private String region;
-
-    public CoverImageServiceImpl(QuestionBankService questionBankService, COSClient cosClient) {
-        this.questionBankService = questionBankService;
-        this.cosClient = cosClient;
-    }
 
     @Override
     public ApiResponse<String> generateAndSave(Long bankId) {
@@ -85,7 +85,9 @@ public class CoverImageServiceImpl implements CoverImageService {
         QuestionBank update = new QuestionBank();
         update.setId(bankId);
         update.setPicture(imageUrl);
-        questionBankService.updateById(update);
+        boolean saved = questionBankService.updateById(update);
+        ThrowUtils.throwIfFalse(saved, ErrorCode.INTERNAL_SERVER_ERROR, "保存题库封面失败");
+        questionBankDetailCache.evict(bankId);
 
         log.info("题库 [{}] 封面图片生成完成: {}", title, imageUrl);
         return ApiResponse.success(ErrorCode.OK, imageUrl);
@@ -94,9 +96,8 @@ public class CoverImageServiceImpl implements CoverImageService {
     @Override
     public ApiResponse<Integer> generateForAllBanks() {
         // 仅查询没有封面（null 或空串）的题库，已有封面不覆盖；逻辑删除由 MyBatis-Plus 过滤
-        List<QuestionBank> banks = questionBankService.lambdaQuery()
-            .and(w -> w.isNull(QuestionBank::getPicture).or().eq(QuestionBank::getPicture, ""))
-            .list();
+        List<QuestionBank> banks = questionBankService.list(new LambdaQueryWrapper<QuestionBank>()
+            .isNull(QuestionBank::getPicture).or().eq(QuestionBank::getPicture, ""));
         int count = 0;
         for (QuestionBank bank : banks) {
             try {
