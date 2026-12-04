@@ -25,6 +25,8 @@ import java.util.TreeMap;
 public class QuestionViewSyncJob {
 
     private static final String LOCK_KEY = "lock:job:question:view-sync";
+    private static final String ACTIVE_LOCK_KEY = LOCK_KEY + ":active";
+    private static final long WATCHDOG_LEASE = -1;
     private static final long LOCK_LEASE_MILLIS = 55_000;
     private static final int BATCH_SIZE = 100;
     private static final ScanOptions SCAN_OPTIONS = ScanOptions.scanOptions()
@@ -53,7 +55,9 @@ public class QuestionViewSyncJob {
      * 同步一轮。每批浏览量由一条独立提交的 SQL 更新。
      */
     public void sync() {
-        lock.tryRunExclusive(LOCK_KEY, LOCK_LEASE_MILLIS, this::drainAndPersist);
+        // 任务实际运行超过固定租约时，仍由自动续约锁阻止其他实例重复扫描。
+        lock.tryRunExclusive(LOCK_KEY, LOCK_LEASE_MILLIS,
+            () -> lock.tryRunExclusive(ACTIVE_LOCK_KEY, WATCHDOG_LEASE, this::drainAndPersist));
     }
 
     private void drainAndPersist() {

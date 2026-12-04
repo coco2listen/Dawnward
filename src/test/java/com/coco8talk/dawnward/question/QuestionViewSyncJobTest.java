@@ -7,6 +7,7 @@ import com.coco8talk.dawnward.question.service.QuestionViewSyncJob;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.SqlSessionTemplate;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.RedisConnectionFailureException;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -48,6 +50,8 @@ class QuestionViewSyncJobTest extends AbstractIntegrationTest {
     private JdbcTemplate jdbc;
     @Autowired
     private SqlSessionTemplate sqlSession;
+    @Autowired
+    private RedissonClient redisson;
     @MockitoSpyBean
     private StringRedisTemplate redis;
 
@@ -190,6 +194,44 @@ class QuestionViewSyncJobTest extends AbstractIntegrationTest {
 
         assertThat(viewNum(id)).isEqualTo(13);
         assertThat(redis.hasKey(deltaKey(id))).isFalse();
+    }
+
+    @Test
+    void competingSyncSkipsScanAfterTheTimedLockExpiresDuringAnActiveRun() throws Exception {
+        long id = 79_211;
+        insertQuestion(id, false);
+        counter.increment(id);
+        var writing = new CountDownLatch(1);
+        var resume = new CountDownLatch(1);
+        var firstBatch = new AtomicBoolean(true);
+        doAnswer(invocation -> {
+            if (firstBatch.getAndSet(false)) {
+                writing.countDown();
+                assertThat(resume.await(10, TimeUnit.SECONDS)).isTrue();
+            }
+            return sqlSession.getMapper(QuestionMapper.class).addViewDeltas(invocation.getArgument(0));
+        }).when(questionMapper).addViewDeltas(anyMap());
+
+        var workers = Executors.newFixedThreadPool(2);
+        try {
+            var active = workers.submit(job::sync);
+            try {
+                assertThat(writing.await(5, TimeUnit.SECONDS)).isTrue();
+                assertThat(redisson.getLock("lock:job:question:view-sync").forceUnlock()).isTrue();
+                counter.increment(id);
+                workers.submit(job::sync).get(5, TimeUnit.SECONDS);
+                verify(redis, times(1)).scan(any(ScanOptions.class));
+            } finally {
+                resume.countDown();
+                active.get(10, TimeUnit.SECONDS);
+            }
+        } finally {
+            workers.shutdownNow();
+        }
+
+        assertThat(viewNum(id)).isEqualTo(11);
+        job.sync();
+        assertThat(viewNum(id)).isEqualTo(12);
     }
 
     @Test

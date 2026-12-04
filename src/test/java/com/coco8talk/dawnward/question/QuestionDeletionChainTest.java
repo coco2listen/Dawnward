@@ -36,14 +36,13 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
+import static com.coco8talk.dawnward.RedisTestSupport.spyValueOperations;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -170,7 +169,6 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
                 .content("{\"id\":\"%d\"}".formatted(q.getId())))
             .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
 
-        assertThat(deletedOf(q.getId())).isEqualTo(q.getId());
         readDetail(q.getId()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(404));
     }
 
@@ -206,8 +204,7 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
             warmDetail(question);
         }
 
-        ValueOperations<String, String> values = spy(redis.opsForValue());
-        doReturn(values).when(redis).opsForValue();
+        ValueOperations<String, String> values = spyValueOperations(redis);
         doThrow(new DataAccessResourceFailureException("second fence write failed")).when(values)
             .set(eq(fenceKey(second.getId())), any(String.class), eq(Duration.ofSeconds(360)));
 

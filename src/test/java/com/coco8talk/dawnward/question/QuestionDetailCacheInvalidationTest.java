@@ -39,16 +39,15 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static com.coco8talk.dawnward.RedisTestSupport.spyValueOperations;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -199,19 +198,24 @@ class QuestionDetailCacheInvalidationTest extends AbstractIntegrationTest {
         User admin = insertUser("adm", UserRoleEnums.ADMIN);
         Question question = seedQuestion(admin.getId(), APPROVED);
         warmDetail(question);
-        ValueOperations<String, String> values = spy(redis.opsForValue());
-        doReturn(values).when(redis).opsForValue();
+        ValueOperations<String, String> values = spyValueOperations(redis);
         doAnswer(invocation -> {
             invocation.callRealMethod();
             throw new DataAccessResourceFailureException("fence write response lost");
         }).when(values).set(eq(fenceKey(question.getId())), any(String.class), eq(Duration.ofSeconds(360)));
 
-        adminEdit(login(admin), restrictedEdit(question.getId()))
+        Cookie cookie = login(admin);
+        adminEdit(cookie, restrictedEdit(question.getId()))
             .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value(500));
 
-        Question stored = questionMapper.selectById(question.getId());
-        assertThat(stored.getNeedVip()).isZero();
-        assertThat(stored.getVersion()).isEqualTo(question.getVersion());
+        mockMvc.perform(post("/questions/admin/search").cookie(cookie).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"id":"%d","current":1,"pageSize":10}
+                    """.formatted(question.getId())))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.records[0].id").value(question.getId().toString()))
+            .andExpect(jsonPath("$.data.records[0].needVip").value(0))
+            .andExpect(jsonPath("$.data.records[0].version").value(question.getVersion()));
         assertDetailStillCached(question);
     }
 
