@@ -3077,6 +3077,13 @@
             "maximum" : 2,
             "minimum" : 0
           },
+          "needVip" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "答案访问属性（0 免费，1 受限答案）。管理员编辑时生效，省略则保留原值。",
+            "maximum" : 1,
+            "minimum" : 0
+          },
           "tags" : {
             "type" : "array",
             "description" : "题目标签",
@@ -3698,6 +3705,13 @@
             "format" : "int32",
             "description" : "题目难度",
             "maximum" : 2,
+            "minimum" : 0
+          },
+          "needVip" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "答案访问属性（0 免费，1 受限答案）。管理员新建时生效，默认 0。",
+            "maximum" : 1,
             "minimum" : 0
           },
           "questionBankId" : {
