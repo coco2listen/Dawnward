@@ -16,9 +16,10 @@ public class QuestionConstant {
      */
     public static final int REVIEW_STATUS_APPROVED = 1;
     
-    /**
-     * VIP权限-需要VIP
-     */
+    /** 免费答案 */
+    public static final int NEED_VIP_NO = 0;
+
+    /** 受限答案 */
     public static final int NEED_VIP_YES = 1;
     
     // ========== 题目字段长度限制常量 ==========
