@@ -130,6 +130,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         Long currentUserId = currentUserProvider.currentUserId();
         questionToDb.setCreateUserId(currentUserId);
         questionToDb.setReviewStatus(QuestionConstant.REVIEW_STATUS_APPROVED);
+        questionToDb.setNeedVip(Objects.requireNonNullElse(questionToDb.getNeedVip(), QuestionConstant.NEED_VIP_NO));
         boolean saveResult = this.save(questionToDb);
         ThrowUtils.throwIfFalse(saveResult, ErrorCode.INTERNAL_SERVER_ERROR, "写入数据库失败");
 
@@ -224,6 +225,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
      * 编辑题目（管理员）
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public ApiResponse<Boolean> adminEditQuestion(EditQuestionDTO editQuestionDTO) {
         // 检查题目是否存在
         DtoValidationUtil.validateEntityExists(editQuestionDTO.getId(), this, "题目");
@@ -234,7 +236,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         // 内容变化推进版本，使持有旧版本的审核请求冲突；管理员编辑不改变审核状态
         updateContentAndAdvanceVersion(questionToDb, null);
 
-        // 提交后失效详情缓存（无活动事务时立即失效）
+        // 提交后失效详情缓存（回滚不失效）
         questionDetailCache.evictAfterCommit(detailKey(editQuestionDTO.getId()));
 
         return ApiResponse.success(ErrorCode.OK);
@@ -265,6 +267,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         Long currentUserId = currentUserProvider.currentUserId();
         questionToDb.setCreateUserId(currentUserId);
         questionToDb.setReviewStatus(QuestionConstant.REVIEW_STATUS_PENDING);
+        questionToDb.setNeedVip(QuestionConstant.NEED_VIP_NO);
         boolean saveResult = this.save(questionToDb);
         ThrowUtils.throwIfFalse(saveResult, ErrorCode.INTERNAL_SERVER_ERROR, "写入数据库失败");
 
@@ -310,6 +313,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
 
         // 更新题目信息
         Question questionToDb = QuestionConverter.INSTANCE.editDtoToEntity(editQuestionDTO);
+        questionToDb.setNeedVip(null);
         // 同一事务内更新内容、进入待审核并推进版本
         updateContentAndAdvanceVersion(questionToDb, QuestionConstant.REVIEW_STATUS_PENDING);
 
