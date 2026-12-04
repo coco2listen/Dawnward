@@ -156,14 +156,14 @@ class DetailCacheIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void aLoadThatOutlivesTheLeaseCannotPublishAndTheNextRequestCanRefill() throws Exception {
+    void aLiveLoadBlocksCompetingMissesAfterItsFixedLeaseExpiresAndCannotPublish() throws Exception {
         long bankId = IDS.incrementAndGet();
         long questionId = IDS.incrementAndGet();
         CountDownLatch selected = new CountDownLatch(2);
         CountDownLatch resume = new CountDownLatch(1);
         Supplier<Details> slowRead = () -> {
             selected.countDown();
-            await(resume, 20);
+            await(resume, 25);
             return OLD;
         };
         ExecutorService workers = Executors.newFixedThreadPool(2);
@@ -173,6 +173,13 @@ class DetailCacheIntegrationTest extends AbstractIntegrationTest {
             await(selected);
             lock.runExclusive("lock:cache:questionBank:detail:" + bankId, 12_000, 10_000, () -> null);
             lock.runExclusive("lock:cache:question:detail:" + questionId, 3_000, 10_000, () -> null);
+            Supplier<Details> unexpectedLoad = () -> {
+                throw new AssertionError("正在回源时不应再次查库");
+            };
+            assertThatThrownBy(() -> reader.bank(bankId, unexpectedLoad))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getCode()).isEqualTo(429));
+            assertThatThrownBy(() -> reader.question(questionId, unexpectedLoad))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getCode()).isEqualTo(429));
             resume.countDown();
             bank.get(5, TimeUnit.SECONDS);
             question.get(5, TimeUnit.SECONDS);

@@ -34,6 +34,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.doThrow;
@@ -217,7 +218,9 @@ class InteractionCountCacheInvalidationTest extends AbstractIntegrationTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
         send(post("/thumbs/questions/{id}", id.toString()), cookie)
             .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(409));
-        assertThat(questionMapper.selectById(id).getThumbNum()).isEqualTo(1);
+        doCallRealMethod().when(redis).delete(detailKey(id));
+        redis.delete(detailKey(id));
+        readDetail(id).andExpect(status().isOk()).andExpect(jsonPath("$.data.thumbNum").value(1));
     }
 
     private String detailKey(long id) {

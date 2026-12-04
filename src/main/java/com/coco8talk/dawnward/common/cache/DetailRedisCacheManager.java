@@ -18,6 +18,7 @@ public class DetailRedisCacheManager extends RedisCacheManager {
 
     static final long LOAD_WAIT_MILLIS = 3_000;
     static final long LOAD_LEASE_MILLIS = 10_000;
+    private static final long WATCHDOG_LEASE = -1;
 
     private final DistributedLock lock;
     private final QuestionCacheFence fence;
@@ -78,16 +79,26 @@ public class DetailRedisCacheManager extends RedisCacheManager {
                 return loadCacheValue(key, loader);
             }
 
-            // 从申请锁之前计时，保守限定发布窗口，防止较晚创建的回填凭据长于锁租约。
-            long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(LOAD_LEASE_MILLIS);
-            return lock.runExclusive("lock:cache:" + getName() + ":" + id,
-                LOAD_WAIT_MILLIS, LOAD_LEASE_MILLIS, ErrorCode.TOO_MANY_REQUESTS, () -> {
-                    Object rechecked = lookup(key);
-                    if (rechecked != null) {
-                        return (T) fromStoreValue(rechecked);
-                    }
-                    return loadWithReservation(key, id, deadline, loader);
-                });
+            long started = System.nanoTime();
+            long waitDeadline = started + TimeUnit.MILLISECONDS.toNanos(LOAD_WAIT_MILLIS);
+            // 回填窗口从申请锁前开始，避免凭据有效期超出固定租约。
+            long publishDeadline = started + TimeUnit.MILLISECONDS.toNanos(LOAD_LEASE_MILLIS);
+            String loadKey = "lock:cache:" + getName() + ":" + id;
+            return lock.runExclusive(loadKey, LOAD_WAIT_MILLIS, LOAD_LEASE_MILLIS, ErrorCode.TOO_MANY_REQUESTS, () -> {
+                // 固定租约到期后，仍在回源的请求继续独占加载；写操作使用另一把锁。
+                long remainingWait = Math.max(0, TimeUnit.NANOSECONDS.toMillis(waitDeadline - System.nanoTime()));
+                return lock.runExclusive(loadKey + ":active", remainingWait, WATCHDOG_LEASE,
+                    ErrorCode.TOO_MANY_REQUESTS, () -> loadOnMiss(key, id, publishDeadline, loader));
+            });
+        }
+
+        @SuppressWarnings("unchecked")
+        private <T> T loadOnMiss(Object key, String id, long publishDeadline, Callable<T> loader) {
+            Object rechecked = lookup(key);
+            if (rechecked != null) {
+                return (T) fromStoreValue(rechecked);
+            }
+            return loadWithReservation(key, id, publishDeadline, loader);
         }
 
         private <T> T loadWithReservation(Object key, String id, long deadline, Callable<T> loader) {

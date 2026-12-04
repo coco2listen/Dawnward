@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -38,6 +39,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -87,6 +89,13 @@ class QuestionCacheIntegrationTest extends AbstractIntegrationTest {
         readViewCount(questionId, 0);
         verify(questionMapper).selectById(questionId);
         assertThat(redis.opsForValue().get(viewDeltaKey(questionId))).isEqualTo("2");
+        mockMvc.perform(post("/questions/search").contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"id":"%d","current":1,"pageSize":10}
+                    """.formatted(questionId)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.records[0].id").value(questionId.toString()))
+            .andExpect(jsonPath("$.data.records[0].viewNum").value(0));
 
         viewSyncJob.sync();
         readViewCount(questionId, 0);
