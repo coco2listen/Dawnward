@@ -46,6 +46,9 @@ public interface QuestionBankConverter {
      * @return 转换得到的 QuestionBankVO
      */
     QuestionBankDetailVO entityToVo(QuestionBank questionBank);
+
+    @Mapping(target = "questionPageVO", ignore = true)
+    QuestionBankDetailVO copyBaseDetail(QuestionBankDetailVO detail);
     
     /**
      * 将Page(QuestionBank)转换为Page(QuestionBankVO)

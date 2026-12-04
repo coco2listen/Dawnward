@@ -22,17 +22,23 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -60,7 +66,7 @@ class CoverImageBatchMissingOnlyTest extends AbstractIntegrationTest {
     MockMvc mockMvc;
     @Autowired
     UserMapper userMapper;
-    @Autowired
+    @MockitoSpyBean
     QuestionBankMapper questionBankMapper;
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -80,6 +86,12 @@ class CoverImageBatchMissingOnlyTest extends AbstractIntegrationTest {
         QuestionBank blankCover = insertBank("blank", "");
         QuestionBank deleted = insertBank("deleted", null);
         questionBankMapper.deleteById(deleted.getId());
+        QuestionBank failed = insertBank("failed", null);
+        readCover(nullCover).andExpect(jsonPath("$.data.picture").doesNotExist());
+        readCover(blankCover).andExpect(jsonPath("$.data.picture").value(""));
+        readCover(failed).andExpect(jsonPath("$.data.picture").doesNotExist());
+        doReturn(0).when(questionBankMapper).updateById(argThat(
+            (QuestionBank bank) -> bank != null && failed.getId().equals(bank.getId())));
 
         int missingBefore = countMissingCovers();
         assertThat(missingBefore).isGreaterThanOrEqualTo(2);
@@ -90,7 +102,12 @@ class CoverImageBatchMissingOnlyTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.code").value(200))
             .andReturn();
         int processed = JsonPath.read(result.getResponse().getContentAsString(), "$.data");
-        assertThat(processed).isEqualTo(missingBefore);
+        assertThat(processed).isEqualTo(missingBefore - 1);
+
+        readCover(nullCover).andExpect(jsonPath("$.data.picture").value(coverUrl(nullCover)));
+        readCover(blankCover).andExpect(jsonPath("$.data.picture").value(coverUrl(blankCover)));
+        readCover(failed).andExpect(jsonPath("$.data.picture").doesNotExist());
+        verify(questionBankMapper, times(2)).selectById(failed.getId());
 
         assertThat(questionBankMapper.selectById(custom.getId()).getPicture()).isEqualTo(CUSTOM_COVER);
         assertThat(questionBankMapper.selectById(nullCover.getId()).getPicture()).isEqualTo(coverUrl(nullCover));
@@ -102,6 +119,32 @@ class CoverImageBatchMissingOnlyTest extends AbstractIntegrationTest {
         List<String> keys = captor.getAllValues().stream().map(PutObjectRequest::getKey).toList();
         assertThat(keys).contains(key(nullCover), key(blankCover))
             .doesNotContain(key(custom), key(deleted));
+    }
+
+    @Test
+    void singleCoverIsRefreshedOnlyAfterASuccessfulSave() throws Exception {
+        Cookie admin = login(insertUser("adm", UserRoleEnums.ADMIN));
+        QuestionBank bank = insertBank("single", CUSTOM_COVER);
+        readCover(bank).andExpect(jsonPath("$.data.picture").value(CUSTOM_COVER));
+
+        doReturn(0).when(questionBankMapper).updateById(argThat(
+            (QuestionBank update) -> update != null && bank.getId().equals(update.getId())));
+        mockMvc.perform(post("/covers/question-bank/{id}", bank.getId()).cookie(admin))
+            .andExpect(status().isInternalServerError())
+            .andExpect(jsonPath("$.code").value(500));
+        readCover(bank).andExpect(jsonPath("$.data.picture").value(CUSTOM_COVER));
+        verify(questionBankMapper, times(2)).selectById(bank.getId());
+
+        QuestionBank updatedBank = insertBank("single-success", CUSTOM_COVER);
+        readCover(updatedBank).andExpect(jsonPath("$.data.picture").value(CUSTOM_COVER));
+        mockMvc.perform(post("/covers/question-bank/{id}", updatedBank.getId()).cookie(admin))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data").value(coverUrl(updatedBank)));
+        readCover(updatedBank).andExpect(jsonPath("$.data.picture").value(coverUrl(updatedBank)));
+    }
+
+    private ResultActions readCover(QuestionBank bank) throws Exception {
+        return mockMvc.perform(get("/question-banks/{id}", bank.getId())).andExpect(status().isOk());
     }
 
     @Test

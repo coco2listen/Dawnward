@@ -22,20 +22,18 @@ import com.coco8talk.dawnward.question.api.QuestionForBankVO;
 import com.coco8talk.dawnward.question.model.vo.QuestionBankDetailVO;
 import com.coco8talk.dawnward.question.model.vo.QuestionBankForAdminVO;
 import com.coco8talk.dawnward.question.model.vo.QuestionBankVO;
+import com.coco8talk.dawnward.question.service.CachedQuestionBankDetail;
 import com.coco8talk.dawnward.question.service.QuestionBankQuestionService;
 import com.coco8talk.dawnward.question.service.QuestionBankService;
 import com.coco8talk.dawnward.common.util.DtoValidationUtil;
 import com.coco8talk.dawnward.common.util.QueryWrapperUtil;
-import com.coco8talk.dawnward.common.cache.MultiLevelCache;
 import com.coco8talk.dawnward.common.lock.DistributedLock;
 import com.coco8talk.dawnward.auth.api.CurrentUserProvider;
 import lombok.extern.slf4j.Slf4j;
 import cn.hutool.core.util.StrUtil;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
-import org.springframework.util.ObjectUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -79,7 +77,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
     private final QuestionBankQuestionService questionBankQuestionService;
     private final CurrentUserProvider currentUserProvider;
     private final QuestionBankQuestionMapper questionBankQuestionMapper;
-    private final MultiLevelCache questionBankDetailCache;
+    private final CachedQuestionBankDetail questionBankDetailCache;
     private final DistributedLock distributedLock;
 
     /** 题库标题唯一性锁租约:5 秒,覆盖一次"查重 + 写入"临界区。 */
@@ -89,7 +87,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
                                    QuestionBankQuestionService questionBankQuestionService,
                                    CurrentUserProvider currentUserProvider,
                                    QuestionBankQuestionMapper questionBankQuestionMapper,
-                                   @Qualifier("questionBankDetailCache") MultiLevelCache questionBankDetailCache,
+                                   CachedQuestionBankDetail questionBankDetailCache,
                                    DistributedLock distributedLock) {
         this.userApi = userApi;
         this.questionBankQuestionService = questionBankQuestionService;
@@ -99,11 +97,6 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         this.distributedLock = distributedLock;
     }
 
-    /** 题库详情缓存键。RedisKeyUtil 现位于 interaction 模块内,此处按约定内联构造,避免跨模块依赖。 */
-    private String detailKey(Long id) {
-        return "questionbank:detail:" + id;
-    }
-    
     // ========== 管理员接口 ==========
     
     /**
@@ -160,7 +153,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         ThrowUtils.throwIfFalse(deleteQuestionBankResult, ErrorCode.INTERNAL_SERVER_ERROR, "删除题库失败");
 
         // 提交后失效详情缓存（回滚不失效）
-        questionBankDetailCache.evictAfterCommit(detailKey(questionBankById.getId()));
+        questionBankDetailCache.evict(questionBankById.getId());
 
         return ApiResponse.success(ErrorCode.OK, true);
     }
@@ -182,7 +175,7 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         ThrowUtils.throwIfFalse(updateResult, ErrorCode.INTERNAL_SERVER_ERROR, "更新失败");
 
         // 失效详情缓存
-        questionBankDetailCache.evict(detailKey(editQuestionBankDTO.getId()));
+        questionBankDetailCache.evict(editQuestionBankDTO.getId());
 
         return ApiResponse.success(ErrorCode.OK, true);
     }
@@ -197,34 +190,17 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         // 参数校验
         DtoValidationUtil.validateIdFormat(questionBankId, "题库");
 
-        // 经多级缓存加载题库"基础详情"(含创建者,不含题目列表)
-        QuestionBankDetailVO baseVO = loadBankBaseDetail(questionBankId);
+        QuestionBankDetailVO baseVO = questionBankDetailCache.load(questionBankId);
         if (baseVO == null) {
             return ApiResponse.fail(ErrorCode.BAD_REQUEST, "题库不存在");
         }
 
-        // 题目列表是每请求、可变的(分页 + 成员关系会变),不入缓存,
-        // 按需在(新解码/拷贝出的)VO 上填充
-        if (needQueryQuestionList != null && needQueryQuestionList) {
-            fillQuestionList(baseVO, questionBankId);
+        QuestionBankDetailVO detail = QuestionBankConverter.INSTANCE.copyBaseDetail(baseVO);
+        if (Boolean.TRUE.equals(needQueryQuestionList)) {
+            fillQuestionList(detail, questionBankId);
         }
 
-        return ApiResponse.success(ErrorCode.OK, baseVO);
-    }
-
-    /**
-     * 经多级缓存加载题库基础详情(含创建者信息,不含题目列表)。
-     * loader 对不存在的 id 返回 {@code null}(缓存空值哨兵防穿透)。
-     */
-    private QuestionBankDetailVO loadBankBaseDetail(Long questionBankId) {
-        return questionBankDetailCache.get(detailKey(questionBankId), () -> {
-            QuestionBank questionBankById = this.getOne(
-                new QueryWrapper<QuestionBank>().select(BANK_PROJECTION).eq("id", questionBankId));
-            if (questionBankById == null) {
-                return null; // 不存在:缓存空值哨兵防穿透
-            }
-            return convertToBaseVo(questionBankById);
-        }, QuestionBankDetailVO.class);
+        return ApiResponse.success(ErrorCode.OK, detail);
     }
 
     /**
@@ -446,24 +422,6 @@ public class QuestionBankServiceImpl extends ServiceImpl<QuestionBankMapper, Que
         return QueryWrapperUtil.applyColumnSorting(wrapper, queryQuestionBankDTO.getSortField(), queryQuestionBankDTO.getSortOrder(), SORT_WHITELIST);
     }
     
-    /**
-     * 转换为基础详情 VO(含创建者信息),不含题目列表 —— 题目列表为每请求按需填充、不入缓存。
-     */
-    private QuestionBankDetailVO convertToBaseVo(QuestionBank questionBank) {
-        QuestionBankDetailVO questionBankDetailVO = QuestionBankConverter.INSTANCE.entityToVo(questionBank);
-
-        // 填充创建用户信息
-        Long createUserId = questionBank.getCreateUserId();
-        if (!ObjectUtils.isEmpty(createUserId)) {
-            UserView userView = userApi.getById(createUserId);
-            if (userView != null) {
-                questionBankDetailVO.setUserVO(userView);
-            }
-        }
-
-        return questionBankDetailVO;
-    }
-
     /**
      * 按需填充题目分页列表(每请求,不入缓存)。
      */
