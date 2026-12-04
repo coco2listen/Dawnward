@@ -16,6 +16,8 @@ import com.coco8talk.dawnward.question.service.QuestionBankService;
 import com.coco8talk.dawnward.common.util.IdUtils;
 import com.coco8talk.dawnward.common.util.ObjectMyUtil;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -95,7 +97,13 @@ public class QuestionBankController {
      */
     @GetMapping("/{questionBankId}")
     @Operation(operationId = "queryQuestionBankById",
-        summary = "查询题库", description = "根据Id查询题库；返回：查询结果，题库脱敏信息")
+        summary = "查询题库", description = "根据Id查询题库；返回：查询结果，题库脱敏信息",
+        responses = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK",
+                useReturnTypeSchema = true),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "429", description = "题库详情回源等待超时",
+                content = @Content(mediaType = "application/json", schema = @Schema(ref = "#/components/schemas/ApiResponseVoid")))
+        })
     public ApiResponse<QuestionBankDetailVO> queryQuestionBankById(@Parameter(description = "题库Id（字符串形式，避免大数精度丢失）") @PathVariable("questionBankId") String questionBankIdStr,
                                                               @Parameter(description = "是否需要题目列表") @RequestParam(defaultValue = "false") Boolean needQueryQuestionList) {
         Long questionBankId = IdUtils.parseId(questionBankIdStr, "题库ID");
