@@ -1,6 +1,7 @@
 package com.coco8talk.dawnward.question.model.dto;
 
 import com.coco8talk.dawnward.question.constant.QuestionConstant;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -64,6 +65,12 @@ public class CreateQuestionDTO {
     @Max(value = QuestionConstant.DIFFICULTY_MAX_VALUE, message = "请输入合法的题目难度")
     private Integer difficulty;
     
+    @Schema(description = "答案访问属性（0 免费，1 受限答案）。管理员新建时生效，默认 0。")
+    @JsonDeserialize(using = NeedVipDeserializer.class)
+    @Min(value = QuestionConstant.NEED_VIP_NO, message = "needVip 只能为 0 或 1")
+    @Max(value = QuestionConstant.NEED_VIP_YES, message = "needVip 只能为 0 或 1")
+    private Integer needVip;
+
     /**
      * 题库ID
      */

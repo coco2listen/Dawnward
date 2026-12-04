@@ -9,6 +9,7 @@ import org.apache.ibatis.annotations.Update;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 题目表数据库操作Mapper
@@ -67,14 +68,9 @@ public interface QuestionMapper extends BaseMapper<Question> {
                                     @Param("reviewStatus") int reviewStatus);
 
     /**
-     * 原子自增题目浏览量(view_num += 1)。用 SQL 直接自增,避免读改写的丢失更新,
-     * 并避免在缓存命中的详情读路径上额外触发 {@code selectById} 回库。
-     *
-     * @param questionId 题目ID
-     * @return 受影响行数
+     * 按题目 ID 升序原子累加未删除题目的浏览量，每批最多 100 个题目。
      */
-    @Update("update question q set q.view_num = ifnull(q.view_num, 0) + 1 where q.id = #{questionId} and q.deleted = 0")
-    int incrementViewNum(@Param("questionId") Long questionId);
+    int addViewDeltas(@Param("deltas") Map<Long, Long> deltas);
 
     /**
      * 按 ID 升序对存活的题目行加共享锁（当前读）。必须在与它保护的写入相同的事务内调用。

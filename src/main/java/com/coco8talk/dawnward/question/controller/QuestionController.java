@@ -13,6 +13,8 @@ import com.coco8talk.dawnward.question.model.vo.QuestionVO;
 import com.coco8talk.dawnward.question.service.QuestionService;
 import com.coco8talk.dawnward.common.util.IdUtils;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -166,7 +168,13 @@ public class QuestionController {
      */
     @GetMapping("/{id}")
     @Operation(operationId = "queryQuestionById",
-        summary = "查询题目", description = "根据Id查询题目；返回：脱敏的题目信息")
+        summary = "查询题目", description = "根据Id查询题目；返回：脱敏的题目信息",
+        responses = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK",
+                useReturnTypeSchema = true),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "429", description = "题目详情回源等待超时",
+                content = @Content(mediaType = "application/json", schema = @Schema(ref = "#/components/schemas/ApiResponseVoid")))
+        })
     public ApiResponse<QuestionVO> queryQuestionById(@Parameter(description = "题目Id（字符串形式，避免大数精度丢失）") @PathVariable("id") String idStr) {
         Long id = IdUtils.parseId(idStr, "题目ID");
         log.info("查询题目，题目ID：{}", id);

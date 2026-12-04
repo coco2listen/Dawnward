@@ -25,10 +25,9 @@ import com.coco8talk.dawnward.user.api.UserApi;
 import com.coco8talk.dawnward.common.util.DtoValidationUtil;
 import com.coco8talk.dawnward.auth.api.CurrentUserProvider;
 import com.coco8talk.dawnward.common.util.QueryWrapperUtil;
-import com.coco8talk.dawnward.common.cache.MultiLevelCache;
+import com.coco8talk.dawnward.common.cache.QuestionCacheFence;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,16 +59,16 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
     private final UserApi userApi;
     private final CurrentUserProvider currentUserProvider;
     private final QuestionMapper questionMapper;
-    private final MultiLevelCache questionDetailCache;
+    private final QuestionCacheFence questionCacheFence;
 
     public QuestionReviewServiceImpl(UserApi userApi,
                                      CurrentUserProvider currentUserProvider,
                                      QuestionMapper questionMapper,
-                                     @Qualifier("questionDetailCache") MultiLevelCache questionDetailCache) {
+                                     QuestionCacheFence questionCacheFence) {
         this.userApi = userApi;
         this.currentUserProvider = currentUserProvider;
         this.questionMapper = questionMapper;
-        this.questionDetailCache = questionDetailCache;
+        this.questionCacheFence = questionCacheFence;
     }
     
     /**
@@ -92,9 +91,6 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
                 reviewQuestionDTO.getQuestionId(), reviewQuestionDTO.getVersion(), reviewQuestionDTO.getReviewStatus());
         ThrowUtils.throwIfFalse(updated > 0, ErrorCode.CONFLICT, "题目已被修改或已被审核，请刷新后重试");
 
-        // 审核状态变更后,事务提交时失效详情缓存:已缓存的"已通过"VO 若被改判驳回,必须清掉避免读到陈旧数据;回滚则保留
-        questionDetailCache.evictAfterCommit("question:detail:" + reviewQuestionDTO.getQuestionId());
-
         // 同一事务内追加审核记录（只追加不覆盖）
         QuestionReview review = new QuestionReview();
         review.setQuestionId(reviewQuestionDTO.getQuestionId());
@@ -103,6 +99,7 @@ public class QuestionReviewServiceImpl extends ServiceImpl<QuestionReviewMapper,
         review.setReviewMessage(reviewQuestionDTO.getReviewMessage());
         review.setReviewTime(LocalDateTime.now());
         ThrowUtils.throwIfFalse(this.save(review), ErrorCode.INTERNAL_SERVER_ERROR, "追加审核记录失败");
+        questionCacheFence.protect(reviewQuestionDTO.getQuestionId());
         return ApiResponse.success(ErrorCode.OK, true);
     }
     
