@@ -1,5 +1,6 @@
 package com.coco8talk.dawnward.config;
 
+import com.coco8talk.dawnward.common.cache.DetailCacheWrites;
 import com.coco8talk.dawnward.common.cache.DetailCaches;
 import com.coco8talk.dawnward.common.cache.DetailRedisCacheManager;
 import com.coco8talk.dawnward.common.cache.QuestionCacheFence;
@@ -28,9 +29,9 @@ public class DetailCacheConfig {
 
     @Bean
     RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory, DistributedLock lock,
-                                   QuestionCacheFence fence) {
+                                   QuestionCacheFence fence, DetailCacheWrites writes) {
         return new DetailRedisCacheManager(RedisCacheWriter.nonLockingRedisCacheWriter(connectionFactory),
-            cacheConfiguration(), lock, fence);
+            cacheConfiguration(), lock, fence, writes);
     }
 
     private RedisCacheConfiguration cacheConfiguration() {

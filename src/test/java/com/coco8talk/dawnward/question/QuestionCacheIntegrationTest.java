@@ -28,14 +28,13 @@ import java.util.concurrent.TimeUnit;
 
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import static com.coco8talk.dawnward.RedisTestSupport.spyValueOperations;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -87,13 +86,13 @@ class QuestionCacheIntegrationTest extends AbstractIntegrationTest {
         readViewCount(questionId, 0);
         readViewCount(questionId, 0);
         verify(questionMapper).selectById(questionId);
+        assertThat(redis.opsForValue().get(viewDeltaKey(questionId))).isEqualTo("2");
 
-        assertThat(jdbc.queryForObject("SELECT view_num FROM question WHERE id = ?", Integer.class, questionId))
-            .isZero();
         viewSyncJob.sync();
-        assertThat(jdbc.queryForObject("SELECT view_num FROM question WHERE id = ?", Integer.class, questionId))
-            .isEqualTo(2);
         readViewCount(questionId, 0);
+
+        redis.delete(detailKey(questionId));
+        readViewCount(questionId, 2);
     }
 
     @ParameterizedTest
@@ -138,8 +137,7 @@ class QuestionCacheIntegrationTest extends AbstractIntegrationTest {
     @Test
     void viewIncrementFailureStillReturnsDetail() throws Exception {
         long id = seedApprovedQuestion();
-        ValueOperations<String, String> values = spy(redis.opsForValue());
-        doReturn(values).when(redis).opsForValue();
+        ValueOperations<String, String> values = spyValueOperations(redis);
         doThrow(new DataAccessResourceFailureException("view increment failed")).when(values)
             .increment(viewDeltaKey(id));
 

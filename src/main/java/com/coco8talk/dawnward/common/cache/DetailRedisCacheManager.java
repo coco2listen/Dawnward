@@ -9,6 +9,7 @@ import org.springframework.data.redis.cache.RedisCacheWriter;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.concurrent.Callable;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 同步加载在业务键锁内二次检查并回填，题目额外校验访问控制围栏。
@@ -20,13 +21,15 @@ public class DetailRedisCacheManager extends RedisCacheManager {
 
     private final DistributedLock lock;
     private final QuestionCacheFence fence;
+    private final DetailCacheWrites writes;
 
     public DetailRedisCacheManager(RedisCacheWriter writer, RedisCacheConfiguration configuration,
-                                   DistributedLock lock, QuestionCacheFence fence) {
+                                   DistributedLock lock, QuestionCacheFence fence, DetailCacheWrites writes) {
         super(writer, configuration, false, DetailCaches.QUESTION, DetailCaches.QUESTION_BANK);
         setTransactionAware(true);
         this.lock = lock;
         this.fence = fence;
+        this.writes = writes;
     }
 
     @Override
@@ -51,6 +54,11 @@ public class DetailRedisCacheManager extends RedisCacheManager {
         }
 
         @Override
+        public void evict(Object key) {
+            writes.evict(getName(), convertKey(key));
+        }
+
+        @Override
         @SuppressWarnings("unchecked")
         public <T> T get(Object key, Callable<T> loader) {
             String id = convertKey(key);
@@ -70,25 +78,23 @@ public class DetailRedisCacheManager extends RedisCacheManager {
                 return loadCacheValue(key, loader);
             }
 
+            // 从申请锁之前计时，保守限定发布窗口，防止较晚创建的回填凭据长于锁租约。
+            long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(LOAD_LEASE_MILLIS);
             return lock.runExclusive("lock:cache:" + getName() + ":" + id,
                 LOAD_WAIT_MILLIS, LOAD_LEASE_MILLIS, ErrorCode.TOO_MANY_REQUESTS, () -> {
                     Object rechecked = lookup(key);
                     if (rechecked != null) {
                         return (T) fromStoreValue(rechecked);
                     }
-                    if (!isQuestion()) {
-                        T loaded = loadCacheValue(key, loader);
-                        super.putIfAbsent(key, loaded);
-                        return loaded;
-                    }
-                    return loadQuestion(key, id, loader);
+                    return loadWithReservation(key, id, deadline, loader);
                 });
         }
 
-        private <T> T loadQuestion(Object key, String id, Callable<T> loader) {
-            String reservation = fence.reserveFill(id);
+        private <T> T loadWithReservation(Object key, String id, long deadline, Callable<T> loader) {
+            String reservation = writes.reserveFill(getName(), id, () -> !isFenced(id));
             T loaded = loadCacheValue(key, loader);
-            if (reservation == null || fence.publishFill(id, reservation, () -> super.put(key, loaded))) {
+            if (reservation == null || writes.publishFill(getName(), id, reservation,
+                () -> !isFenced(id) && System.nanoTime() - deadline < 0, () -> super.put(key, loaded))) {
                 return loaded;
             }
             return loadCacheValue(key, loader);

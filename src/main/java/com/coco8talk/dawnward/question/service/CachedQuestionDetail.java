@@ -1,5 +1,6 @@
 package com.coco8talk.dawnward.question.service;
 
+import com.coco8talk.dawnward.common.cache.DetailCacheWrites;
 import com.coco8talk.dawnward.common.cache.DetailCaches;
 import com.coco8talk.dawnward.question.constant.QuestionConstant;
 import com.coco8talk.dawnward.question.convert.QuestionConverter;
@@ -9,7 +10,6 @@ import com.coco8talk.dawnward.question.model.vo.QuestionVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -22,7 +22,7 @@ import java.util.Objects;
 public class CachedQuestionDetail {
 
     private final QuestionMapper questionMapper;
-    private final StringRedisTemplate redis;
+    private final DetailCacheWrites writes;
 
     @Cacheable(cacheNames = DetailCaches.QUESTION, sync = true)
     public QuestionVO loadApproved(Long id) {
@@ -37,9 +37,9 @@ public class CachedQuestionDetail {
     }
 
     public void invalidateCountAfterCommit(long id) {
-        String key = DetailCaches.PREFIX + DetailCaches.QUESTION + ":" + id;
+        String questionId = Long.toString(id);
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            redis.delete(key);
+            writes.evict(DetailCaches.QUESTION, questionId);
             return;
         }
 
@@ -48,7 +48,7 @@ public class CachedQuestionDetail {
             public void afterCommit() {
                 try {
                     // afterCommit 中事务同步仍然活跃，使用立即失效避免重新登记回调。
-                    redis.delete(key);
+                    writes.evict(DetailCaches.QUESTION, questionId);
                 } catch (RuntimeException e) {
                     log.error("提交后失效题目互动计数缓存失败，题目 ID {}", id, e);
                 }

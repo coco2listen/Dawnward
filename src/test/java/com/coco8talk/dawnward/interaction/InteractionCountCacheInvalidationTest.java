@@ -26,10 +26,16 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -94,6 +100,39 @@ class InteractionCountCacheInvalidationTest extends AbstractIntegrationTest {
         assertThat(questionMapper.selectById(id).getThumbNum()).isZero();
         assertThat(userThumbMapper.selectCount(new LambdaQueryWrapper<UserThumb>()
             .eq(UserThumb::getQuestionId, id))).isZero();
+    }
+
+    @Test
+    void committedThumbDiscardsAnInFlightDetailLoad() throws Exception {
+        Cookie cookie = registerAndLogin();
+        Long id = seedApprovedQuestion();
+        var selected = new CountDownLatch(1);
+        var resume = new CountDownLatch(1);
+        var firstSelect = new AtomicBoolean(true);
+        var mapperDelegate = mockingDetails(questionMapper).getMockCreationSettings().getDefaultAnswer();
+        doAnswer(invocation -> {
+            Object detail = mapperDelegate.answer(invocation);
+            if (firstSelect.getAndSet(false)) {
+                selected.countDown();
+                assertThat(resume.await(5, TimeUnit.SECONDS)).isTrue();
+            }
+            return detail;
+        }).when(questionMapper).selectById(id);
+
+        var worker = Executors.newSingleThreadExecutor();
+        try {
+            var paused = worker.submit(() -> readDetail(id).andExpect(status().isOk()));
+            assertThat(selected.await(5, TimeUnit.SECONDS)).isTrue();
+            send(post("/thumbs/questions/{id}", id.toString()), cookie)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+            resume.countDown();
+            paused.get(5, TimeUnit.SECONDS);
+
+            readDetail(id).andExpect(status().isOk()).andExpect(jsonPath("$.data.thumbNum").value(1));
+        } finally {
+            resume.countDown();
+            worker.shutdownNow();
+        }
     }
 
     @Test

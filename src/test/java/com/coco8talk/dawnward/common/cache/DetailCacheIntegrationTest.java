@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -34,14 +35,13 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
+import static com.coco8talk.dawnward.RedisTestSupport.spyValueOperations;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.spy;
 
 class DetailCacheIntegrationTest extends AbstractIntegrationTest {
 
@@ -156,6 +156,36 @@ class DetailCacheIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void aLoadThatOutlivesTheLeaseCannotPublishAndTheNextRequestCanRefill() throws Exception {
+        long bankId = IDS.incrementAndGet();
+        long questionId = IDS.incrementAndGet();
+        CountDownLatch selected = new CountDownLatch(2);
+        CountDownLatch resume = new CountDownLatch(1);
+        Supplier<Details> slowRead = () -> {
+            selected.countDown();
+            await(resume, 20);
+            return OLD;
+        };
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        try {
+            Future<Details> bank = workers.submit(() -> reader.bank(bankId, slowRead));
+            Future<Details> question = workers.submit(() -> reader.question(questionId, slowRead));
+            await(selected);
+            lock.runExclusive("lock:cache:questionBank:detail:" + bankId, 12_000, 10_000, () -> null);
+            lock.runExclusive("lock:cache:question:detail:" + questionId, 3_000, 10_000, () -> null);
+            resume.countDown();
+            bank.get(5, TimeUnit.SECONDS);
+            question.get(5, TimeUnit.SECONDS);
+
+            assertThat(reader.bank(bankId, () -> LATEST)).isEqualTo(LATEST);
+            assertThat(reader.question(questionId, () -> LATEST)).isEqualTo(LATEST);
+        } finally {
+            resume.countDown();
+            workers.shutdownNow();
+        }
+    }
+
+    @Test
     void ordinaryEvictionFollowsTheWriteTransaction() {
         long id = IDS.incrementAndGet();
         reader.bank(id, () -> OLD);
@@ -170,6 +200,37 @@ class DetailCacheIntegrationTest extends AbstractIntegrationTest {
             assertThat(reader.bank(id, () -> LATEST)).isEqualTo(OLD);
         });
         assertThat(reader.bank(id, () -> LATEST)).isEqualTo(LATEST);
+    }
+
+    @Test
+    void committedBankEvictionDiscardsAnInFlightLoad() throws Exception {
+        long id = IDS.incrementAndGet();
+        AtomicReference<Details> current = new AtomicReference<>(OLD);
+        CountDownLatch oldValueSelected = new CountDownLatch(1);
+        CountDownLatch resume = new CountDownLatch(1);
+        ExecutorService worker = Executors.newSingleThreadExecutor();
+        try {
+            Future<Details> paused = worker.submit(() -> reader.bank(id, () -> {
+                Details selected = current.get();
+                if (selected.equals(OLD)) {
+                    oldValueSelected.countDown();
+                    await(resume);
+                }
+                return selected;
+            }));
+            await(oldValueSelected);
+            new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                current.set(LATEST);
+                reader.evictBank(id);
+            });
+            resume.countDown();
+            paused.get(5, TimeUnit.SECONDS);
+
+            assertThat(reader.bank(id, current::get)).isEqualTo(LATEST);
+        } finally {
+            resume.countDown();
+            worker.shutdownNow();
+        }
     }
 
     @Test
@@ -208,8 +269,7 @@ class DetailCacheIntegrationTest extends AbstractIntegrationTest {
     void fenceWriteFailureAbortsTheTransaction() {
         long id = IDS.incrementAndGet();
         reader.question(id, () -> OLD);
-        ValueOperations<String, String> values = spy(redis.opsForValue());
-        doReturn(values).when(redis).opsForValue();
+        ValueOperations<String, String> values = spyValueOperations(redis);
         doThrow(new RedisConnectionFailureException("围栏写入失败"))
             .when(values).set(eq(fenceKey(id)), anyString(), eq(Duration.ofSeconds(360)));
         AtomicBoolean committed = new AtomicBoolean();
@@ -367,8 +427,12 @@ class DetailCacheIntegrationTest extends AbstractIntegrationTest {
     }
 
     private static void await(CountDownLatch latch) {
+        await(latch, 8);
+    }
+
+    private static void await(CountDownLatch latch, int timeoutSeconds) {
         try {
-            assertThat(latch.await(8, TimeUnit.SECONDS)).isTrue();
+            assertThat(latch.await(timeoutSeconds, TimeUnit.SECONDS)).isTrue();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new AssertionError(e);
@@ -393,6 +457,10 @@ class DetailCacheIntegrationTest extends AbstractIntegrationTest {
         @Cacheable(cacheNames = "question:detail", key = "#p0", sync = true)
         public Details question(long id, Supplier<Details> load) {
             return load.get();
+        }
+
+        @CacheEvict(cacheNames = "questionBank:detail")
+        public void evictBank(long id) {
         }
 
         @Cacheable(cacheNames = "questionBank:detail", key = "#p0", sync = true)
