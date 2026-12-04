@@ -36,3 +36,8 @@ coco8talk:
     alipayPublicKey: test
 
 # sa-token test reuses main config; Druid monitor page not needed in tests
+
+dawnward:
+  question:
+    view-sync:
+      enabled: false

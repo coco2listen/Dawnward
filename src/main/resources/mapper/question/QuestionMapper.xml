@@ -29,4 +29,17 @@
         q.difficulty, q.view_num, q.thumb_num, q.favour_num, q.need_vip, 
         q.create_time, q.edit_time, q.update_time, q.deleted, q.version, q.review_status
     </sql>
+    <update id="addViewDeltas">
+        UPDATE question
+        SET view_num = COALESCE(view_num, 0) + CASE id
+        <foreach collection="deltas" index="id" item="delta">
+            WHEN #{id} THEN #{delta}
+        </foreach>
+        END
+        WHERE deleted = 0 AND id IN
+        <foreach collection="deltas" index="id" item="delta" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY id ASC
+    </update>
 </mapper>
