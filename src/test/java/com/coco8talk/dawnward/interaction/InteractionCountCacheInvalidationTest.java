@@ -8,14 +8,16 @@ import com.coco8talk.dawnward.interaction.model.entity.UserThumb;
 import com.coco8talk.dawnward.interaction.mapper.UserThumbMapper;
 import com.coco8talk.dawnward.question.model.entity.Question;
 import com.coco8talk.dawnward.question.mapper.QuestionMapper;
-import com.coco8talk.dawnward.common.cache.MultiLevelCache;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -26,6 +28,10 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -49,20 +55,22 @@ class InteractionCountCacheInvalidationTest extends AbstractIntegrationTest {
 
     @Autowired
     MockMvc mockMvc;
-    @Autowired
+    @MockitoSpyBean
     QuestionMapper questionMapper;
     @Autowired
     UserThumbMapper userThumbMapper;
     @Autowired
     UserFavouriteMapper userFavouriteMapper;
-    @Autowired
-    MultiLevelCache questionDetailCache;
+    @MockitoSpyBean
+    StringRedisTemplate redis;
 
     private final List<Long> seededQuestionIds = new ArrayList<>();
 
     @AfterEach
     void evictSeededKeys() {
-        seededQuestionIds.forEach(id -> questionDetailCache.evict(detailKey(id)));
+        for (Long id : seededQuestionIds) {
+            redis.delete(List.of(detailKey(id), "dawnward:question:view:delta:" + id));
+        }
     }
 
     @Test
@@ -118,19 +126,63 @@ class InteractionCountCacheInvalidationTest extends AbstractIntegrationTest {
         send(post("/thumbs/questions/{id}", id.toString()), cookie).andExpect(status().isOk());
         readDetail(id).andExpect(jsonPath("$.data.thumbNum").value(1));
 
+        clearInvocations(questionMapper);
         send(post("/thumbs/questions/{id}", id.toString()), cookie)
             .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(409));
 
         readDetail(id).andExpect(status().isOk()).andExpect(jsonPath("$.data.thumbNum").value(1));
+        verify(questionMapper).selectById(id);
         assertThat(questionMapper.selectById(id).getThumbNum()).isEqualTo(1);
         assertThat(userThumbMapper.selectCount(new LambdaQueryWrapper<UserThumb>()
             .eq(UserThumb::getQuestionId, id))).isEqualTo(1L);
     }
 
-    // ========== helpers ==========
+    @Test
+    void cancellingAbsentThumbReturns400AndKeepsCachedDetail() throws Exception {
+        Cookie cookie = registerAndLogin();
+        Long id = seedApprovedQuestion();
+        readDetail(id).andExpect(status().isOk()).andExpect(jsonPath("$.data.thumbNum").value(0));
+        clearInvocations(questionMapper);
 
-    private static String detailKey(Long id) {
-        return "question:detail:" + id;
+        send(delete("/thumbs/questions/{id}", id.toString()), cookie)
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(400));
+
+        readDetail(id).andExpect(status().isOk()).andExpect(jsonPath("$.data.thumbNum").value(0));
+        verify(questionMapper).selectById(id);
+    }
+
+    @Test
+    void zeroRowsUpdatedKeepsCachedDetail() throws Exception {
+        Cookie cookie = registerAndLogin();
+        Long id = seedApprovedQuestion();
+        readDetail(id).andExpect(status().isOk()).andExpect(jsonPath("$.data.thumbNum").value(0));
+        clearInvocations(questionMapper);
+        doReturn(0).when(questionMapper).incrementThumbNum(id, 1);
+
+        send(post("/thumbs/questions/{id}", id.toString()), cookie)
+            .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+
+        readDetail(id).andExpect(status().isOk()).andExpect(jsonPath("$.data.thumbNum").value(0));
+        // 点赞操作会检查题目是否存在，下一次详情读取应继续命中缓存。
+        verify(questionMapper).selectById(id);
+    }
+
+    @Test
+    void cacheDeletionFailureDoesNotReportCommittedThumbAsFailed() throws Exception {
+        Cookie cookie = registerAndLogin();
+        Long id = seedApprovedQuestion();
+        readDetail(id).andExpect(status().isOk()).andExpect(jsonPath("$.data.thumbNum").value(0));
+        doThrow(new DataAccessResourceFailureException("detail deletion failed")).when(redis).delete(detailKey(id));
+
+        send(post("/thumbs/questions/{id}", id.toString()), cookie)
+            .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+        send(post("/thumbs/questions/{id}", id.toString()), cookie)
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(409));
+        assertThat(questionMapper.selectById(id).getThumbNum()).isEqualTo(1);
+    }
+
+    private String detailKey(long id) {
+        return "dawnward:cache:question:detail:" + id;
     }
 
     private ResultActions readDetail(Long id) throws Exception {

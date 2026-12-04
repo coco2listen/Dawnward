@@ -4,40 +4,53 @@ import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
 import com.coco8talk.dawnward.auth.api.UserRoleEnums;
-import com.coco8talk.dawnward.question.model.dto.EditQuestionDTO;
 import com.coco8talk.dawnward.question.model.entity.Question;
 import com.coco8talk.dawnward.question.mapper.QuestionMapper;
 import com.coco8talk.dawnward.question.model.entity.QuestionReview;
 import com.coco8talk.dawnward.question.mapper.QuestionReviewMapper;
-import com.coco8talk.dawnward.question.service.QuestionService;
 import com.coco8talk.dawnward.common.constant.CommonConstant;
-import com.coco8talk.dawnward.common.cache.CacheStore;
-import com.coco8talk.dawnward.common.cache.MultiLevelCache;
 import com.coco8talk.dawnward.user.model.entity.User;
 import com.coco8talk.dawnward.user.mapper.UserMapper;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -63,47 +76,26 @@ class QuestionDetailCacheInvalidationTest extends AbstractIntegrationTest {
     private static final int REJECTED = 2;
 
     @Autowired
-    org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
-    @Autowired
     MockMvc mockMvc;
     @Autowired
     UserMapper userMapper;
-    @Autowired
+    @MockitoSpyBean
     QuestionMapper questionMapper;
-    @Autowired
-    QuestionService questionService;
-    @Autowired
-    CacheStore cacheStore;
+    @MockitoSpyBean
+    StringRedisTemplate redis;
     @Autowired
     TransactionTemplate transactionTemplate;
 
     @MockitoSpyBean
     QuestionReviewMapper questionReviewMapper;
-    @MockitoSpyBean(name = "questionDetailCache")
-    MultiLevelCache questionDetailCache;
 
     private final List<Long> seededQuestionIds = new ArrayList<>();
 
     @AfterEach
     void evictSeededKeys() {
-        seededQuestionIds.forEach(id -> questionDetailCache.evict(detailKey(id)));
-    }
-
-    @Test
-    void readDetail_questionSoftDeletedBeforeViewCounterUpdate_viewNumUnchanged() throws Exception {
-        User owner = insertUser("own", UserRoleEnums.NORMAL);
-        Question question = seedQuestion(owner.getId(), APPROVED);
-        doAnswer(invocation -> {
-            Object detail = invocation.callRealMethod();
-            jdbcTemplate.update("update question set deleted = id where id = ?", question.getId());
-            return detail;
-        }).when(questionDetailCache).get(anyString(), any(), any());
-
-        readDetail(question.getId());
-
-        Long viewNum = jdbcTemplate.queryForObject(
-            "select view_num from question where id = ?", Long.class, question.getId());
-        assertThat(viewNum).isZero();
+        for (Long id : seededQuestionIds) {
+            redis.delete(List.of(detailKey(id), fenceKey(id), "dawnward:question:view:delta:" + id));
+        }
     }
 
     @Test
@@ -111,7 +103,6 @@ class QuestionDetailCacheInvalidationTest extends AbstractIntegrationTest {
         User owner = insertUser("own", UserRoleEnums.NORMAL);
         Question question = seedQuestion(owner.getId(), APPROVED);
         warmDetail(question);
-        assertThat(cacheStore.get(detailKey(question.getId()))).isNotNull();
 
         mockMvc.perform(put("/questions").cookie(login(owner)).contentType(MediaType.APPLICATION_JSON)
                 .content(editBody(question.getId(), "edited content")))
@@ -180,9 +171,7 @@ class QuestionDetailCacheInvalidationTest extends AbstractIntegrationTest {
         assertThat(stored.getReviewStatus()).isEqualTo(APPROVED);
         assertThat(stored.getVersion()).isEqualTo(question.getVersion());
         assertThat(reviewRecords(question.getId())).isEmpty();
-        assertThat(cacheStore.get(detailKey(question.getId()))).as("远端缓存未被驱逐").isNotNull();
-        assertLocalStillCached(question.getId());
-        readDetail(question.getId()).andExpect(status().isOk());
+        assertDetailStillCached(question);
     }
 
     @Test
@@ -190,37 +179,160 @@ class QuestionDetailCacheInvalidationTest extends AbstractIntegrationTest {
         User admin = insertUser("adm", UserRoleEnums.ADMIN);
         Question question = seedQuestion(admin.getId(), APPROVED);
         warmDetail(question);
-        EditQuestionDTO dto = new EditQuestionDTO();
-        dto.setId(question.getId());
-        dto.setTitle(question.getTitle());
-        dto.setContent("should roll back");
-        dto.setAnswer(question.getAnswer());
-        dto.setDifficulty(1);
-        dto.setTags(List.of("inval"));
-
-        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> {
-            questionService.adminEditQuestion(dto);
-            throw new IllegalStateException("rollback");
-        })).isInstanceOf(IllegalStateException.class);
+        Cookie cookie = login(admin);
+        transactionTemplate.executeWithoutResult(transaction -> {
+            try {
+                adminEdit(cookie, editBody(question.getId(), "should roll back"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+            transaction.setRollbackOnly();
+        });
 
         assertThat(questionMapper.selectById(question.getId()).getContent()).isEqualTo(question.getContent());
-        assertThat(cacheStore.get(detailKey(question.getId()))).as("远端缓存未被驱逐").isNotNull();
-        assertLocalStillCached(question.getId());
-        readDetail(question.getId()).andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.content").value(question.getContent()));
+        assertDetailStillCached(question);
     }
 
-    // ========== helpers ==========
+    @Test
+    void failedFenceWriteRollsBackAdminEditAndPreservesCachedAnswer() throws Exception {
+        User admin = insertUser("adm", UserRoleEnums.ADMIN);
+        Question question = seedQuestion(admin.getId(), APPROVED);
+        warmDetail(question);
+        ValueOperations<String, String> values = spy(redis.opsForValue());
+        doReturn(values).when(redis).opsForValue();
+        doAnswer(invocation -> {
+            invocation.callRealMethod();
+            throw new DataAccessResourceFailureException("fence write response lost");
+        }).when(values).set(eq(fenceKey(question.getId())), any(String.class), eq(Duration.ofSeconds(360)));
+
+        adminEdit(login(admin), restrictedEdit(question.getId()))
+            .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value(500));
+
+        Question stored = questionMapper.selectById(question.getId());
+        assertThat(stored.getNeedVip()).isZero();
+        assertThat(stored.getVersion()).isEqualTo(question.getVersion());
+        assertDetailStillCached(question);
+    }
+
+    @Test
+    void detailDeletionFailureAfterCommitStillMasksRestrictedAnswer() throws Exception {
+        User admin = insertUser("adm", UserRoleEnums.ADMIN);
+        Question question = seedQuestion(admin.getId(), APPROVED);
+        warmDetail(question);
+        doThrow(new DataAccessResourceFailureException("detail deletion failed")).when(redis)
+            .delete(detailKey(question.getId()));
+
+        adminEdit(login(admin), restrictedEdit(question.getId()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+
+        for (int read = 0; read < 2; read++) {
+            readDetail(question.getId()).andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.answer").value("该题目答案仅VIP用户可见"));
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(AccessChange.class)
+    void committedAccessChangeDiscardsAlreadyLoadedPublicDetail(AccessChange change) throws Exception {
+        User owner = insertUser("own", UserRoleEnums.NORMAL);
+        User admin = insertUser("adm", UserRoleEnums.ADMIN);
+        Cookie writer = login(change == AccessChange.USER_EDIT || change == AccessChange.USER_DELETE ? owner : admin);
+        Question question = seedQuestion(owner.getId(), APPROVED);
+
+        CountDownLatch loadedOldDetail = new CountDownLatch(1);
+        CountDownLatch releaseOldRead = new CountDownLatch(1);
+        AtomicBoolean firstRead = new AtomicBoolean(true);
+        var readerExecutor = Executors.newSingleThreadExecutor();
+        var mapperDelegate = mockingDetails(questionMapper).getMockCreationSettings().getDefaultAnswer();
+        doAnswer(invocation -> {
+            Object detail = mapperDelegate.answer(invocation);
+            if (firstRead.compareAndSet(true, false)) {
+                loadedOldDetail.countDown();
+                assertThat(releaseOldRead.await(8, TimeUnit.SECONDS)).isTrue();
+            }
+            return detail;
+        }).when(questionMapper).selectById(question.getId());
+
+        try {
+            var inFlight = readerExecutor.submit(() -> {
+                assertChangedDetail(question.getId(), change);
+                return null;
+            });
+            assertThat(loadedOldDetail.await(5, TimeUnit.SECONDS)).isTrue();
+
+            commitAccessChange(change, question, writer)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+            releaseOldRead.countDown();
+            inFlight.get(8, TimeUnit.SECONDS);
+
+            assertChangedDetail(question.getId(), change);
+        } finally {
+            releaseOldRead.countDown();
+            readerExecutor.shutdownNow();
+        }
+    }
+
+    private enum AccessChange {
+        ADMIN_DELETE(404), USER_DELETE(404), BATCH_DELETE(404), USER_EDIT(403), REVIEW_REJECT(403), RESTRICT_ANSWER(200);
+
+        final int expectedStatus;
+
+        AccessChange(int expectedStatus) {
+            this.expectedStatus = expectedStatus;
+        }
+    }
+
+    private ResultActions commitAccessChange(AccessChange change, Question question, Cookie writer) throws Exception {
+        long id = question.getId();
+        String deleteBody = "{\"id\":\"%d\"}".formatted(id);
+        MockHttpServletRequestBuilder request = switch (change) {
+            case ADMIN_DELETE -> delete("/questions/admin").content(deleteBody);
+            case USER_DELETE -> delete("/questions").content(deleteBody);
+            case BATCH_DELETE -> delete("/questions/admin/batch").content("[%d]".formatted(id));
+            case USER_EDIT -> put("/questions").content(editBody(id, "edited content"));
+            case REVIEW_REJECT -> post("/question-reviews").content("""
+                {"questionId":%d,"version":%d,"reviewStatus":2,"reviewMessage":"并发改判拒绝"}
+                """.formatted(id, question.getVersion()));
+            case RESTRICT_ANSWER -> put("/questions/admin").content(restrictedEdit(id));
+        };
+        return mockMvc.perform(request.cookie(writer).contentType(MediaType.APPLICATION_JSON));
+    }
+
+    private void assertChangedDetail(long id, AccessChange change) throws Exception {
+        ResultActions detail = readDetail(id).andExpect(status().is(change.expectedStatus))
+            .andExpect(jsonPath("$.code").value(change.expectedStatus));
+        if (change == AccessChange.RESTRICT_ANSWER) {
+            detail.andExpect(jsonPath("$.data.answer").value("该题目答案仅VIP用户可见"));
+        }
+    }
 
     private static String detailKey(Long id) {
-        return "question:detail:" + id;
+        return "dawnward:cache:question:detail:" + id;
     }
 
-    /** 删除远端键后再读:若本地仍命中则不回源也不重填远端,远端保持为空。 */
-    private void assertLocalStillCached(Long id) throws Exception {
-        cacheStore.delete(detailKey(id));
-        readDetail(id).andExpect(status().isOk());
-        assertThat(cacheStore.get(detailKey(id))).as("本地命中:未回源、未重填远端").isNull();
+    private static String fenceKey(Long id) {
+        return "dawnward:cache:fence:question:" + id;
+    }
+
+    private void assertDetailStillCached(Question question) throws Exception {
+        clearInvocations(questionMapper);
+        readDetail(question.getId()).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.content").value(question.getContent()))
+            .andExpect(jsonPath("$.data.answer").value(question.getAnswer()));
+        verify(questionMapper, never()).selectById(question.getId());
+    }
+
+    private ResultActions adminEdit(Cookie cookie, String body) throws Exception {
+        return mockMvc.perform(put("/questions/admin").cookie(cookie).contentType(MediaType.APPLICATION_JSON)
+            .content(body));
+    }
+
+    private String restrictedEdit(Long id) {
+        return """
+            {"id":%d,"needVip":1,"title":"restricted-%d","content":"restricted content",
+             "answer":"restricted answer","difficulty":1,"tags":["inval"]}
+            """.formatted(id, id);
     }
 
     private ResultActions readDetail(Long id) throws Exception {
@@ -228,7 +340,6 @@ class QuestionDetailCacheInvalidationTest extends AbstractIntegrationTest {
     }
 
     private void warmDetail(Question question) throws Exception {
-        questionDetailCache.evict(detailKey(question.getId()));
         readDetail(question.getId()).andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200))
             .andExpect(jsonPath("$.data.content").value(question.getContent()));
     }

@@ -3,39 +3,48 @@ package com.coco8talk.dawnward.question;
 import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
 import com.coco8talk.dawnward.auth.api.UserRoleEnums;
+import com.coco8talk.dawnward.question.service.QuestionViewSyncJob;
 import com.coco8talk.dawnward.interaction.mapper.UserThumbMapper;
 import com.coco8talk.dawnward.question.model.entity.QuestionBank;
 import com.coco8talk.dawnward.question.mapper.QuestionBankMapper;
 import com.coco8talk.dawnward.question.model.entity.Question;
 import com.coco8talk.dawnward.question.mapper.QuestionMapper;
-import com.coco8talk.dawnward.question.service.QuestionService;
 import com.coco8talk.dawnward.common.constant.CommonConstant;
-import com.coco8talk.dawnward.common.cache.CacheStore;
-import com.coco8talk.dawnward.common.cache.MultiLevelCache;
 import com.coco8talk.dawnward.user.model.entity.User;
 import com.coco8talk.dawnward.user.mapper.UserMapper;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -63,20 +72,16 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
     MockMvc mockMvc;
     @Autowired
     UserMapper userMapper;
-    @Autowired
+    @MockitoSpyBean
     QuestionMapper questionMapper;
     @Autowired
     QuestionBankMapper questionBankMapper;
     @Autowired
     JdbcTemplate jdbcTemplate;
+    @MockitoSpyBean
+    StringRedisTemplate redis;
     @Autowired
-    MultiLevelCache questionDetailCache;
-    @Autowired
-    CacheStore cacheStore;
-    @Autowired
-    QuestionService questionService;
-    @Autowired
-    TransactionTemplate transactionTemplate;
+    QuestionViewSyncJob viewSyncJob;
 
     @MockitoSpyBean
     UserThumbMapper userThumbMapper;
@@ -85,7 +90,10 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
 
     @AfterEach
     void evictSeededKeys() {
-        seededQuestionIds.forEach(id -> questionDetailCache.evict(detailKey(id)));
+        for (Long id : seededQuestionIds) {
+            redis.delete(List.of("dawnward:cache:question:detail:" + id, fenceKey(id),
+                "dawnward:question:view:delta:" + id));
+        }
     }
 
     @Test
@@ -108,7 +116,6 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
             assertThat(countByQuestion("question_review", q.getId())).isZero();
             assertThat(countByQuestion("user_thumb", q.getId())).isZero();
             assertThat(countByQuestion("user_favourite", q.getId())).isZero();
-            assertThat(cacheStore.get(detailKey(q.getId()))).as("远端缓存已失效").isNull();
             readDetail(q.getId()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(404));
         }
     }
@@ -150,7 +157,6 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
 
         assertThat(deletedOf(q.getId())).isEqualTo(q.getId());
-        assertThat(cacheStore.get(detailKey(q.getId()))).isNull();
         readDetail(q.getId()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(404));
     }
 
@@ -165,7 +171,6 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
 
         assertThat(deletedOf(q.getId())).isEqualTo(q.getId());
-        assertThat(cacheStore.get(detailKey(q.getId()))).isNull();
         readDetail(q.getId()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(404));
     }
 
@@ -187,36 +192,71 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
         assertThat(countByQuestion("question_review", q.getId())).isEqualTo(1);
         assertThat(countByQuestion("user_thumb", q.getId())).isEqualTo(1);
         assertThat(countByQuestion("user_favourite", q.getId())).isEqualTo(1);
-        assertThat(cacheStore.get(detailKey(q.getId()))).as("远端缓存未被驱逐").isNotNull();
-        assertLocalStillCached(q.getId());
-        readDetail(q.getId()).andExpect(status().isOk());
+        assertDetailStillCached(q);
     }
 
-    /**
-     * 删除全程执行完、仅由外层事务回滚时，缓存也不得被提前驱逐：
-     * 旧实现用提交前 {@code evict} 会在本场景清掉缓存，提交后失效才能通过。
-     */
     @Test
-    void batchDelete_outerTransactionRolledBack_keepsCacheAndDatabase() throws Exception {
+    void secondBatchFenceWriteFailsAndRollsBackBothDeletions() throws Exception {
         User admin = insertUser("adm", UserRoleEnums.ADMIN);
         long bankId = insertBank(admin);
-        Question q = seedQuestion(admin.getId());
-        seedAssociations(q.getId(), bankId, admin.getId());
-        warmDetail(q);
+        Question first = seedQuestion(admin.getId());
+        Question second = seedQuestion(admin.getId());
+        for (Question question : List.of(first, second)) {
+            seedAssociations(question.getId(), bankId, admin.getId());
+            warmDetail(question);
+        }
 
-        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> {
-            questionService.adminBatchDeleteQuestion(List.of(q.getId()));
-            throw new IllegalStateException("outer rollback");
-        })).isInstanceOf(IllegalStateException.class);
+        ValueOperations<String, String> values = spy(redis.opsForValue());
+        doReturn(values).when(redis).opsForValue();
+        doThrow(new DataAccessResourceFailureException("second fence write failed")).when(values)
+            .set(eq(fenceKey(second.getId())), any(String.class), eq(Duration.ofSeconds(360)));
 
-        assertThat(deletedOf(q.getId())).isZero();
-        assertThat(countByQuestion("question_bank_question", q.getId())).isEqualTo(1);
-        assertThat(countByQuestion("question_review", q.getId())).isEqualTo(1);
-        assertThat(countByQuestion("user_thumb", q.getId())).isEqualTo(1);
-        assertThat(countByQuestion("user_favourite", q.getId())).isEqualTo(1);
-        assertThat(cacheStore.get(detailKey(q.getId()))).as("回滚不驱逐远端缓存").isNotNull();
-        assertLocalStillCached(q.getId());
-        readDetail(q.getId()).andExpect(status().isOk());
+        batchDelete(login(admin), first.getId(), second.getId())
+            .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value(500));
+        verify(values).set(eq(fenceKey(first.getId())), any(String.class), eq(Duration.ofSeconds(360)));
+
+        for (Question question : List.of(first, second)) {
+            assertThat(deletedOf(question.getId())).isZero();
+            assertThat(countByQuestion("question_bank_question", question.getId())).isEqualTo(1);
+            assertThat(countByQuestion("question_review", question.getId())).isEqualTo(1);
+            assertThat(countByQuestion("user_thumb", question.getId())).isEqualTo(1);
+            assertThat(countByQuestion("user_favourite", question.getId())).isEqualTo(1);
+            assertDetailStillCached(question);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void singleDeleteFailureMidChainPreservesCachedDetail(boolean adminRequest) throws Exception {
+        User owner = insertUser("own", adminRequest ? UserRoleEnums.ADMIN : UserRoleEnums.NORMAL);
+        Question question = seedQuestion(owner.getId());
+        warmDetail(question);
+        doThrow(new IllegalStateException("thumb query failed")).when(userThumbMapper)
+            .selectList(any());
+
+        String path = adminRequest ? "/questions/admin" : "/questions";
+        mockMvc.perform(delete(path).cookie(login(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"id\":\"%d\"}".formatted(question.getId())))
+            .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value(500));
+
+        assertThat(deletedOf(question.getId())).isZero();
+        assertDetailStillCached(question);
+    }
+
+    @Test
+    void viewsQueuedBeforeDeletionDoNotUpdateSoftDeletedQuestion() throws Exception {
+        User admin = insertUser("adm", UserRoleEnums.ADMIN);
+        Question question = seedQuestion(admin.getId());
+        warmDetail(question);
+
+        mockMvc.perform(delete("/questions/admin").cookie(login(admin)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"id\":\"%d\"}".formatted(question.getId())))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
+
+        viewSyncJob.sync();
+
+        assertThat(jdbcTemplate.queryForObject("select view_num from question where id = ?",
+            Integer.class, question.getId())).isZero();
     }
 
     @Test
@@ -231,15 +271,15 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
 
     // ========== helpers ==========
 
-    private static String detailKey(Long id) {
-        return "question:detail:" + id;
+    private static String fenceKey(Long id) {
+        return "dawnward:cache:fence:question:" + id;
     }
 
-    /** 删除远端键后再读:若本地仍命中则不回源也不重填远端,远端保持为空。 */
-    private void assertLocalStillCached(Long id) throws Exception {
-        cacheStore.delete(detailKey(id));
-        readDetail(id).andExpect(status().isOk());
-        assertThat(cacheStore.get(detailKey(id))).as("本地命中:未回源、未重填远端").isNull();
+    private void assertDetailStillCached(Question question) throws Exception {
+        clearInvocations(questionMapper);
+        readDetail(question.getId()).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.content").value(question.getContent()));
+        verify(questionMapper, never()).selectById(question.getId());
     }
 
     private ResultActions readDetail(Long id) throws Exception {
@@ -247,9 +287,7 @@ class QuestionDeletionChainTest extends AbstractIntegrationTest {
     }
 
     private void warmDetail(Question question) throws Exception {
-        questionDetailCache.evict(detailKey(question.getId()));
         readDetail(question.getId()).andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
-        assertThat(cacheStore.get(detailKey(question.getId()))).isNotNull();
     }
 
     private ResultActions batchDelete(Cookie admin, Long... ids) throws Exception {

@@ -29,6 +29,8 @@ public interface QuestionConverter {
 
     QuestionVO entityToVo(Question questionById);
 
+    QuestionVO copyVo(QuestionVO question);
+
     QuestionForAdminVO entityToAdminVo(Question question);
 
     QuestionForBankVO entityToForBankVo(Question question);

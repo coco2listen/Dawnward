@@ -103,6 +103,23 @@ class MembershipAccessTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void cachedRestrictedAnswerStaysCompleteAfterGuestAndExpiredMemberRead() throws Exception {
+        TestUser expired = registerAndLogin(FIXED_NOW.minusDays(180));
+        TestUser valid = registerAndLogin(FIXED_NOW.plusDays(10));
+        TestUser admin = registerAndLogin(FIXED_NOW.minusDays(180));
+        setRole(admin.id, UserRoleEnums.ADMIN);
+        Long questionId = seedMemberOnlyQuestion();
+
+        mockMvc.perform(get("/questions/{id}", questionId.toString()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200))
+            .andExpect(jsonPath("$.data.answer").value(MASKED_ANSWER));
+        assertAnswer(expired.cookie, questionId, MASKED_ANSWER);
+        assertAnswer(valid.cookie, questionId, FULL_ANSWER);
+        assertAnswer(admin.cookie, questionId, FULL_ANSWER);
+    }
+
+    @Test
     void validMember_seesFullAnswer() throws Exception {
         TestUser user = registerAndLogin(FIXED_NOW.plusDays(10));
 

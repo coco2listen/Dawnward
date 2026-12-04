@@ -12,7 +12,9 @@ import com.coco8talk.dawnward.auth.api.MembershipAuthorizer;
 import com.coco8talk.dawnward.question.api.QuestionDeletionCleaner;
 import com.coco8talk.dawnward.question.constant.QuestionConstant;
 import com.coco8talk.dawnward.question.model.dto.CreateQbqDTO;
+import com.coco8talk.dawnward.question.service.CachedQuestionDetail;
 import com.coco8talk.dawnward.question.service.QuestionBankQuestionService;
+import com.coco8talk.dawnward.question.service.QuestionViewCounter;
 import com.coco8talk.dawnward.question.convert.QuestionConverter;
 import com.coco8talk.dawnward.question.convert.QuestionReviewConverter;
 import com.coco8talk.dawnward.question.model.dto.CreateQuestionDTO;
@@ -29,14 +31,13 @@ import com.coco8talk.dawnward.question.mapper.QuestionReviewMapper;
 import com.coco8talk.dawnward.common.exception.ErrorCode;
 import com.coco8talk.dawnward.common.response.ApiResponse;
 import com.coco8talk.dawnward.common.exception.ThrowUtils;
-import com.coco8talk.dawnward.common.cache.MultiLevelCache;
+import com.coco8talk.dawnward.common.cache.QuestionCacheFence;
 import com.coco8talk.dawnward.common.util.DtoValidationUtil;
 import com.coco8talk.dawnward.common.util.QueryWrapperUtil;
 import com.coco8talk.dawnward.user.api.UserApi;
 import com.coco8talk.dawnward.user.api.UserView;
 import lombok.extern.slf4j.Slf4j;
 import cn.hutool.core.util.StrUtil;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -80,7 +81,9 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
     private final QuestionReviewMapper questionReviewMapper;
     private final UserApi userApi;
     private final QuestionMapper questionMapper;
-    private final MultiLevelCache questionDetailCache;
+    private final QuestionCacheFence questionCacheFence;
+    private final CachedQuestionDetail detailCache;
+    private final QuestionViewCounter viewCounter;
 
     // ========== 构造函数 ==========
 
@@ -91,7 +94,9 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
                                QuestionReviewMapper questionReviewMapper,
                                UserApi userApi,
                                QuestionMapper questionMapper,
-                               @Qualifier("questionDetailCache") MultiLevelCache questionDetailCache) {
+                               QuestionCacheFence questionCacheFence,
+                               CachedQuestionDetail detailCache,
+                               QuestionViewCounter viewCounter) {
         this.questionBankQuestionService = questionBankQuestionService;
         this.deletionCleaners = deletionCleaners;
         this.currentUserProvider = currentUserProvider;
@@ -99,12 +104,9 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         this.questionReviewMapper = questionReviewMapper;
         this.userApi = userApi;
         this.questionMapper = questionMapper;
-        this.questionDetailCache = questionDetailCache;
-    }
-
-    /** 题目详情缓存键。RedisKeyUtil 现位于 interaction 模块内,此处按约定内联构造,避免跨模块依赖。 */
-    private String detailKey(Long id) {
-        return "question:detail:" + id;
+        this.questionCacheFence = questionCacheFence;
+        this.detailCache = detailCache;
+        this.viewCounter = viewCounter;
     }
 
     // ========== 管理员接口 ==========
@@ -159,8 +161,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         deleteQuestionReviewByQuestionId(deleteQuestionDTO.getId());
         deletionCleaners.forEach(c -> c.onQuestionDeleted(deleteQuestionDTO.getId()));
 
-        // 提交后失效详情缓存（回滚不失效）
-        questionDetailCache.evictAfterCommit(detailKey(deleteQuestionDTO.getId()));
+        questionCacheFence.protect(deleteQuestionDTO.getId());
 
         return ApiResponse.success(ErrorCode.OK);
     }
@@ -215,8 +216,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         //6-7.批量删除题目点赞、收藏记录
         deletionCleaners.forEach(c -> c.onQuestionsDeleted(existsQuestionIds));
 
-        //8.提交后批量失效详情缓存（回滚不失效）
-        existsQuestionIds.forEach(qid -> questionDetailCache.evictAfterCommit(detailKey(qid)));
+        existsQuestionIds.forEach(questionCacheFence::protect);
 
         return ApiResponse.success(ErrorCode.OK);
     }
@@ -236,8 +236,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         // 内容变化推进版本，使持有旧版本的审核请求冲突；管理员编辑不改变审核状态
         updateContentAndAdvanceVersion(questionToDb, null);
 
-        // 提交后失效详情缓存（回滚不失效）
-        questionDetailCache.evictAfterCommit(detailKey(editQuestionDTO.getId()));
+        questionCacheFence.protect(editQuestionDTO.getId());
 
         return ApiResponse.success(ErrorCode.OK);
     }
@@ -295,8 +294,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         deleteQuestionReviewByQuestionId(deleteQuestionDTO.getId());
         deletionCleaners.forEach(c -> c.onQuestionDeleted(deleteQuestionDTO.getId()));
 
-        // 提交后失效详情缓存（回滚不失效）
-        questionDetailCache.evictAfterCommit(detailKey(deleteQuestionDTO.getId()));
+        questionCacheFence.protect(deleteQuestionDTO.getId());
 
         return ApiResponse.success(ErrorCode.OK);
     }
@@ -317,8 +315,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         // 同一事务内更新内容、进入待审核并推进版本
         updateContentAndAdvanceVersion(questionToDb, QuestionConstant.REVIEW_STATUS_PENDING);
 
-        // 审核状态变为待审核，事务提交后失效详情缓存：已缓存的已通过 VO 不得继续对外可见，回滚则保留
-        questionDetailCache.evictAfterCommit(detailKey(editQuestionDTO.getId()));
+        questionCacheFence.protect(editQuestionDTO.getId());
 
         return ApiResponse.success(ErrorCode.OK);
     }
@@ -329,14 +326,13 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
      * 根据ID查询题目
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public ApiResponse<QuestionVO> queryQuestionById(Long id) {
         DtoValidationUtil.validateIdNotNullFormat(id, "题目");
 
         QuestionVO rawVO;
         try {
-            rawVO = loadApprovedDetail(id);
-        } catch (UnapprovedQuestionException e) {
+            rawVO = detailCache.loadApproved(id);
+        } catch (CachedQuestionDetail.UnapprovedQuestionException e) {
             return ApiResponse.fail(ErrorCode.FORBIDDEN, "题目未通过审核");
         }
 
@@ -344,38 +340,15 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             return ApiResponse.fail(ErrorCode.NOT_FOUND, "此题目不存在");
         }
 
-        incrementViewCount(id);
+        viewCounter.increment(id);
 
         if (Objects.equals(QuestionConstant.NEED_VIP_YES, rawVO.getNeedVip()) && !hasVipAccess()) {
-            rawVO.setAnswer("该题目答案仅VIP用户可见");
+            QuestionVO masked = QuestionConverter.INSTANCE.copyVo(rawVO);
+            masked.setAnswer("该题目答案仅VIP用户可见");
+            return ApiResponse.success(ErrorCode.OK, masked);
         }
 
         return ApiResponse.success(ErrorCode.OK, rawVO);
-    }
-
-    /**
-     * 经多级缓存加载"已审核通过"的原始 {@link QuestionVO}(答案完整)。
-     * loader 对真正不存在的 id 返回 {@code null};对存在但未通过审核的 id 抛
-     * {@link UnapprovedQuestionException}(不进缓存,保留专属文案)。
-     */
-    private QuestionVO loadApprovedDetail(Long id) {
-        return questionDetailCache.get(detailKey(id), () -> {
-            Question questionById = this.getById(id);
-            if (questionById == null) {
-                return null;
-            }
-            if (!Objects.equals(QuestionConstant.REVIEW_STATUS_APPROVED, questionById.getReviewStatus())) {
-                throw new UnapprovedQuestionException();
-            }
-            return QuestionConverter.INSTANCE.entityToVo(questionById);
-        }, QuestionVO.class);
-    }
-
-    /** 内部信号:题目存在但未通过审核,用于在缓存之外保留专属失败文案,不入缓存。 */
-    private static final class UnapprovedQuestionException extends RuntimeException {
-        UnapprovedQuestionException() {
-            super(null, null, false, false);
-        }
     }
 
     /**
@@ -609,13 +582,6 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             createQbqDTO.setCreateUserId(createUserId);
             questionBankQuestionService.adminCreateQbq(createQbqDTO);
         }
-    }
-
-    /**
-     * 增加浏览量
-     */
-    private void incrementViewCount(Long questionId) {
-        questionMapper.incrementViewNum(questionId);
     }
 
     // ========== 参数校验方法 ==========
