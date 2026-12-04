@@ -37,12 +37,39 @@ public class DistributedLock {
      * @return action 的返回值
      */
     public <T> T runExclusive(String key, long waitMillis, long leaseMillis, Supplier<T> action) {
+        return runExclusive(key, waitMillis, leaseMillis, ErrorCode.BAD_REQUEST, action);
+    }
+
+    /**
+     * 在分布式锁保护下执行临界区，未在等待时间内获得锁时使用指定的业务错误码。
+     */
+    public <T> T runExclusive(String key, long waitMillis, long leaseMillis, ErrorCode timeoutErrorCode,
+                              Supplier<T> action) {
+        return runWithLock(key, waitMillis, leaseMillis, action, () -> {
+            throw new BusinessException(timeoutErrorCode.getCode(), "操作太频繁,请稍后再试");
+        });
+    }
+
+    /**
+     * 尝试获取锁且不等待，锁已被占用时直接返回 {@code false}。
+     *
+     * @return 是否执行了临界区
+     */
+    public boolean tryRunExclusive(String key, long leaseMillis, Runnable action) {
+        return runWithLock(key, 0, leaseMillis, () -> {
+            action.run();
+            return true;
+        }, () -> false);
+    }
+
+    private <T> T runWithLock(String key, long waitMillis, long leaseMillis, Supplier<T> action,
+                              Supplier<T> onTimeout) {
         RLock lock = redisson.getLock(key);
         boolean locked = false;
         try {
             locked = lock.tryLock(waitMillis, leaseMillis, TimeUnit.MILLISECONDS);
             if (!locked) {
-                throw new BusinessException(ErrorCode.BAD_REQUEST.getCode(), "操作太频繁,请稍后再试");
+                return onTimeout.get();
             }
             return action.get();
         } catch (InterruptedException e) {
