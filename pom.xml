@@ -130,12 +130,6 @@
             <artifactId>spring-boot-starter-cache</artifactId>
         </dependency>
 
-        <!-- Spring Cache + Caffeine 本地缓存(多级缓存亮点 H1) -->
-        <dependency>
-            <groupId>com.github.ben-manes.caffeine</groupId>
-            <artifactId>caffeine</artifactId>
-        </dependency>
-
         <!-- Redisson 分布式锁 -->
         <dependency>
             <groupId>org.redisson</groupId>
