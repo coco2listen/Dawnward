@@ -5,8 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.coco8talk.dawnward.question.api.QuestionApi;
 import com.coco8talk.dawnward.question.model.entity.Question;
 import com.coco8talk.dawnward.question.mapper.QuestionMapper;
-import com.coco8talk.dawnward.common.cache.MultiLevelCache;
-import org.springframework.beans.factory.annotation.Qualifier;
+import com.coco8talk.dawnward.question.service.CachedQuestionDetail;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,15 +17,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class QuestionApiProvider implements QuestionApi {
 
-    private static final String DETAIL_KEY_PREFIX = "question:detail:";
-
     private final QuestionMapper questionMapper;
-    private final MultiLevelCache questionDetailCache;
+    private final CachedQuestionDetail detailCache;
 
-    public QuestionApiProvider(QuestionMapper questionMapper,
-                           @Qualifier("questionDetailCache") MultiLevelCache questionDetailCache) {
+    public QuestionApiProvider(QuestionMapper questionMapper, CachedQuestionDetail detailCache) {
         this.questionMapper = questionMapper;
-        this.questionDetailCache = questionDetailCache;
+        this.detailCache = detailCache;
     }
 
     @Override
@@ -54,9 +50,9 @@ public class QuestionApiProvider implements QuestionApi {
         if (questionId == null) {
             return;
         }
-        questionMapper.incrementThumbNum(questionId, delta);
-        // 计数随调用方事务提交后失效详情缓存,回滚则保留
-        questionDetailCache.evictAfterCommit(DETAIL_KEY_PREFIX + questionId);
+        if (questionMapper.incrementThumbNum(questionId, delta) > 0) {
+            detailCache.invalidateCountAfterCommit(questionId);
+        }
     }
 
     @Override
@@ -64,8 +60,9 @@ public class QuestionApiProvider implements QuestionApi {
         if (questionId == null) {
             return;
         }
-        questionMapper.incrementFavourNum(questionId, delta);
-        questionDetailCache.evictAfterCommit(DETAIL_KEY_PREFIX + questionId);
+        if (questionMapper.incrementFavourNum(questionId, delta) > 0) {
+            detailCache.invalidateCountAfterCommit(questionId);
+        }
     }
 
     @Override

@@ -3,29 +3,45 @@ package com.coco8talk.dawnward.question;
 import com.coco8talk.dawnward.AbstractIntegrationTest;
 import com.coco8talk.dawnward.question.model.entity.Question;
 import com.coco8talk.dawnward.question.mapper.QuestionMapper;
-import com.coco8talk.dawnward.common.cache.MultiLevelCache;
+import com.coco8talk.dawnward.question.service.QuestionViewSyncJob;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
-import static org.mockito.ArgumentMatchers.eq;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * 验证 {@code GET /questions/{id}} 详情读经过多级缓存:第二次读应命中缓存,
- * 不再回库({@code QuestionMapper.selectById} 仅被调用一次)。
- *
- * <p>用 {@link MockitoSpyBean} 包裹 {@link QuestionMapper} 统计回库次数。缓存键在测试前
- * 主动 evict,保证用例隔离(避免上一次运行残留的远端/本地缓存污染本次断言)。
- */
 @AutoConfigureMockMvc
 class QuestionCacheIntegrationTest extends AbstractIntegrationTest {
 
@@ -39,28 +55,173 @@ class QuestionCacheIntegrationTest extends AbstractIntegrationTest {
     QuestionMapper questionMapper;
 
     @Autowired
-    MultiLevelCache questionDetailCache;
+    QuestionViewSyncJob viewSyncJob;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    RedissonClient redisson;
+
+    @MockitoSpyBean
+    StringRedisTemplate redis;
+
+    private final List<Long> questionIds = new ArrayList<>();
+
+    @AfterEach
+    void removeRedisFixtures() {
+        for (Long id : questionIds) {
+            redis.delete(List.of(detailKey(id), viewDeltaKey(id)));
+        }
+    }
 
     @Test
-    void secondReadHitsCache() throws Exception {
+    void repeatedReadUsesCachedSnapshotAndViewSyncAccumulatesBothReads() throws Exception {
         Long questionId = seedApprovedQuestion();
-        // 隔离:清掉可能残留的缓存键,确保从 DB 起算
-        questionDetailCache.evict("question:detail:" + questionId);
+        var mapperDelegate = mockingDetails(questionMapper).getMockCreationSettings().getDefaultAnswer();
+        doAnswer(invocation -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            return mapperDelegate.answer(invocation);
+        }).when(questionMapper).selectById(questionId);
 
-        // 第一次读:回库 + 写缓存
+        readViewCount(questionId, 0);
+        readViewCount(questionId, 0);
+        verify(questionMapper).selectById(questionId);
+
+        assertThat(jdbc.queryForObject("SELECT view_num FROM question WHERE id = ?", Integer.class, questionId))
+            .isZero();
+        viewSyncJob.sync();
+        assertThat(jdbc.queryForObject("SELECT view_num FROM question WHERE id = ?", Integer.class, questionId))
+            .isEqualTo(2);
+        readViewCount(questionId, 0);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void missingOrSoftDeletedQuestionReturnsAndCaches404(boolean softDeleted) throws Exception {
+        long id = softDeleted ? seedApprovedQuestion() : 81_001L;
+        if (softDeleted) {
+            jdbc.update("update question set deleted = id where id = ?", id);
+        } else {
+            questionIds.add(id);
+        }
+
+        for (int read = 0; read < 2; read++) {
+            mockMvc.perform(get("/questions/{id}", id))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(404));
+        }
+
+        verify(questionMapper).selectById(id);
+        assertThat(redis.getExpire(detailKey(id))).isBetween(25L, 30L);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 2})
+    void unapprovedQuestionReturns403WithoutCaching(int reviewStatus) throws Exception {
+        long id = seedQuestion(reviewStatus);
+
+        for (int read = 0; read < 2; read++) {
+            mockMvc.perform(get("/questions/{id}", id))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+        }
+
+        verify(questionMapper, times(2)).selectById(id);
+    }
+
+    @Test
+    void invalidQuestionIdIsRejectedBeforeLookup() throws Exception {
+        mockMvc.perform(get("/questions/{id}", "-1"))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(400));
+        verify(questionMapper, never()).selectById(any(Serializable.class));
+    }
+
+    @Test
+    void viewIncrementFailureStillReturnsDetail() throws Exception {
+        long id = seedApprovedQuestion();
+        ValueOperations<String, String> values = spy(redis.opsForValue());
+        doReturn(values).when(redis).opsForValue();
+        doThrow(new DataAccessResourceFailureException("view increment failed")).when(values)
+            .increment(viewDeltaKey(id));
+
+        readViewCount(id, 0);
+    }
+
+    @Test
+    void concurrentColdReadsLoadTheQuestionOnce() throws Exception {
+        long id = seedApprovedQuestion();
+        CountDownLatch firstLoaded = new CountDownLatch(1);
+        CountDownLatch releaseRead = new CountDownLatch(1);
+        CountDownLatch secondStarted = new CountDownLatch(1);
+        var mapperDelegate = mockingDetails(questionMapper).getMockCreationSettings().getDefaultAnswer();
+        doAnswer(invocation -> {
+            Object detail = mapperDelegate.answer(invocation);
+            firstLoaded.countDown();
+            assertThat(releaseRead.await(8, TimeUnit.SECONDS)).isTrue();
+            return detail;
+        }).when(questionMapper).selectById(id);
+
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var first = executor.submit(() -> {
+                readViewCount(id, 0);
+                return null;
+            });
+            try {
+                assertThat(firstLoaded.await(5, TimeUnit.SECONDS)).isTrue();
+                var second = executor.submit(() -> {
+                    secondStarted.countDown();
+                    readViewCount(id, 0);
+                    return null;
+                });
+                assertThat(secondStarted.await(5, TimeUnit.SECONDS)).isTrue();
+                releaseRead.countDown();
+                first.get(8, TimeUnit.SECONDS);
+                second.get(8, TimeUnit.SECONDS);
+            } finally {
+                releaseRead.countDown();
+            }
+        } finally {
+            executor.shutdownNow();
+        }
+        verify(questionMapper).selectById(id);
+    }
+
+    @Test
+    void coldReadReturns429WhenFillLockIsBusy() throws Exception {
+        long id = seedApprovedQuestion();
+        RLock lock = redisson.getLock("lock:cache:question:detail:" + id);
+
+        var executor = Executors.newSingleThreadExecutor();
+        try {
+            lock.lock();
+            try {
+                executor.submit(() -> mockMvc.perform(get("/questions/{id}", id))
+                    .andExpect(status().isTooManyRequests())
+                    .andExpect(jsonPath("$.code").value(429))).get(8, TimeUnit.SECONDS);
+                verify(questionMapper, never()).selectById(id);
+            } finally {
+                lock.unlock();
+            }
+        } finally {
+            executor.shutdownNow();
+        }
+        readViewCount(id, 0);
+    }
+
+    private String detailKey(long id) {
+        return "dawnward:cache:question:detail:" + id;
+    }
+
+    private String viewDeltaKey(long id) {
+        return "dawnward:question:view:delta:" + id;
+    }
+
+    private void readViewCount(Long questionId, int expectedViews) throws Exception {
         mockMvc.perform(get("/questions/{id}", questionId.toString()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.code").value(200))
-            .andExpect(jsonPath("$.data.id").value(questionId.toString()));
-
-        // 第二次读:应命中缓存,不再回库
-        mockMvc.perform(get("/questions/{id}", questionId.toString()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.code").value(200))
-            .andExpect(jsonPath("$.data.id").value(questionId.toString()));
-
-        // selectById 只应被调用一次(第二次走缓存)
-        verify(questionMapper, times(1)).selectById(eq(questionId));
+            .andExpect(jsonPath("$.data.id").value(questionId.toString()))
+            .andExpect(jsonPath("$.data.viewNum").value(expectedViews));
     }
 
     /**
@@ -69,6 +230,10 @@ class QuestionCacheIntegrationTest extends AbstractIntegrationTest {
      * @return 生成的题目 id
      */
     private Long seedApprovedQuestion() {
+        return seedQuestion(REVIEW_STATUS_APPROVED);
+    }
+
+    private Long seedQuestion(int reviewStatus) {
         Question question = new Question();
         question.setTitle("cache-read-" + System.nanoTime());
         question.setContent("cache content");
@@ -80,8 +245,9 @@ class QuestionCacheIntegrationTest extends AbstractIntegrationTest {
         question.setThumbNum(0);
         question.setFavourNum(0);
         question.setNeedVip(0);
-        question.setReviewStatus(REVIEW_STATUS_APPROVED);
+        question.setReviewStatus(reviewStatus);
         questionMapper.insert(question);
+        questionIds.add(question.getId());
         return question.getId();
     }
 }

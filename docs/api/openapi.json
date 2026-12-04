@@ -2158,6 +2158,16 @@
               }
             }
           },
+          "429" : {
+            "description" : "题目详情回源等待超时",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          },
           "400" : {
             "$ref" : "#/components/responses/Error400"
           },
